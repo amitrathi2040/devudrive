@@ -1402,7 +1402,7 @@ function roamingTraffic(r,dt){
   const braking=clock<t.hornUntil||redLightAhead(r,t,dt);
   const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
   const turning=t.turn?.signal||t.plan?.signal&&t.edge.len-t.progress<max(22,t.v*2);
-  const target=blocked?0:turning?min(t.speed,3):t.speed;
+  const target=blocked?0:min(t.speed,turning?3:Infinity,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,2*dt),0,t.speed);
   const limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
   t.progress+=min(dt*t.v,limit);
@@ -1606,6 +1606,65 @@ function ambulanceRoute(r,x,z){
 }
 function routePose(route,d){const {pts,dist}=route;d=clamp(d,0,route.length);let i=1;while(i<dist.length-1&&dist[i]<d)i++;
  const a=pts[i-1],b=pts[i],f=(d-dist[i-1])/max(1e-6,dist[i]-dist[i-1]);return {x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,h:Math.atan2(b[0]-a[0],-(b[1]-a[1]))}}
+// Traffic assistance (#119). One fixed shoulder post, never a walk across live lanes.
+let officerModel;
+function policeModel(){
+ if(officerModel)return officerModel;
+ const g=new T.Group(),white=0xfafafa,navy=0x17263d,khaki=0x99764b,lime=0xd9fc33,skin=0x965b39;
+ for(const side of [-1,1]){
+  mesh(g,khaki,side*.115,.48,0,.17,.84,.2);mesh(g,navy,side*.115,.07,.04,.18,.14,.29);
+  mesh(g,white,side*.23,1.37,0,.13,.18,.19)
+ }
+ mesh(g,navy,0,.91,0,.43,.09,.27);mesh(g,lime,0,1.2,0,.43,.49,.26);
+ mesh(g,white,0,1.09,0,.44,.065,.27);
+ for(const side of [-1,1])mesh(g,sign('POLICE'),0,1.28,side*.136,.4,.13,.01).rotation.y=side<0?PI:0;
+ mesh(g,skin,0,1.59,0,.25,.31,.24);mesh(g,navy,0,1.62,.125,.24,.048,.025);
+ mesh(g,white,0,1.78,0,.18,.1,.17,cyl);mesh(g,navy,0,1.72,.09,.31,.035,.25);
+ mesh(g,0xffcc44,0,1.78,.17,.05,.06,.01);
+ // Raised white palm and a slow sweep with the opposite arm.
+ mesh(g,white,-.37,1.38,0,.27,.13,.14);mesh(g,skin,-.49,1.56,0,.105,.36,.11);
+ mesh(g,white,-.49,1.82,0,.17,.21,.08);mesh(g,white,-.4,1.79,0,.06,.1,.07).rotation.z=-.4;
+ const arm=new T.Group();g.add(arm);arm.position.set(.25,1.37,0);g.userData.arm=arm;
+ mesh(arm,white,.11,0,0,.23,.14,.14);mesh(arm,skin,.35,0,0,.27,.1,.11);mesh(arm,white,.55,0,0,.18,.07,.15);
+ return officerModel=g
+}
+function policeClear(c,x,z){
+ const r=c.trip,space={w:1.9,d:1.9},p=r.walking&&r.park?r.park:r;
+ return !r.solidAt(x,z,1)&&!r.propAt(x,z,0,2,2,.05)&&hypot(x-p.x,z-p.z)>1+hypot(streetCar.userData.w,streetCar.userData.d)/2&&
+  !streetFleet.some(t=>t.g.visible&&touches(x,z,0,space,t.g))&&!(c.amb?.visible&&touches(x,z,0,space,c.amb))
+}
+function policePost(c){
+ const r=c.trip,road=nearestSegment(r.driveways,c.x,c.z,r.heading);if(!road||road.gap>4)return null;
+ const {s,q}=road,dir=s.dx*sin(r.heading)-s.dz*cos(r.heading)>=0?1:-1,dx=dir*s.dx/s.len,dz=dir*s.dz/s.len;
+ for(const along of [5,7,3,9,-5,-7])for(const side of [1,-1]){
+  const off=(s.w/2+1.15)*side,x=q.x+dx*along+dz*off,z=q.z+dz*along-dx*off;
+  if(!policeClear(c,x,z)||r.driveways.some(k=>closestOn(k,x,z).d<k.w/2+.95)||c.crowd.some(m=>hypot(x-m.to[0],z-m.to[1])<1.5))continue;
+  // Reserve the full turning envelope on both inbound and reversing legs.
+  if(c.route&&c.route.pts.some(([a,b],i)=>{if(!i)return false;
+   const p=c.route.pts[i-1];return closestOn({a:p,dx:a-p[0],dz:b-p[1],len:hypot(a-p[0],b-p[1])||1},x,z).d<4.7
+  }))continue;
+  return {x,z,yaw:Math.atan2(r.x-x,r.z-z)}
+ }
+ return null
+}
+function clearPolice(c){
+ if(c.officer)crashGroup.remove(c.officer);
+ c.trip.police=null;c.post=null;c.officer=null
+}
+function updatePolice(c,age){
+ if(!c.post||age<2)return;
+ const {x,z,yaw}=c.post;
+ if(!policeClear(c,x,z))return clearPolice(c);
+ if(!c.officer){const g=c.officer=policeModel();g.position.set(x,.04,z);g.rotation.y=yaw;crashGroup.add(g);c.trip.police={x:c.x,z:c.z}}
+ c.officer.userData.arm.rotation.z=-.45+.4*sin(age*2.6)
+}
+// Ease into the existing 26 m incident hold using normal braking and queue checks.
+function policeLimit(post,t){
+ if(!t.g.visible)return Infinity;
+ const x=post.x-t.g.position.x,z=post.z-t.g.position.z,d=hypot(x,z),h=-t.g.rotation.y;
+ if(d>48||x*sin(h)-z*cos(h)<=0||abs(x*cos(h)+z*sin(h))>14)return Infinity;
+ return Math.sqrt(6*max(0,d-27))
+}
 // A person walks from where they are to a spot near the crash and back, never through a building or a prop.
 function walkable2(r,ax,az,bx,bz){const d=hypot(bx-ax,bz-az);for(let t=0;t<=d;t+=.5){const x=ax+(bx-ax)*t/max(d,1e-6),z=az+(bz-az)*t/max(d,1e-6);if(r.solidAt(x,z,.25)||r.propAt(x,z,0,.4,.4,.02)&&t>.6&&t<d-.6)return false}return true}
 function startCrash(r,other,speed){
@@ -1640,6 +1699,7 @@ function startCrash(r,other,speed){
  // The other driver steps out to check on the player.
  const o=other.g,side=[1,-1].map(s=>[o.position.x+cos(o.rotation.y)*s*(o.userData.w/2+.7),o.position.z-sin(o.rotation.y)*s*(o.userData.w/2+.7)]).find(([px,pz])=>!r.solidAt(px,pz,.3)&&!r.propAt(px,pz,0,.42,.42,.04));
  if(side&&!o.userData.bike){const p={x:side[0],z:side[1],dx:1,dz:0,range:0,seed:rand(clock*7),task:'stand',temp:true};p.look=pedestrianLook(p.seed);r.walkers.push(p);gather(p,side,side,side,0,.3,false)}
+ if(tier===2)crash.post=policePost(crash);
  crashNews(tier===2?'Big crash! Hazard lights on · people nearby are calling 108 for an ambulance':'Hard bump! Hazard lights on · people are coming to check');
 }
 function gather(p,from,to,home,end,delay,phone){const m={p,from,to,home,end,start:crash.at+delay,leaveAt:Infinity,phone};p.crowd=m;crash.crowd.push(m);return m}
@@ -1695,11 +1755,13 @@ function updateCrash(r,dt){
   if(c.stage==='okay'&&clock>c.okayAt+9)crashNews('')
  }
  for(const m of c.crowd.filter(m=>m.done&&!m.medic)){releaseCrowd(m,r);c.crowd.splice(c.crowd.indexOf(m),1)}
+ updatePolice(c,age);
  const ambDone=c.tier<2||!c.route||c.ambStage==='gone';
  if(ambDone&&!c.crowd.length&&age>(c.tier===2?20:16))endCrash()
 }
 function endCrash(){
  if(!crash)return;const c=crash,r=c.trip;
+ clearPolice(c);
  for(const m of c.crowd.slice())releaseCrowd(m,r);
  for(const g of c.cars)for(const m of g.userData?.blink||[])m.color.set(hazardOff);
  for(const m of c.smoke)m.material.dispose();

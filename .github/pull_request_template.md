@@ -12,4 +12,4 @@ Refs #<!-- number -->
 - [ ] Issue and PR have matching area and priority labels.
 - [ ] Results and follow-ups are recorded on the issue.
 - [ ] No private addresses, local photos, or secrets included.
-- [ ] Owner approval recorded before merge or deployment (see #13).
+- [ ] Checks pass, no release hold applies, and a production verification plan is included.

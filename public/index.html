@@ -169,7 +169,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
  <canvas id="exploreMap" width="720" height="600" hidden role="button" tabindex="0" aria-expanded="false" aria-label="Enlarge street map" title="Tap to enlarge or return to driving"></canvas>
  <section id="rides" hidden aria-label="Kachiguda rides"><div>
   <header><small>Hyderabad · Kachiguda</small><button onclick="backToCities()">← Cities</button><button onclick="customDrive()">Plan my own</button></header>
-  <h2>Pick a short ride</h2><p>Learn the turns with directions. Then try from memory. All routes use car directions, even if you switch vehicles.</p>
+  <h2>Pick a short ride</h2><p>Car routes use driving directions. Bicycle routes use local streets. Open the planner for walking or skating review.</p>
   <button id="freeNeighborhood" class="primary" onclick="startRoam()">Explore Kachiguda · no directions</button>
   <div id="rideReady" role="status"></div><div id="rideGrid"></div>
   <p>Route shapes face north. Green is the start, orange is the finish. Routes end on nearby roads, not necessarily at entrances. These are simulated drives, not child-safe cycling directions.</p>
@@ -200,18 +200,21 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>Search or tap a road on the map. Tap ☆ to save a place.</p>
   <button id="searchPlace">Search start</button>
   <div id="results"></div>
+  <label>Route mode<select id="routeMode" onchange="changeRouteMode()"><option value="car">Car</option><option value="bicycle">Bicycle</option><option value="foot">Walking</option><option value="skate">Skating</option></select></label>
+  <p id="modeNote"></p>
   <button class="primary" id="plan" onclick="planTrip()">Show route</button>
   <p id="routeStatus" role="status">Loading map…</p>
-  <div id="tripPreview" hidden><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
-   <p>Car directions only, even if you switch vehicles.</p>
+  <div id="tripPreview" hidden>
+   <p id="accessNote"></p>
    <div id="plannerReview"></div>
+   <div id="practiceActions"><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
    <div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">You steer in every mode. Memory hides the suggested route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
-   <button onclick="planReturn()">Plan return drive</button>
+   </div><button id="returnPlan" onclick="planReturn()">Plan return drive</button>
   </div>
   <template id="reviewTemplate">
    <details class="routeReview">
     <summary>Parent review · directions</summary>
-    <p>Trace the drive together. Ask: Which landmark will you look for before each turn? Where would you stop and ask for help?</p>
+    <p>Trace the route together. Ask: Which landmark will you look for before each turn? Where would you stop and ask for help?</p>
     <ol></ol>
     <p>Review both ways in person with an adult. Check entrances, gaps in sidewalks, crossings and whether walking, cycling or skating is allowed. The game doesn’t verify access or safety.</p>
     <p>A score measures turn recall only. It cannot tell you when a child is ready to travel alone.</p>
@@ -220,7 +223,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <button id="example" onclick="sampleTrip()">Try Kachiguda → Jagdish Market</button>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
   <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
-  <p>These are driving routes, not cycling or skating directions. Traffic is simulated and buildings are approximate. Practice with an adult and check the real route together. Searches go to Photon and route pins to OSRM.</p>
+  <p>Simulation only. Check both ways with an adult. Searches go to Photon and car route pins to OSRM. Other modes use the local OpenStreetMap extract.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
  <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
@@ -766,7 +769,7 @@ const held=(...codes)=>codes.some(k=>keys[k]);let wheel=0;
 save.metres=Number(save.metres)||0;let lastStored=save.metres;
 const manualMode=()=>!!save.manual&&![5,6,10].includes(save.model);
 const gearCaps=[0,6,11,16,22,28,120/3.6];
-function gearPanel(){if(cycling())return '<section id="gearSetup"><small>Hero Stonefang · Bicycle</small><p>Hold ↑ to pedal, release to coast. ↓ brakes. Routes are for cars, not verified cycling paths.</p></section>';const scooter=[5,6].includes(save.model);return `<section id="gearSetup"><small>Transmission</small><div class="row">${btn('Automatic','setGearbox(false)',manualMode()?'':'on')}${scooter?'':btn('Stick shift','setGearbox(true)',manualMode()?'on':'')}</div><p>${scooter?'Automatic scooter. ':''}${manualMode()?(coarse()?'Tap − / + to shift.':'Shift + ↑ / ↓ to change gear. '):''}${coarse()?'Use the wheel and pedals.':'↑ drive · ↓ brake · ← → steer. At rest, press ↓ again to reverse.'}</p></section>`}
+function gearPanel(){if(cycling())return '<section id="gearSetup"><small>Hero Stonefang · Bicycle</small><p>Hold ↑ to pedal, release to coast. ↓ brakes. Cycling access is unverified.</p></section>';const scooter=[5,6].includes(save.model);return `<section id="gearSetup"><small>Transmission</small><div class="row">${btn('Automatic','setGearbox(false)',manualMode()?'':'on')}${scooter?'':btn('Stick shift','setGearbox(true)',manualMode()?'on':'')}</div><p>${scooter?'Automatic scooter. ':''}${manualMode()?(coarse()?'Tap − / + to shift.':'Shift + ↑ / ↓ to change gear. '):''}${coarse()?'Use the wheel and pedals.':'↑ drive · ↓ brake · ← → steer. At rest, press ↓ again to reverse.'}</p></section>`}
 function setGearbox(value){save.manual=value;persist();if(menu.classList.contains('setup')&&!menu.hidden){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
 function shiftGear(p,dir){if(!manualMode()||p.gear<1)return;const g=clamp(p.gear+dir,1,save.model===7?5:6);if(abs(p.v)<=gearCaps[g]+.1)p.gear=g}
 function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if(save.metres-lastStored>=20){persist();lastStored=save.metres}}
@@ -906,24 +909,44 @@ function routeReview(turns){
  for(const t of turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;list.append(li)}
  return review
 }
-function reviewPlan(turns){
+const practiceMode=()=>cycling()?'bicycle':'car';
+function changeRouteMode(){
+ clearRoute();const mode=$('routeMode').value;
+ $('modeNote').textContent=mode==='car'?'Car pins go to OSRM.':`Local map only · ${mode==='skate'?'asphalt or concrete required':mode==='foot'?'local streets and footways':'local streets, following one-way limits'}. Access unverified.`;
+ $('returnPlan').textContent=mode==='car'?'Plan return drive':'Plan return route';
+ statusText('Choose pins and select Show route.')
+}
+function reviewPlan(turns,notes='Car directions only. Sidewalks, crossings and access unknown.'){
+ const mode=$('routeMode'),preview=mode.value!==practiceMode();
+ $('practiceActions').hidden=preview;
+ $('accessNote').textContent=mode.selectedOptions[0].text+' · '+(preview?'Map review only. ':'')+notes+' Review both ways with an adult. Scores measure recall, not readiness to travel alone.';
  const review=routeReview(turns);
+ review.querySelector('details').open=mode.value!=='car';
  review.querySelector('ol').id='routeList';
  $('plannerReview').replaceChildren(review)
 }
-function showRides(){
+async function showRides(){
  if(!cityReady)return;routeRequest?.abort();searchRequest?.abort();routeScreen('plan');$('rides').hidden=false;$('planner').hidden=true;$('rides').scrollTop=0;
  $('rideGrid').replaceChildren();$('rideReady').textContent='';
- for(const spec of localRides){const r=routeSnapshot(spec),card=document.createElement('div'),best=save.recall?.[r.id];card.className='miniTrip';
+ const bike=cycling(),data=bike?await loadNeighborhood():null;
+ if(state!=='plan'||$('rides').hidden)return;
+ for(const spec of localRides){const preset=routeSnapshot(spec),card=document.createElement('div');card.className='miniTrip';
+  const path=bike&&data&&localRoute(data,'bicycle',[preset.points[0],preset.points.at(-1)]);
+  if(bike&&!path)continue;
+  const r=bike?{...preset,...path,id:'bicycle:'+preset.id,decisions:path.turns.filter(t=>t.ask).length}:preset,best=save.recall?.[r.id];
   card.innerHTML=`<small>${r.id==='stationMarket'?'Long challenge · ':''}${r.length<1000?round(r.length)+' m':(r.length/1000).toFixed(2)+' km'} · ${r.decisions} ${r.decisions===1?'turn':'turns'}</small><p>From ${r.from}</p><h3>To ${r.to}</h3>${routeDrawing(r)}<p class="best">${best==null?'New route':'★ Memory best: '+best+' / '+r.decisions}</p><div class="row"><button class="primary">Learn</button><button>Test my memory</button></div>`;
   card.querySelector('.row').before(routeReview(r.turns));
-  card.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',b.textContent+' · '+r.to);b.onclick=()=>startSnapshot(r,!!i)});const freeRide=document.createElement('button');freeRide.className='explore';freeRide.textContent='Explore · steer freely';freeRide.onclick=()=>startSnapshot(r,false,true);card.querySelector('.row').append(freeRide);$('rideGrid').append(card)
+  if(bike){const note=document.createElement('p');note.textContent=r.notes;card.querySelector('details').before(note)}
+  card.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',b.textContent+' · '+r.to);b.onclick=()=>startSnapshot(preset,!!i)});const freeRide=document.createElement('button');freeRide.className='explore';freeRide.textContent='Explore · steer freely';freeRide.onclick=()=>startSnapshot(preset,false,true);card.querySelector('.row').append(freeRide);$('rideGrid').append(card)
  }
+ if(bike)$('rideReady').textContent='Only connected bicycle examples are shown. Access unverified.'
 }
 function customDrive(){$('rides').hidden=true;$('planner').hidden=false;defaultStart()}
 function backToCities(){customDrive();openCity()}
 function startSnapshot(r,memory,explore=false){
- $('rides').hidden=true;selectPin(0);setPin(r.points[0],r.from);setPin(r.points.at(-1),r.to);trip=r;
+ $('rides').hidden=true;$('routeMode').value=practiceMode();changeRouteMode();selectPin(0);setPin(r.points[0],r.from);setPin(r.points.at(-1),r.to);
+ if(cycling())return planTrip({memory,explore,from:r.from,to:r.to,id:'bicycle:'+r.id});
+ trip=r;
  city.getSource('practice').setData({type:'LineString',coordinates:r.points});reviewPlan(r.turns);
  $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(r.from+' → '+r.to);ride(memory,explore)
 }
@@ -1062,7 +1085,7 @@ async function enterMap(index,school=false,roam=false){
 }
 function openRegion(){
  const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;
- defaultStart();showHoles();if(local)fetchRoughAreas();
+ $('routeMode').value=practiceMode();changeRouteMode();defaultStart();showHoles();if(local)fetchRoughAreas();
  if(roamRequested){roamRequested=false;return startRoam(true)}
  if(pendingRide){const {route,style}=pendingRide;pendingRide=null;return startSnapshot(routeSnapshot(route),style==='memory',style==='explore')}
  if(local&&!quick)showRides()
@@ -2400,7 +2423,7 @@ function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;i
 function schoolRun(){const a=favorite('Home'),b=favorite('School');if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);planTrip()}
 function selectPin(i){stopMarking();activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
-function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
+function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
 function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
 $('region').onchange=changeRegion;
 fields.forEach((f,i)=>{f.onfocus=()=>selectPin(i);f.oninput=()=>{clearRoute();pins[i]=null;selectPin(i);markers[i]?.remove();statusText('Press Return to find this place.')};f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}}});
@@ -2427,12 +2450,83 @@ function planReturn(){
  selectPin(0);setPin(...end);setPin(...start);
  planTrip()
 }
-async function planTrip(){
- if(!cityReady)return;if(!pins[0]||!pins[1]){selectPin(pins[0]?1:0);if(fields[activePin].value.trim())return searchPlace();return pickMap(activePin)}routeRequest?.abort();const req=routeRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),18000);statusText('Finding a driving route…');
+// The extract keeps ordered road vertices (including reversed -1 ways), but not
+// crossing or mode permissions. Never infer a connection at intersecting lines.
+function localRoute(data,mode,ends){
+ const {roads,paths,gates,origin,east}=data,blocked=new Set(gates.map(String)),nodes=new Map();
+ function vertex(p){const key=String(p);if(!nodes.has(key))nodes.set(key,{p,edges:[],cost:Infinity});return nodes.get(key)}
+ function add(line,name,tags,oneway){
+  for(let i=1;i<line.length;i++){
+   const p=line[i-1],q=line[i];if(blocked.has(String(p))||blocked.has(String(q)))continue;
+   const length=hypot(p[0]-q[0],p[1]-q[1])/10;if(!length)continue;
+   const a=vertex(p),b=vertex(q),link={name,tags,length};
+   a.edges.push({...link,to:b});if(!oneway)b.edges.push({...link,to:a})
+  }
+ }
+ for(const [,line,name,,oneway,kind,restricted,speed,,tags={}] of roads){
+  if(restricted||!['residential','living_street','unclassified'].includes(kind)||parseFloat(speed)>40)continue;
+  if([tags.access,tags[mode],mode==='bicycle'?tags.vehicle:tags.foot].some(v=>v&&!['yes','designated','permissive'].includes(v)))continue;
+  if(tags.tunnel==='yes'||tags.sidewalk==='no'&&mode!=='bicycle')continue;
+  if(mode==='skate'&&!['asphalt','concrete'].includes(tags.surface))continue;
+  add(line,name||'Unnamed street',tags,mode!=='foot'&&oneway)
+ }
+ if(mode==='foot')for(const [kind,line] of paths)if(['footway','pedestrian'].includes(kind))add(line,'Pedestrian way',{},false);
+ const snap=[],[start,end]=ends.map(([lon,lat])=>{
+  let nearest,gap=Infinity;
+  for(const n of nodes.values()){
+   const d=hypot((lon-origin[0])*east-n.p[0]/10,(origin[1]-lat)*111195-n.p[1]/10);
+   if(d<gap){nearest=n;gap=d}
+  }
+  snap.push(round(gap));return gap<=50?nearest:null
+ });
+ if(!start||!end||start===end)return null;
+ const queue=[start];start.cost=0;
+ while(queue.length){
+  queue.sort((a,b)=>b.cost-a.cost);const n=queue.pop();if(n===end)break;
+  for(const edge of n.edges){const next=edge.to,cost=n.cost+edge.length;
+   if(cost>=next.cost)continue;
+   if(next.cost===Infinity)queue.push(next);
+   Object.assign(next,{cost,prev:n,edge})
+  }
+ }
+ if(!end.prev)return null;
+ const chain=[];for(let n=end;n;n=n.prev)chain.push(n);chain.reverse();
+ const points=chain.map(({p:[x,z]})=>[origin[0]+x/(10*east),origin[1]-z/1111950]),distances=chain.map(n=>n.cost);
+ const turns=[],missing=[],unknown=[];
+ for(let i=0;i<chain.length-1;i++){
+  const {name:road,tags}=chain[i+1].edge,at=distances[i];
+  if(tags.sidewalk==='no')missing.push(round(at));else if(!tags.sidewalk)unknown.push(round(at));
+  const [x,z]=chain[i].p,[u,v]=chain[i+1].p,[a,b]=chain[i-1]?.p||[x,z];
+  const bend=Math.atan2((x-a)*(v-z)-(z-b)*(u-x),(x-a)*(u-x)+(z-b)*(v-z));
+  const dir=abs(bend)<PI/6?'straight':bend>0?'right':'left';
+  if(i&&dir==='straight'&&road===chain[i].edge.name)continue;
+  turns.push({at,road,dir,ask:!!i&&dir!=='straight',label:(!i?'Start':dir==='straight'?'Continue':'Turn '+dir)+' · '+road})
+ }
+ turns.push({at:end.cost,label:'Arrive · check the entrance'});
+ const notes=`${chain.length-1} links: access and crossings unknown throughout. `+
+  (missing.length?`No sidewalk mapped from ${missing.join(', ')} m. `:'')+
+  (unknown.length?`Sidewalk unknown on ${unknown.length} links. `:'')+
+  (mode==='skate'?'Check smoothness and slopes. ':'')+`Pin gaps: ${snap.join(' / ')} m; gaps are unrouted.`;
+ return {mode,points,distances,length:end.cost,turns,notes}
+}
+async function planTrip(preset){
+ if(!cityReady)return;if(!pins[0]||!pins[1]){selectPin(pins[0]?1:0);if(fields[activePin].value.trim())return searchPlace();return pickMap(activePin)}clearRoute();const req=routeRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),18000),mode=$('routeMode').value;
+ statusText(mode==='car'?'Finding a driving route…':'Checking local links…');
  try{
+  if(mode!=='car'){
+   const data=await loadNeighborhood();if(req.signal.aborted)return;
+   const ends=pins.map(([p])=>p);
+   const result=data&&ends.every(inNeighborhood)&&localRoute(data,mode,ends);
+   if(!result){statusText(`No ${$('routeMode').selectedOptions[0].text.toLowerCase()} route found. Try distinct local street pins within 50 m of eligible vertices. Access, sidewalks and crossings unverified.`);return}
+   trip={...result,...preset};reviewPlan(trip.turns,trip.notes);
+   city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
+   $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(`${round(trip.length)} m · simulation only`);
+   if(preset)return ride(preset.memory,preset.explore);
+   fitTrip();$('routeMode').scrollIntoView({block:'start'});return
+  }
   const coords=pins.map(([v])=>v.map(n=>n.toFixed(6)).join(',')).join(';');
   const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&radiuses=120;120`,{signal:req.signal});
-  const data=await res.json();if(!res.ok||!data.routes?.length)throw Error('No route nearby. Put both pins on accessible roads.');
+  const data=await res.json();if(req.signal.aborted)return;if(!res.ok||!data.routes?.length)throw Error('No route nearby. Put both pins on accessible roads.');
   const route=data.routes[0],points=route.geometry.coordinates;if(route.distance<40||points.length<2)throw Error('Place the pins farther apart.');
   const distances=[0];for(let i=1;i<points.length;i++)distances.push(distances[i-1]+maplibregl.LngLat.convert(points[i-1]).distanceTo(maplibregl.LngLat.convert(points[i])));
   const length=distances.at(-1),turns=[];let d=0;
@@ -2444,7 +2538,10 @@ async function planTrip(){
   reviewPlan(turns);
   trip={points,distances,length,turns};city.getSource('practice').setData(route.geometry);markers.forEach((m,i)=>m.setLngLat(data.waypoints[i].location));
    const snap=data.waypoints.map(w=>round(w.distance));statusText(`${(route.distance/1000).toFixed(2)} km · ${turns.filter(t=>t.ask).length} decisions · start and finish adjusted ${snap[0]} m / ${snap[1]} m to road`);$('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;fitTrip();$('tripPreview').scrollIntoView({block:'nearest'});
- }catch(e){if(!req.signal.aborted||req.signal.reason==='timeout')statusText(e.message?.startsWith('No route')||e.message?.startsWith('Place')?e.message:'Routing unavailable. Check internet and retry.')}finally{clearTimeout(timer)}
+ }catch(e){if(!req.signal.aborted||req.signal.reason==='timeout')statusText(e.message?.startsWith('No route')||e.message?.startsWith('Place')?e.message:'Routing unavailable. Check internet and retry.')}finally{
+  clearTimeout(timer);
+  if(routeRequest===req&&state==='plan'&&!trip){$('rideLoading').hidden=true;$('planner').hidden=false;$('routeMode').scrollIntoView({block:'start'})}
+ }
 }
 function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
  releaseHorn();$('exploreMap').classList.remove('large');$('exploreMap').setAttribute('aria-expanded','false');
@@ -2631,6 +2728,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
   streetHud(r);$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
+ if(!trip||!trip.roam&&(trip.mode||'car')!==practiceMode())return;
  $('rideLoading').hidden=true;$('rides').hidden=true;
  if(gesture)stopGesture('',true);
  trip.history=[];trip.contactUntil=0;recover.hidden=true;
@@ -2990,7 +3088,7 @@ function updateRideChoice(){
  const route=localRides[rideIndex];
  $('rideFrom').textContent=route?'From '+route[1]:rideIndex===-2?'From Abids Road':'From Kacheguda Railway Station';
  $('stylePicks').closest('fieldset').hidden=!route;
- $('styleHint').textContent=route?rideStyles[rideStyle][1]:'';
+ $('styleHint').textContent=route?rideStyles[rideStyle][1]+(cycling()?' Bicycle links may be unavailable. Access and crossings unverified.':' Car directions.')+' Review with an adult. Scores cannot determine readiness to travel alone.':'';
 }
 function beginRide(){
  const route=localRides[rideIndex];

@@ -10,7 +10,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 
 - **Explore Kachiguda** starts near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required.
 - **Choose map → Hyderabad** offers eight preset drives. Choose Learn, Test my memory, or Explore. The longest goes to Jagdish Market in Abids. The short rides are the easiest starting point.
-- **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving both Home and School adds a shortcut on this browser.
+- **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving Home with School or Grocery adds a shortcut on this browser. When the car planner offers an alternate, compare it in Parent review before you start practicing.
 - **160 missions** and **Free drive** use a fictional academy, separate from the mapped streets.
 
 | Action | Keyboard | Touch |
@@ -65,6 +65,8 @@ The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APP
 ## Map and privacy notes
 
 Choose **Hyderabad** for eight one-tap routes around Kachiguda. Learn gives directions; Test my memory records the best number of correct first choices. Plan my own opens the full map. In the map planner, **Road conditions** lets you mark a pothole you have observed, set its severity and remove it after repair. Local pins expire after 30 days. Tyre contact is checked in world coordinates, including while exploring without a route. Public jolt areas never cause a physical bump. Tap a shaded area for the latest report date (India time); only active or confirmed reports from the past seven days are displayed. Missing reports do not establish that a road is clear.
+
+Parent review lists nearby public landmark clues where map data is available. A completed Memory run may offer an optional landmark question; it does not affect the turn score. Use the [supervised route-practice checklist](docs/route-practice.md) for family feedback. Neither a landmark answer nor a turn score verifies recognition or readiness outside the game.
 
 The preset routes use OSRM driving paths, and the six corridor landmarks use OpenStreetMap way outlines (IDs in `corridor`). Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The `localRides` and `corridor` arrays in `public/index.html` contain the derived route and footprint data under ODbL. Routes are snapshots, not live directions; street appearances and heights are approximations.
 

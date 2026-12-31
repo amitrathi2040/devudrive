@@ -1,0 +1,78 @@
+// node tools/wrong-here.cjs with Chrome and playwright-core.
+// In-game "Wrong here" reports (#130): saved on the device, exported as JSON, and "no divider" applies at once.
+const {chromium,devices}=require('playwright-core');
+const {readFileSync}=require('node:fs');
+const {createServer}=require('node:http');
+const assert=require('node:assert/strict');
+const server=createServer((req,res)=>{
+ const data=req.url==='/kachiguda.json';
+ res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
+ res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
+});
+async function start(page,touch){
+ const go=page.getByRole('button',{name:/Start ride/}).first();if(touch)await go.tap();else await go.click();
+ await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length,null,{timeout:60000});
+}
+// Park beside an inferred divider on mapped one-way way 27934051 and return the divider pieces within 25 m.
+const park=page=>page.evaluate(async()=>{
+ const data=await (await fetch('/kachiguda.json')).json(),w=data.roads.find(r=>r[0]===27934051);
+ const [x0,z0]=w[1][Math.floor(w[1].length/2)].map(v=>v/10),r=trip;
+ const [x,z]=worldPoint([data.origin[0]+x0/data.east,data.origin[1]-z0/111195]);
+ r.position=[r.points[0][0]+x/r.east,r.points[0][1]-z/111195];buildStreets(x,z);
+ const s=r.mapStreets.filter(t=>t.id===27934051).map(t=>({t,q:closestOn(t,x,z)})).sort((a,b)=>a.q.d-b.q.d)[0];
+ Object.assign(r,{x:s.q.x,z:s.q.z,heading:Math.atan2(s.t.dx,-s.t.dz),v:0,gas:false,refresh:0,tilePos:null});
+ r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];buildStreets(r.x,r.z);r.tilePos=[r.x,r.z];r.lastBuild=clock;dirtyCity=false;clock+=1;driveTrip(0);
+ return nearbyDividerWays(r);
+});
+async function check(browser,mobile){
+ const ctx=await browser.newContext(mobile?devices['Pixel 7']:{viewport:{width:1280,height:800},acceptDownloads:true});
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const press=async l=>mobile?l.tap():l.click();
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);await start(page,mobile);
+ const before=await park(page);assert(before.length,'a divider is inferred beside way 27934051');
+ await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
+ await page.locator('#wrongDialog').waitFor();
+ const fit=await page.evaluate(()=>{const b=$('wrongDialog').getBoundingClientRect(),labels=[...document.querySelectorAll('#wrongKinds label')].map(l=>l.getBoundingClientRect().height);return {inside:b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth,minLabel:Math.min(...labels),where:$('wrongWhere').textContent}});
+ assert(fit.inside,`dialog fits the screen ${JSON.stringify(fit)}`);assert(fit.minLabel>=40,`choices are tappable ${fit.minLabel}`);
+ await press(page.getByLabel('There is no divider here'));
+ const pose=await page.evaluate(()=>[trip.x,trip.z]);
+ await page.locator('#wrongNote').focus();await page.keyboard.press('KeyW');await page.keyboard.press('ArrowUp');
+ assert.equal(await page.locator('#wrongNote').inputValue(),'w','keys go to the note');await page.locator('#wrongNote').fill('No divider on this stretch');
+ await page.evaluate(()=>{clock+=.5;driveTrip(.5)});
+ assert.deepEqual(await page.evaluate(()=>[trip.x,trip.z]),pose,'typing a note does not drive');
+ await press(page.locator('#wrongSave'));
+ await page.waitForFunction(()=>localStorage.getItem('devudrive.wrongHere.v1'));
+ const saved=await page.evaluate(()=>({list:JSON.parse(localStorage.getItem('devudrive.wrongHere.v1')),left:nearbyDividerWays(trip).length,status:$('vehicleStatus').textContent}));
+ const [report]=saved.list;
+ assert.equal(report.kind,'noDivider');assert.equal(report.note,'No divider on this stretch');assert.equal(report.way,27934051);
+ assert.deepEqual([...report.ways].sort(),[...before].sort());assert.equal(saved.left,0,'divider removed at once');
+ assert.match(saved.status,/divider removed here on this device/);
+ // The correction persists after a reload.
+ await page.reload();await start(page,mobile);
+ assert.equal((await park(page)).length,0,'correction persists on this device');
+ // A second report, then export both.
+ await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
+ await press(page.getByLabel('Gate or blockage is wrong'));await press(page.locator('#wrongSave'));
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('devudrive.wrongHere.v1')).length===2);
+ let exported=null;
+ if(!mobile){await press(page.locator('#moreControls'));await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
+  assert.equal(await page.locator('#wrongDownload').innerText(),'Download reports (2)');
+  const file=page.waitForEvent('download');await press(page.locator('#wrongDownload'));
+  exported=JSON.parse(readFileSync(await (await file).path(),'utf8'));
+  await page.keyboard.press('Escape');
+  assert.deepEqual(exported.map(r=>r.kind),['noDivider','gate']);
+  for(const r of exported)for(const k of ['way','street','lat','lon','heading','route','turn','date'])assert(k in r,`${k} exported`);
+ }
+ assert.deepEqual(errors,[]);await ctx.close();
+ return {fit,report,exported:exported?.length};
+}
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const desk=await check(browser,false);
+  console.log(`#130 desktop: Wrong here on way ${desk.report.way} at ${desk.report.lat}, ${desk.report.lon}; "no divider" removed ${desk.report.ways.length} paired ways at once and after reload; typing doesn't drive; ${desk.exported} reports exported as JSON`);
+  const phone=await check(browser,true);
+  console.log(`#130 Pixel 7: dialog fits, choices ${Math.round(phone.fit.minLabel)} px tall, same report and persistence by touch`);
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

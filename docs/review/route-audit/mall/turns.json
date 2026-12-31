@@ -1,0 +1,51 @@
+{
+ "route": "mall",
+ "destination": "Maheshwari Parmeshwari Mall",
+ "turns": [
+  {
+   "n": 1,
+   "label": "Turn right",
+   "street": "",
+   "divider": 0,
+   "lat": 17.389787,
+   "lon": 78.498812,
+   "file": "mall/turn-01.jpg"
+  },
+  {
+   "n": 2,
+   "label": "Turn sharp right",
+   "street": "Kachiguda Station Road",
+   "divider": 0,
+   "lat": 17.390716,
+   "lon": 78.48901,
+   "file": "mall/turn-02.jpg"
+  },
+  {
+   "n": 3,
+   "label": "Turn left",
+   "street": "",
+   "divider": 17,
+   "lat": 17.392186,
+   "lon": 78.489318,
+   "file": "mall/turn-03.jpg"
+  },
+  {
+   "n": 4,
+   "label": "Turn left",
+   "street": "",
+   "divider": 0,
+   "lat": 17.392436,
+   "lon": 78.488273,
+   "file": "mall/turn-04.jpg"
+  },
+  {
+   "n": 5,
+   "label": "Turn left",
+   "street": "",
+   "divider": 0,
+   "lat": 17.39091,
+   "lon": 78.487933,
+   "file": "mall/turn-05.jpg"
+  }
+ ]
+}

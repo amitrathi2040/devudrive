@@ -42,6 +42,7 @@ async function check(browser,phone,view){
  if(!view)console.log(label,await page.evaluate(()=>{
   const r=trip,c=crash,g=c.officer,{x,z}=g.position,arm=g.userData.arm.rotation.z;
   const expect=(ok,message)=>{if(!ok)throw Error(message)};
+  expect(!policePost({...c,trip:{...r,solidAt:()=>true}}),'no safe shoulder');
   const fleet=streetFleet,t=fleet.find(t=>t!==c.other),original={...t},pos=t.g.position.clone(),rot=t.g.rotation.clone(),visible=t.g.visible;
   // Straight, empty test approach starting 40 m out. Exercise the real fleet integrator.
   streetFleet=[t];t.g.visible=true;t.g.position.set(c.x,0,c.z+40);t.g.rotation.y=PI;
@@ -66,6 +67,9 @@ async function check(browser,phone,view){
   c.other.g.visible=true;c.other.g.position.set(2*c.x-r.x,0,2*c.z-r.z);
   startCrash(r,c.other,9);clock+=3;updateCrash(r,.1);expect(crash.officer===g,'second response');
   save.repairGame=false;serviceVehicle();expect(!damageLevel()&&!crash&&!g.parent&&!r.police&&!crashGroup.children.length,'repair cleanup');
+  startCrash(r,c.other,9);clock+=3;updateCrash(r,.1);expect(crash.officer===g,'obstruction fixture');
+  c.other.g.position.copy(g.position);updateCrash(r,.1);
+  expect(!g.parent&&!r.police&&crash,'occupied post not withdrawn');endCrash();
   return 'minor exclusion, approach, gesture, stationary clearance, ambulance, timeout and repair passed'
  }));
  assert.deepEqual(errors,[]);await page.close();return pose

@@ -1,5 +1,5 @@
-// node tools/street-realism.cjs [--capture BASE_SHA] with Chrome and playwright-core.
-// Regression cases for crowd variety (#74), building footprints (#75) and explore-only open ground (#76).
+// node tools/street-realism.cjs [--capture BASE_SHA [OUT_DIR]] with Chrome and playwright-core.
+// Regression cases for crowd variety (#74), building footprints (#75), explore-only open ground (#76) and street life (#93).
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
@@ -7,7 +7,7 @@ const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const out='docs/review/street-realism';
+const out=capture&&process.argv[4]||'docs/review/street-realism';
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
@@ -52,7 +52,8 @@ async function check(browser){
   const result=await visit(page,place);
   const audit=await page.evaluate(()=>{const r=trip,raw=nearbyData(r),rings=[...raw.buildings].map(b=>b[1].map(raw.project));
    const inside=footprintIndex(rings.concat(r.solid));
-   const walkers=r.walkers.filter(p=>[-1,0,1].some(k=>inside(p.x+k*p.range*p.dx,p.z+k*p.range*p.dz)));
+   // Sample each walker's whole stretch of footpath, not only its ends (#93 walks run up to 32 m).
+   const walkers=r.walkers.filter(p=>{for(let t=-p.range;t<=p.range+1e-6;t+=.5)if(inside(p.x+t*p.dx,p.z+t*p.dz)||r.propAt(p.x+t*p.dx,p.z+t*p.dz,0,.3,.3,0))return true;return false});
    // Lanes are audited against the footprints the scene renders as solid. Unrendered footprints centred on a mapped road stay open.
    const lanes=r.edges.filter(e=>{const off=min(1.65,e.w*.24);for(let d=0;d<=e.len;d+=.75)if(r.solidAt(e.start[0]+e.dx*d+e.dz*off,e.start[1]+e.dz*d-e.dx*off))return true;return false});
    for(let n=0;n<40;n++){clock+=.1;roamingTraffic(r,.1)}
@@ -60,6 +61,15 @@ async function check(browser){
    return {walkers:walkers.length,lanes:lanes.length,cars:cars.length,edges:r.edges.length,closed:r.closedEdges}});
   assert.deepEqual([audit.walkers,audit.lanes,audit.cars],[0,0,0],`${name}: ${JSON.stringify(audit)}`);
   assert(audit.edges>audit.closed,`${name}: graph mostly closed`);
+  if(name==='market'||name==='hospital'){
+   // #93: shopfronts with generic trade boards and people tied to places.
+   const life=await page.evaluate(()=>{const r=trip,tasks={};for(const p of r.walkers)tasks[p.task]=(tasks[p.task]||0)+1;
+    const purposeful=r.walkers.filter(p=>['keeper','browse','errand','wait','chat','commute'].includes(p.task)).length;
+    const pacing=r.walkers.filter(p=>p.range>0&&(p.range<2||p.task!=='errand'&&p.range<3)).length,generic=new Set(streetTrades.map(t=>t.en));
+    return {n:r.walkers.length,tasks,purposeful,pacing,fronts:r.fronts.length,trades:new Set(r.fronts.map(f=>f.trade.key)).size,named:r.fronts.filter(f=>!generic.has(f.trade.en)).length}});
+   assert(life.fronts>=15&&life.trades>=5&&!life.named&&life.tasks.keeper>=3&&life.tasks.browse>=3&&life.tasks.errand>=1&&life.purposeful>=life.n/2&&!life.pacing,`${name}: ${JSON.stringify(life)}`);
+   console.log(`#93 ${name}: ${life.fronts} estimated shopfronts in ${life.trades} trades, ${life.purposeful}/${life.n} people with a task (${Object.entries(life.tasks).map(([k,v])=>v+' '+k).join(', ')}), none pacing`);
+  }
   console.log(`#75 ${name}: ${result.walkers} walkers, ${audit.edges} open lanes, ${audit.closed} lanes closed by footprints, none inside buildings`);
  }
  const unit=await page.evaluate(()=>{
@@ -132,6 +142,13 @@ async function views(browser,base,spots={}){
    Object.assign(r,{park:{x:r.x,z:r.z,h:r.heading},walking:true,x:spot.x,z:spot.z,heading:spot.h,v:0,stride:0,camera:1,look:0,refresh:0});
    r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];driveTrip(0);return spot},spots[name]);
   await shot(page,`${tag}-${name}-footpath`);
+  // #93: stand across the street from the busiest estimated shopfront; the old build is shown from the same spot.
+  spots[name+'-shops']=await page.evaluate(spot=>{const r=trip;
+   if(!spot&&r.fronts){let best=-1;for(const f of r.fronts){const n=r.walkers.filter(p=>/keeper|browse|errand/.test(p.task)&&hypot(p.x-f.x,p.z-f.z)<9).length+r.fronts.filter(o=>hypot(o.x-f.x,o.z-f.z)<12).length*.5;
+     const x=f.x+f.nx*8,z=f.z+f.nz*8;if(n>best&&!r.solidAt(x,z,.4)){best=n;spot={x,z,h:Math.atan2(-f.nx,f.nz)}}}}
+   if(!spot)return null;if(typeof crash!=='undefined'&&crash)endCrash();Object.assign(r,{walking:true,x:spot.x,z:spot.z,heading:spot.h,v:0,stride:0,camera:1,look:0,refresh:0});
+   r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];driveTrip(0);return spot},spots[name+'-shops']);
+  if(spots[name+'-shops'])await shot(page,`${tag}-${name}-shops`);
   await page.evaluate(()=>{Object.assign(trip,{walking:false,camera:0,x:trip.park.x,z:trip.park.z,heading:trip.park.h,park:null})});
  }
  if(!base){

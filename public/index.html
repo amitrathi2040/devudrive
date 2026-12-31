@@ -1235,6 +1235,37 @@ function streetFinish(rgb,tiles=0){
  });map.anisotropy=8;return new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide})
 }
 const streetSurface=streetFinish('#515153'),yardFinish=streetFinish('#a99981',8),edgeMaterial=streetFinish('#bdafa0',16);
+// Estimated surface details: one shared atlas, padded for mipmaps. No physical props.
+const streetWear=new T.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:1,map:texture(512,256,g=>{
+ for(let tile=0;tile<8;tile++){
+  g.save();g.translate(128*(tile%4),128*floor(tile/4));g.beginPath();g.rect(4,4,120,120);g.clip();
+  const r=i=>rand(tile*19031+i),rect=(color,...p)=>{g.fillStyle=color;g.fillRect(...p)};
+  if(tile<2){ // Soft ochre seam with scattered fine aggregate.
+   const fade=g.createRadialGradient(64,64,0,64,64,60);
+   fade.addColorStop(0,'#cfad7ca6');fade.addColorStop(.6,'#bc946445');fade.addColorStop(1,'#bc946400');rect(fade,0,0,128,128);
+   for(let i=0;i<650;i++)rect(i%3?'#ead2a761':'#44352377',8+r(i)*110,64+(r(i+800)-.5)*r(i+1600)*108,1+r(i+2400)*2,2);
+  }else if(tile<4){ // Ragged saw cuts, bitumen seam and two ages of infill.
+   g.beginPath();for(let i=0;i<80;i++){
+    const a=i*PI/40,d=(46+r(i)*9)/max(abs(cos(a)),abs(sin(a)));
+    g.lineTo(64+d*cos(a),64+d*sin(a))
+   }
+   g.closePath();g.lineWidth=5;g.strokeStyle='#211e1ec0';g.stroke();g.clip();rect(tile===2?'#343438cf':'#69635ac4',0,0,128,128);
+   for(let i=0;i<2600;i++)rect(i%2?'#fff4d92b':'#1a171945',r(i)*128,r(i+3000)*128,1,2)
+  }else if(tile===4){
+   rect('#83796b',6,6,116,116);rect('#393634',10,10,108,108);rect('#625c54',14,14,100,100);
+   for(let i=20;i<112;i+=13){rect('#afa695',i,21,8,86);rect('#201f20',i,19,7,86)}
+  }else if(tile===5){
+   for(const [radius,color] of [[58,'#887e70'],[51,'#292828'],[46,'#625c56'],[39,'#454342']]){
+    g.beginPath();g.arc(64,64,radius,0,2*PI);g.fillStyle=color;g.fill()
+   }
+   g.clip();for(let i=26;i<104;i+=11)rect('#817970',i,24,3,80)
+  }else{
+   g.beginPath();for(const [x,y] of [[9,33],[75,12],[115,38],[97,109],[21,94]])g.lineTo(x,y);
+   g.closePath();g.fillStyle=tile===6?'#dfd5bd':'#ac7452';g.fill();g.clip();rect('#593c3055',77,10,50,108);rect('#ffffff80',63,11,11,96)
+  }
+  g.restore()
+ }
+})});
 const streetWall=new T.MeshStandardMaterial({map:texture(1024,1024,g=>{
  for(let row=0;row<4;row++)for(let i=0;i<4;i++){
   g.save();g.translate(256*i,256*row);
@@ -1251,6 +1282,14 @@ const streetWall=new T.MeshStandardMaterial({map:texture(1024,1024,g=>{
   }
   for(let j=0;j<2400;j++)rect(j%2?'#422f201a':'#fffdf580',r(j+920)*256,r(j+3440)*256,1.5,1);
   const w=[148,201,110,166][row],x=(256-w)/2;
+  // Broken paint at slab edges and rain streaks below sill corners, procedural walls only.
+  if(r(710)>.22)for(const edge of [x-6,x+w+6]){
+   for(let j=0;j<28;j++){
+    const k=j+edge*31,px=edge+(r(k)-.5)*22;
+    rect('#64493216',px,184,1+r(k+40)*4,r(k+80)*55);
+    rect('#82694b45',px+r(k+110)*27,231+r(k+150)*20,2+r(k+190)*9,1+r(k+220)*5)
+   }
+  }
   if(row!==2||i!==1){rect('#897f73',x-7,48,w+14,134);rect('#303a3b',x,52,w,126);
    for(let k=0;k<3;k++){const a=x+4+k*(w-4)/3;rect(rand(i+k+row*9)>.6?'#aa967c':'#526570',a,57,w/3-6,117);rect('#9fbac544',a,58,w/3-6,49)}
    if(row!==1)for(let y=90;y<176;y+=14)rect('#242624bb',x,y,w,3);
@@ -2338,7 +2377,7 @@ function buildStreets(cx,cz){
   for(const [id,line,name,w,oneway,kind,restricted,speed,widthSource,properties={}] of localData.roads){
    const pts=line.map(project);for(let i=1;i<pts.length;i++){
     const a=pts[i-1],dx=pts[i][0]-a[0],dz=pts[i][1]-a[1],len=hypot(dx,dz);if(len<.1||hypot(cx-a[0],cz-a[1])>240+len)continue;
-    streets.push({id,a,dx,dz,len,w,oneway:!!oneway,kind,restricted,name,speed,widthSource,properties,telugu:properties['name:te']})
+    streets.push({id,segment:i,a,dx,dz,len,w,oneway:!!oneway,kind,restricted,name,speed,widthSource,properties,telugu:properties['name:te']})
    }
   }
   for(const [id,ring,height,name,kind,meta={}] of localData.buildings){
@@ -2398,18 +2437,42 @@ function buildStreets(cx,cz){
  if(trip.roam)for(const s of streets)if(!s.restricted&&hypot(cx-s.a[0],cz-s.a[1])<140+s.len)near.add({...s,divided:s.oneway});
  // Pair parallel mapped one-way roads to infer the centre divider, leaving junctions open.
   const onStreet=(x,z,pad=0)=>streets.some(k=>distanceFrom(k,x,z)<k.w/2+pad);
- // Dust along the asphalt seam and short kerbstones, clipped at crossing ways.
- if(localData)for(const s of streets){if(s.w<4||distanceFrom(s,cx,cz)>105)continue;
+  const wearVerts=[],wearUV=[];
+  function imprint(tile,x,z,w,h,a,y){
+   const c=cos(a),sn=sin(a);
+   for(const [u,v] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){
+    const dx=(u-.5)*w,dz=(v-.5)*h;
+    wearVerts.push(x+c*dx+sn*dz,y,z-sn*dx+c*dz);wearUV.push((tile%4+u)/4,1-(floor(tile/4)+v)/2)
+   }
+  }
+  // Dust along the asphalt seam and short kerbstones, clipped at crossing ways.
+  if(localData)for(const s of streets){if(s.w<3||distanceFrom(s,cx,cz)>105)continue;
   const dx=s.dx/s.len,dz=s.dz/s.len,a=-Math.atan2(dz,dx),count=Math.ceil(s.len/1.35),step=s.len/count;
   for(const side of [-1,1])for(let i=0;i<count;i++){
    const d=(i+.5)*step,x=s.a[0]+dx*d-side*dz*(s.w/2+.14),z=s.a[1]+dz*d+side*dx*(s.w/2+.14);
    if(hypot(cx-x,cz-z)>110||streets.some(k=>k!==s&&abs(k.dx*dx+k.dz*dz)<k.len*.94&&distanceFrom(k,x,z)<k.w/2+.8))continue;
     const wear=rand(s.id+i+side*42);
-   shadeAt(x,z,step*2.2,1.1+wear*.6,a,.023);
+    if(s.w>=4)shadeAt(x,z,step*2.2,1.1+wear*.6,a,.023);
+    if(hypot(cx-x,cz-z)<68&&step>.8){
+     const seed=s.id%1000003+s.segment*7919+i*31+side*113,r=n=>rand(seed+n);
+     const inward=side*dz,across=-side*dx;
+     if(i%2===0&&r(1)<.83)imprint(r(2)<.5?0:1,x+inward*.21,z+across*.21,3+r(3)*2,.65+r(4)*.95,a,.024);
+     // Keep repairs off the centre and well inside unmarked lane edges.
+     if(s.w<7&&i%6===(side<0?5:2)&&r(5)<.47&&d>2&&s.len-d>2){
+      const offset=.14+s.w*(.22+r(6)*.06),px=x+inward*offset,pz=z+across*offset;
+      if(!streets.some(k=>k!==s&&distanceFrom(k,px,pz)<k.w/2+1.6)){
+       if(r(7)<.22)imprint(5,px,pz,.78,.78,a,.012);
+       else imprint(r(8)<.7?2:3,px,pz,1.3+r(9)*1.9,min(s.w*.31,.8+r(10)*.96),a+.14*(r(11)-.5),.012)
+      }
+     }
+     if(i%12===(side<0?10:4)&&r(12)<.52)imprint(4,x+inward*.44,z+across*.44,.82,.48,a,.026);
+     else if(r(13)<.025)imprint(r(14)<.65?6:7,x+inward*.31,z+across*.31,.14+r(15)*.1,.15,a+r(16)*PI,.027)
+    }
    if(s.w>=6&&!onStreet(x,z,.04))block(wear<.27?0x887e6f:0xb6aa96,x,.044,z,step-.022,.12,.21,a)
   }
  }
- for(const s of near){if(!s.divided||s.len<3)continue;
+  surface(wearVerts,wearUV,streetWear);
+  for(const s of near){if(!s.divided||s.len<3)continue;
   const dx=s.dx/s.len,dz=s.dz/s.len,rot=-Math.atan2(dz,dx);
   for(let d=1;d<s.len-.8;d+=1.5){const x=s.a[0]+d*dx,z=s.a[1]+d*dz;if(hypot(cx-x,cz-z)>135)continue;
    let spacing=14;for(const other of streets){if(!other.oneway||abs(other.dx*dx+other.dz*dz)<other.len*.97)continue;

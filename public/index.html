@@ -1431,21 +1431,27 @@ function contact(x,z,h,shape,g){
 const touches=(...args)=>!!contact(...args);
 const vehiclePose=g=>({x:g.position.x,z:g.position.z,h:-g.rotation.y});
 // Limit corner travel between SAT checks, including rotation on short junction edges.
-function sweptContact(shape,from,to,g){
- if(!from)return touches(to.x,to.z,to.h,shape,g);
+function contactStep(shape,from,to,g){
+ if(!from)return touches(to.x,to.z,to.h,shape,g)?0:Infinity;
  const dx=to.x-from.x,dz=to.z-from.z,dh=angle(to.h-from.h),radius=hypot(shape.w,shape.d)/2;
- if(hypot(g.position.x-from.x,g.position.z-from.z)>hypot(dx,dz)+radius+hypot(g.userData.w,g.userData.d)/2+.12)return false;
+ if(hypot(g.position.x-from.x,g.position.z-from.z)>hypot(dx,dz)+radius+hypot(g.userData.w,g.userData.d)/2+.12)return Infinity;
  const steps=max(1,Math.ceil((hypot(dx,dz)+radius*abs(dh))/.12));
  // A pre-existing overlap must not trap the vehicle. Allow only strictly separating steps.
  let previous=contact(from.x,from.z,from.h,shape,g);
  for(let i=1;i<=steps;i++){
   const f=i/steps,next=contact(from.x+dx*f,from.z+dz*f,from.h+dh*f,shape,g);
-  if(next&&(!previous||hypot(next.x,next.z)>=hypot(previous.x,previous.z)-1e-8||next.x*previous.x+next.z*previous.z<=0))return true;
+  if(next&&(!previous||hypot(next.x,next.z)>=hypot(previous.x,previous.z)-1e-8||next.x*previous.x+next.z*previous.z<=0))return i;
   previous=next
- }return false
+ }return Infinity
 }
+const sweptContact=(shape,from,to,g)=>contactStep(shape,from,to,g)<Infinity;
 function fleetHit(g,from,fleet,to=vehiclePose(g)){
- return fleet.find(t=>t.g!==g&&t.g.visible&&sweptContact(g.userData,from,to,t.g))
+ let first=Infinity,hit;
+ for(const t of fleet)if(t.g!==g&&t.g.visible){
+  const step=contactStep(g.userData,from,to,t.g);
+  if(step<first){hit=t;first=step;if(step<=1)break}
+ }
+ return hit
 }
 // Rearm after separation, never just because the driver held the throttle for a few seconds.
 function rememberContact(t,g,p,other=t.g.position){t.contactCar=g;t.contactDistance=dist(p,other)}

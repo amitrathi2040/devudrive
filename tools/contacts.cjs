@@ -66,10 +66,30 @@ async function check(browser, mobile) {
       check(moveVehicle(r,r.x,r.z-.01,0),'pull forward after rear impact');
       if(id<models.length-1)removeCar(streetCar);
     }
+    // Two scooters can both fall inside one long frame. Fleet array order is not road order.
+    const repairModel=save.model,repairCar=streetCar;
+    save.model=0;streetCar=selectedVehicle();save.damage[0]=0;
+    const r=trip,near={g:vehicle(5,paints[1]),v:3},far={g:vehicle(5,paints[2]),v:15};
+    const reach=(streetCar.userData.d+near.g.userData.d)/2+.075;
+    r.x=0;r.z=0;r.heading=0;r.v=30;r.impactUntil=clock+5;
+    near.g.position.set(.45,0,-reach-.3);far.g.position.set(-.45,0,-reach-2.7);
+    streetFleet=[far,near];clock+=1;
+    const before=bursts;
+    check(streetFleet.every(({g})=>sweptContact(streetCar.userData,{x:0,z:0,h:0},{x:0,z:-3,h:0},g)),'fixture crosses both scooters');
+    check(!moveVehicle(r,0,-3,0),'long frame crosses both scooters');
+    check(near.contactCar===streetCar && !far.contactCar && far.v===15,'first scooter gets the contact, regardless of fleet order');
+    check(r.z===0 && near.g.position.z===-reach-.3 && far.g.position.z===-reach-2.7,'impact must not relocate either scooter');
+    r.v=30;moveVehicle(r,0,-3,0);
+    check(bursts===before+1 && damageLevel()===round(4+2.4*27),'repeated push does not damage the car twice');
+    removeCar(streetCar);removeCar(near.g);removeCar(far.g);
+    save.model=repairModel;streetCar=repairCar;applyDamage(streetCar);
+    streetFleet=[t];
     player={x:S*2,z:S*2};
     for(const t of traffic.slice(0,4)){
       spawn(t);check(t.s*(t.vertical?t.x-player.x:player.z-t.z)>0,'grid lane');
     }
+    // The contact fixture has no renderable district when the workshop returns to the ride.
+    driveTrip=()=>{};
     save.repairGame=true;state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
     return models.length;
   });
@@ -90,8 +110,8 @@ async function check(browser, mobile) {
     finishRepair();const resumed=state==='ride' && trip.v===0;state='home';return ok && resumed;
   }),true);
   assert.deepEqual(errors, []);
-  console.log(`${mobile?'Mobile emulation':'Desktop'}: ${count} models, contacts, lanes, audio source, scuffs and saved repair passed`);
   await page.close();
+  return `${mobile?'Mobile emulation':'Desktop'}: ${count} models, moving two-target sweep, contact order, scuffs, audio and saved workshop repair`;
 }
 
 async function quickRepair(browser,mobile){
@@ -117,8 +137,49 @@ async function quickRepair(browser,mobile){
     await page.waitForFunction(()=>$('repairNotice').hidden);
     assert.equal(await page.evaluate(()=>crashGroup.children.length),0);
   }
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>[save.damage[7],save.damage[0],save.damage[5]]),[0,0,17]);
   assert.deepEqual(errors,[]);await page.close();
-  console.log(mobile?'Touch':'Keyboard','one-step motorcycle and car repairs cleared crash smoke and persisted');
+  return `${mobile?'Touch':'Keyboard'}: mapped car/motorcycle repair cleared crash smoke and survived reload`;
+}
+
+async function slowGrid(browser,mobile){
+  const page=await browser.newPage({hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.evaluate(id=>{
+    save.model=id;save.damage[id]=0;save.damage[5]=17;save.repairGame=false;start(-1);
+    const [lead,rear]=traffic;
+    traffic.splice(2).forEach(({g})=>g.visible=false);
+    Object.assign(player,{x:S*2+27,z:S*2-3,h:0,v:7});
+    for(const [i,t] of [lead,rear].entries()){
+      Object.assign(t,{x:player.x+9+i*10,z:player.z,vertical:false,s:-1,v:8,contactCar:null});
+      orient(t.g,t,PI);t.g.visible=true;
+    }
+    orient(car,player,0);
+    window.slowRun={frames:0,firstHit:0,firstGap:0,damaged:0};
+    const schedule=requestAnimationFrame;
+    requestAnimationFrame=cb=>cb===frame?setTimeout(()=>{
+      cb(performance.now());
+      const stats=slowRun;
+      stats.frames++;
+      if(state!=='drive'||!damageLevel())return;
+      const gap=lead.x-player.x;
+      const obstacle=[lead,rear].find(t=>t.g.visible&&touches(car.position.x,car.position.z,-car.rotation.y,car.userData,t.g));
+      if(obstacle||gap<=0)throw Error('slow grid: vehicle overlap');
+      if(!stats.firstHit)Object.assign(stats,{firstHit:stats.frames,firstGap:gap,damaged:damageLevel()});
+      else if(stats.damaged!==damageLevel()||stats.firstGap!==gap)throw Error('slow grid: repeat damage or snap');
+    },125):schedule(cb);
+  },mobile?10:0);
+  await page.waitForFunction(()=>slowRun.firstHit&&slowRun.frames>=slowRun.firstHit+8);
+  const hit=await page.evaluate(()=>slowRun.damaged);
+  assert(hit>0);
+  if(mobile)await page.getByRole('button',{name:/\d+% · Repair/}).tap();else await page.keyboard.press('g');
+  await page.waitForFunction(()=>state==='drive'&&player.v===0&&damageLevel()===0&&!car.userData.scuffs.visible);
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>[save.damage[save.model],save.damage[5]]),[0,17]);
+  assert.deepEqual(errors,[]);await page.close();
+  return `${mobile?'Touch bicycle':'Keyboard car'}: 125 ms grid callbacks, head-on stop (${hit}% damage), hold and reload`;
 }
 
 const server=http.createServer((req,res)=>{
@@ -131,7 +192,17 @@ server.listen(0,'127.0.0.1',async()=>{
   let browser;
   try {
     browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
-    for(const mobile of [false,true]){await check(browser,mobile);await quickRepair(browser,mobile)}
+    const lines=[`Vehicle contact and repair / Chrome ${browser.version()}`];
+    for(const mobile of [false,true])lines.push(await check(browser,mobile),await quickRepair(browser,mobile),await slowGrid(browser,mobile));
+    console.log(lines.join('\n'));
+    if(process.argv.includes('--capture')){
+      const dir='docs/review/vehicle-contact';
+      fs.mkdirSync(dir,{recursive:true});
+      const report=await browser.newPage({viewport:{width:1080,height:240}});
+      await report.setContent('<style>body{background:#122034;color:#bcffe0;margin:26px}pre{font:17px/1.55 monospace}</style><pre></pre>');
+      await report.locator('pre').evaluate((p,text)=>p.textContent=text,lines.join('\n'));
+      await report.screenshot({path:`${dir}/output.png`,fullPage:true});
+    }
   } catch(e) { console.error(e); process.exitCode=1; }
   finally { await browser?.close(); server.close(); }
 });

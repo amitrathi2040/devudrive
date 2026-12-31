@@ -24,6 +24,11 @@ async function setupRide(page, touch) {
     await page.selectOption('#rideTo', '2');
     await page.getByLabel('Explore', {exact:true}).tap();
     await start.tap();
+    await page.getByText(/No bicycle route found/).waitFor();
+    assert.equal(await page.isVisible('#tripPreview'),false);
+    await page.getByRole('button', {name:'Menu', exact:true}).click();
+    await page.selectOption('#rideTo', '0');
+    await start.tap();
   } else {
     for (const title of ['Controls', 'Settings']) {
       await page.getByRole('button', {name:title, exact:true}).press('Enter');
@@ -37,7 +42,7 @@ async function setupRide(page, touch) {
   await page.waitForFunction(() => state === 'ride');
   assert.equal(await page.evaluate(()=>window.pickerOpened),false);
   assert.deepEqual(await page.evaluate(() => [save.model, trip.id, trip.memory, trip.explore]),
-    touch ? [10,'clinic',false,true] : [5,'bus',true,false]);
+    touch ? [10,'bicycle:college',false,true] : [5,'bus',true,false]);
   const session = touch && await page.context().newCDPSession(page);
   if (touch) {
     const box = await page.locator('#holdGas').boundingBox();
@@ -83,7 +88,61 @@ async function test(page, touch = false) {
   });
   await setupRide(page, touch);
   assert.deepEqual(errors, []);
-  if (touch) return;
+  if (touch) {
+    assert.equal(requests.length,0);
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.evaluate(()=>enterMap(0));
+    await page.locator('.miniTrip').first().waitFor();
+    assert.equal(await page.locator('.miniTrip').count(),2);
+    assert.match(await page.locator('.miniTrip').first().innerText(),/crossings unknown/);
+    await page.getByText('Plan my own').click();
+    // Isolate policy from sparse real tags. The short link competes with a longer detour.
+    const policies=await page.evaluate(()=>{
+      const a=[0,0],b=[1000,0],via=[500,500],ends=[[0,0],[1,0]];
+      const road=(line,tags={},kind='residential')=>[1,line,'Test',4,1,kind,0,'','',tags];
+      const run=(mode,link,extra={})=>localRoute({origin:[0,0],east:100,roads:[link,road([a,via,b],{surface:'concrete'})],paths:[],gates:[],...extra},mode,ends);
+      return {
+        excluded:['motorway','steps','primary','trunk','service'].map(kind=>run('bicycle',road([a,b],{},kind)).points.length),
+        private:run('foot',road([a,b],{access:'private'})).points.length,
+        banned:run('bicycle',road([a,b],{bicycle:'no'})).points.length,
+        rough:run('skate',road([a,b],{surface:'gravel'})).points.length,
+        unknown:run('skate',road([a,b])).points.length,
+        missing:run('bicycle',road([a,b],{sidewalk:'no'})).notes,
+        walking:run('foot',road([b,a])).points.length,
+        reverse:run('bicycle',road([b,a])).points.length,
+        gated:run('foot',road([a,via,b]),{gates:[via]}),
+        footway:run('foot',road([a,via,b]),{paths:[['footway',[a,b]]]}).points.length
+      }
+    });
+    assert.match(policies.missing,/No sidewalk mapped from 0 m/);
+    assert.deepEqual({...policies,missing:null},{excluded:[3,3,3,3,3],private:3,banned:3,rough:3,unknown:3,missing:null,walking:2,reverse:3,gated:null,footway:2});
+    await page.evaluate(async()=>{
+      const data=await loadNeighborhood(),line=data.roads.find(r=>r[0]===355687998)[1];
+      selectPin(0);
+      for(const [x,z] of [line[0],line.at(-1)])setPin([data.origin[0]+x/10/data.east,data.origin[1]-z/1111950],'Jambagh 1st St');
+    });
+    for(const mode of ['foot','skate','bicycle']){
+      await page.selectOption('#routeMode',mode);
+      assert.equal(await page.isVisible('#tripPreview'),false);
+      await page.click('#plan');
+      await page.locator('#tripPreview').waitFor();
+      assert.match(await page.innerText('#accessNote'),/access and crossings unknown.*Sidewalk unknown.*not readiness/);
+      assert.match(await page.innerText('#plannerReview'),/Jambagh 1st St/);
+      assert.equal(await page.isVisible('#practiceActions'),mode==='bicycle');
+      const path=await page.evaluate(()=>trip.points);
+      await page.click('#returnPlan');
+      assert.deepEqual(await page.evaluate(()=>trip.points),path.reverse());
+      assert.ok(await page.locator('#planner').evaluate(p=>p.scrollWidth<=p.clientWidth));
+    }
+    await page.selectOption('#routeMode','skate');
+    await page.click('#example');
+    await page.getByText(/No skating route found/).waitFor();
+    assert.equal(await page.isVisible('#tripPreview'),false);
+    assert.equal(requests.length,0);
+    assert.deepEqual(errors,[]);
+    console.log('Local mode previews, return paths and unsupported presets passed',page.viewportSize());
+    return;
+  }
   const cards = page.locator('.miniTrip');
   async function open() {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);

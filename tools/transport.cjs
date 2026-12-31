@@ -6,10 +6,16 @@ const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture',out='docs/review/transport';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
+// Optional integration rehearsal without changing either worker's checkout.
+let html=readFileSync('public/index.html','utf8');
+if(process.env.MODEL_SHA){
+ const source=execFileSync('git',['show',`${process.env.MODEL_SHA}:public/index.html`],{encoding:'utf8',maxBuffer:4000000});
+ html=html.replace(/function ambulanceModel\(\)[\s\S]*?(?=function sirenSound)/,()=>source.slice(source.indexOf('function ambulanceSigns()'),source.indexOf('function sirenSound')));
+}
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
+ res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:html);
 });
 async function run(browser,mobile,base){
  const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:844,height:390}:{width:1280,height:800}});
@@ -55,10 +61,12 @@ async function run(browser,mobile,base){
   });
   await shot('escort');
   await page.keyboard.press('f');await page.keyboard.press('c');await page.keyboard.press('w');
-  await page.evaluate(()=>{
+  await page.evaluate(model=>{
    check(!trip.walking&&!trip.gas&&trip.camera===1&&$('holdGas').closest('[inert]'),'locked controls');
-   for(let n=0;n<80;n++){tick();if(crash?.transport?.patient?.lift>.18)return}throw Error('no step up')
-  });
+   for(let n=0;n<80;n++){tick();if(crash?.transport?.patient?.lift>.18){
+    const doors=crash.amb.userData.doors;if(model||doors)check(doors[0].rotation.y< -1.5&&doors[1].rotation.y>1.5,'rear doors');return
+   }}throw Error('no step up')
+  },!!process.env.MODEL_SHA);
   await shot('boarding');
   await page.evaluate(()=>{
    for(let n=0;n<120;n++){tick();const t=crash?.transport;if(t?.phase==='ride'&&abs(t.depart-crash.ambS)>5){check(!t.patient&&!crash.crowd.some(m=>m.medic),'boarding incomplete');return}}
@@ -68,7 +76,7 @@ async function run(browser,mobile,base){
   await page.evaluate(()=>{
    window.cleanup=()=>{
     for(let n=0;n<900&&crash;n++)tick();
-    check(!crash&&!siren&&!crashGroup.children.length&&!trip.walkers.some(p=>p.temp||p.crowd)&&!$('rideControls').inert,'scene cleanup');
+    check(!crash&&!siren&&!crashGroup.children.length&&!trip.walkers.some(p=>p.temp||p.crowd)&&!$('rideControls').inert&&!ambulance.userData.doors?.some(d=>d.rotation.y),'scene cleanup');
    };
    cleanup();check(trip.camera===1&&!trip.v,'return view');onFoot();check(trip.walking,'dismount');pedal(trip,false);check(trip.park,'lost park');
    const side=Math.sign((trip.x-trip.park.x)*cos(trip.heading)+(trip.z-trip.park.z)*sin(trip.heading));
@@ -100,6 +108,17 @@ async function run(browser,mobile,base){
     const damage=damageLevel();ambulanceContact(c,c.contact,20);check(damageLevel()===damage,'duplicate impact');
     endCrash();Object.assign(r,{walking:false,park:null,x:origin.x,z:origin.z})
    }
+   // Put a walking player on the actual inbound lane. Let walkFrame advance the response.
+   strike();releasePickup(crash);const c=crash,hit=routePose(c.route,c.route.stop-7);
+   Object.assign(r,{walking:true,park:{x:r.x,z:r.z,h:r.heading},x:hit.x,z:hit.z});
+   let boarded=false,departed=false;
+   for(let i=0;i<900&&crash;i++){
+    tick();boarded||=c.transport?.phase==='boarding';departed||=c.transport?.phase==='ride';
+    if(c.amb?.visible&&!departed)check(!touches(hit.x,hit.z,0,footShape,c.amb),'108 penetrated player')
+   }
+   check(c.contact==='foot'&&boarded&&departed&&!crash&&r.walking,'108 impact did not resolve '+[c.contact,boarded,departed]);
+   onFoot();check(!r.walking,'108 return');
+   strike();crash.route=null;cleanup();check(!document.body.classList.contains('pickup'),'unmapped lock');
    strike();damageVehicle(streetCar,8);tick()
   });
   await page.keyboard.press('g');

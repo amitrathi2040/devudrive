@@ -1458,7 +1458,7 @@ function releaseContacts(g,p,fleet){for(const t of fleet)if(t.contactCar===g){
  if(!t.g.visible||gap>t.contactDistance+.35&&!touches(p.x,p.z,p.h,{w:g.userData.w+.4,d:g.userData.d+.4},t.g))t.contactCar=null
 }}
 function stopMapped(t,pose,other){
-  if(t.contactCar!==streetCar){rememberContact(t,streetCar,pose,other);mappedImpact(t,!!other);t.yieldUntil=clock+1.4}
+  if(t.contactCar!==streetCar){rememberContact(t,streetCar,pose,other);mappedImpact(t,!!other,other);t.yieldUntil=clock+1.4}
  t.v=0;trip.auto=false;trip.contactUntil=clock+6;
  if(!other)trip.v=0
 }
@@ -1558,12 +1558,15 @@ function impactSound(speed){
  noise.buffer=buf;const gain=audio.createGain(),filter=audio.createBiquadFilter();gain.gain.value=level;filter.frequency.setValueAtTime(4500,now);filter.frequency.exponentialRampToValueAtTime(140,now+.35);noise.connect(filter).connect(gain).connect(audio.destination);noise.start();
  for(const [hz,delay] of [[145,0],[718,.04],[244,.11]]){const tone=audio.createOscillator(),env=audio.createGain(),start=now+delay;tone.frequency.setValueAtTime(hz,start);tone.frequency.exponentialRampToValueAtTime(hz*.4,start+.17);env.gain.setValueAtTime(level*.52,start);env.gain.exponentialRampToValueAtTime(.0001,start+.25);tone.connect(env).connect(audio.destination);tone.start(start);tone.stop(start+.26)}
 }
-function mappedImpact(other,struck=abs(other.v)>.1&&abs(trip.v)<.1){
+function mappedImpact(other,struck=abs(other.v)>.1&&abs(trip.v)<.1,priorPose){
  const r=trip;
  const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);motionKick(r,speed,true);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
  if(clock<r.impactUntil)return;r.impactUntil=clock+5;
  // A scene belongs to the driver; traffic nudging the parked car while you walk stays a dialogue line.
- collisionDialogue(r,speed);if(!r.walking){const prior=crash;startCrash(r,other,speed);if(struck&&crash!==prior&&crash?.tier===2)reservePickup(crash)}
+ collisionDialogue(r,speed);if(!r.walking){
+  if(priorPose){other.g.position.set(priorPose.x,.05,priorPose.z);other.g.rotation.y=-priorPose.h}
+  const prior=crash;startCrash(r,other,speed);if(struck&&crash!==prior&&crash?.tier===2)reservePickup(crash)
+ }
 }
 // Crash aftermath (#94): harder impacts draw people over; a big crash brings a 108 ambulance. Nobody is shown hurt.
 let crash=null,siren=null,ambulance=null;
@@ -1706,7 +1709,7 @@ function ambulanceContact(c,kind,speed){
  if(kind==='park'||c.transport?.phase==='ride'){
   c.ambStage='gone';c.amb.visible=false;finishPickup(c);return
  }
- reservePickup(c);beginPickup(c);crashNews('108 stopped · paramedics are helping you')
+ reservePickup(c);beginPickup(c);if(c.transport)crashNews('108 stopped · paramedics are helping you')
 }
 function advanceAmbulance(c,next,dt){
  const from=routePose(c.route,c.ambS),to=routePose(c.route,next),hit=ambulanceObstacle(c,from,to);
@@ -1718,10 +1721,12 @@ function advanceAmbulance(c,next,dt){
 function escortPath(c){
  const r=c.trip,a=c.amb,local=(g,x,z)=>[g.position.x+cos(g.rotation.y)*x+sin(g.rotation.y)*z,g.position.z-sin(g.rotation.y)*x+cos(g.rotation.y)*z];
  const cars=[...new Set([a,streetCar,c.other.g])],rear=local(a,0,4),nodes=[rear];
+ if(!walkable2(r,...rear,...local(a,0,2.61)))return;
  for(const g of cars)for(const side of [-1,1])for(const end of [-1,1])nodes.push(local(g,side*(g.userData.w/2+.65),end*(g.userData.d/2+.7)));
  const goals=r.walking?[[r.x,r.z]]:[-1,1].map(s=>local(streetCar,s*(streetCar.userData.w/2+.65),0));
  nodes.push(...goals);
- const clear=([x,z],[u,v])=>walkable2(r,x,z,u,v)&&!r.solidAt(u,v,.25)&&!cars.some(g=>sweptContact({w:.38,d:.38},{x,z,h:0},{x:u,z:v,h:0},g));
+ const obstacles=[...new Set([...cars,...streetFleet.filter(t=>t.g.visible).map(t=>t.g)])];
+ const clear=([x,z],[u,v])=>walkable2(r,x,z,u,v)&&!r.solidAt(u,v,.25)&&!obstacles.some(g=>sweptContact({w:.38,d:.38},{x,z,h:0},{x:u,z:v,h:0},g));
  const paths=new Map([[rear,[rear]]]);
  for(const [p,path] of paths){
   if(goals.includes(p))return [...path.reverse(),local(a,0,2.61),local(a,0,1.85)];
@@ -1783,7 +1788,7 @@ function escortFrame(c,dt){
 }
 function updateCrash(r,dt){
  if(!crash)return;const c=crash;
- if(c.trip!==r||state!=='ride'||hypot(r.x-c.x,r.z-c.z)>90)return endCrash();
+  if(c.trip!==r||state!=='ride'||!c.transport&&hypot(r.x-c.x,r.z-c.z)>90)return endCrash();
  // A street rebuild regenerates walkers: hand each crowd role to its regenerated self and carry visitors over.
  if(r.walkers!==c.walkers){for(const m of c.crowd){const old=m.p;
    if(old.temp){r.walkers.push(old);continue}
@@ -2856,7 +2861,15 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
   const transfer=crash?.transport;
   if(transfer?.route){
    streetCar.visible=true;const a=vehiclePose(crash.amb),q=transfer.patient||a,side=transfer.phase==='ride'?6:3.5;
-   eye.position.set(q.x+cos(a.h)*side-sin(a.h)*4,3.6,q.z+sin(a.h)*side+cos(a.h)*4);eye.lookAt(q.x,1,q.z)
+   // Prefer a rear three-quarter shot, switching shoulders if a building cuts the sightline.
+   eye.position.set(q.x,7,q.z+.1);
+   for(const offset of [side,-side,0]){
+    const dx=cos(a.h)*offset-sin(a.h)*4,dz=sin(a.h)*offset+cos(a.h)*4;
+    let blocked=false;
+    for(let i=1;i<=16;i++)if(r.solidAt(q.x+dx*i/16,q.z+dz*i/16,.45)){blocked=true;break}
+    if(!blocked){eye.position.set(q.x+dx,3.6,q.z+dz);break}
+   }
+   eye.lookAt(q.x,1,q.z)
   }
   animateFootTraffic(r);animateMetro();renderer.render(streetScene,eye);if(r.walking||transfer?.route)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
 }

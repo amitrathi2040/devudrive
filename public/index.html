@@ -2045,6 +2045,23 @@ function containsPoint(ring,x,z){let inside=false;for(let i=0,j=ring.length-1;i<
  const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside
  }return inside}
 // Building footprints are solid by default. Returns a lookup for the ring at or within `clear` metres of a point.
+// Owner ground truth overrides inference: these one-way pairs have no physical divider (#116, Kachiguda X Roads by DMart).
+const undividedWays=new Set([238196322,312540651,312540652,312540653,312540654,314807831,1371970394,1536831621]);
+// Pair parallel mapped one-way roads to infer the centre divider, leaving junctions open.
+function medianPieces(streets,near,cx,cz){
+ const pieces=[];
+ for(const s of near){if(!s.divided||s.len<3)continue;
+  const dx=s.dx/s.len,dz=s.dz/s.len,rot=-Math.atan2(dz,dx);
+  for(let d=1;d<s.len-.8;d+=1.5){const x=s.a[0]+d*dx,z=s.a[1]+d*dz;if(hypot(cx-x,cz-z)>135)continue;
+   let spacing=14,pair=null;for(const other of streets){if(!other.oneway||abs(other.dx*dx+other.dz*dz)<other.len*.97)continue;
+    const q=closestOn(other,x,z),across=(q.z-z)*dx-(q.x-x)*dz;if(across>5.8&&across<spacing&&q.d-across<.15){spacing=across;pair=other}}
+   if(!pair||undividedWays.has(s.id)||undividedWays.has(pair.id))continue;const mx=x-dz*spacing/2,mz=z+dx*spacing/2;
+   if(streets.some(k=>abs(k.dx*dx+k.dz*dz)<k.len*.87&&closestOn(k,mx,mz).d<k.w/2+2))continue;
+   pieces.push({x:mx,z:mz,rot,stripe:floor(d/1.5)%2,ways:[s.id,pair.id]})
+  }
+ }
+ return pieces
+}
 function footprintIndex(rings,pad=2){const grid=new Map(),C=16;
  for(const ring of rings){let l=Infinity,t=Infinity,R=-Infinity,b=-Infinity;for(const [x,z] of ring){l=min(l,x);t=min(t,z);R=max(R,x);b=max(b,z)}
   for(let i=floor((l-pad)/C);i<=floor((R+pad)/C);i++)for(let j=floor((t-pad)/C);j<=floor((b+pad)/C);j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push({ring,box:[l,t,R,b]})}
@@ -2649,7 +2666,6 @@ function buildStreets(cx,cz){
    trip.roadInfo[i]={...match,name};if(!localData)paved(a,b,match.w,true);if(!trip.roam)near.add({a,dx,dz,len,w:match.w,divided:match.oneway});
  }
  if(trip.roam)for(const s of streets)if(!s.restricted&&hypot(cx-s.a[0],cz-s.a[1])<140+s.len)near.add({...s,divided:s.oneway});
- // Pair parallel mapped one-way roads to infer the centre divider, leaving junctions open.
   const onStreet=(x,z,pad=0)=>streets.some(k=>distanceFrom(k,x,z)<k.w/2+pad);
   const wearVerts=[],wearUV=[];
   function imprint(tile,x,z,w,h,a,y){
@@ -2686,16 +2702,7 @@ function buildStreets(cx,cz){
   }
  }
   surface(wearVerts,wearUV,streetWear);
-  for(const s of near){if(!s.divided||s.len<3)continue;
-  const dx=s.dx/s.len,dz=s.dz/s.len,rot=-Math.atan2(dz,dx);
-  for(let d=1;d<s.len-.8;d+=1.5){const x=s.a[0]+d*dx,z=s.a[1]+d*dz;if(hypot(cx-x,cz-z)>135)continue;
-   let spacing=14;for(const other of streets){if(!other.oneway||abs(other.dx*dx+other.dz*dz)<other.len*.97)continue;
-    const q=closestOn(other,x,z),across=(q.z-z)*dx-(q.x-x)*dz;if(across>5.8&&across<spacing&&q.d-across<.15)spacing=across}
-   if(spacing===14)continue;const mx=x-dz*spacing/2,mz=z+dx*spacing/2;
-   if(streets.some(k=>abs(k.dx*dx+k.dz*dz)<k.len*.87&&distanceFrom(k,mx,mz)<k.w/2+2))continue;
-   block(floor(d/1.5)%2?0xe8a520:0x292b30,mx,.23,mz,1.51,.44,.38,rot)
-  }
- }
+ for(const p of medianPieces(streets,near,cx,cz))block(p.stripe?0xe8a520:0x292b30,p.x,.23,p.z,1.51,.44,.38,p.rot);
  // Fixed roadside signs for the current street and named intersecting streets, readable from the approach.
  const placed=[];
  if(trip.roam){

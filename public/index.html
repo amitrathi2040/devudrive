@@ -102,6 +102,8 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 @media(max-height:530px){#drivePad{left:50%;transform:translateX(-50%);width:185px;bottom:10px}#local.exploring #guidance:has(#gestureStop:not([hidden])) :is(#tripInfo,#rough,#compareStreet,#mobility,#glance){display:none}}
 @media(max-height:530px){#local #gestureBar{position:fixed;top:5px;left:50%;transform:translateX(-50%);width:175px;justify-content:center;margin:0;z-index:9}#local #guidance{max-width:calc(50vw - 100px)}#local #guidance #landmark{max-height:38px;overflow:hidden}#gesturePanel{max-height:94vh;overflow:auto}}
 @media(max-width:700px){#local #guidance:has(#gestureStop:not([hidden])) :is(#rough,#landmark,#mobility){display:none}}
+#gestureBar{pointer-events:auto}#gestureBar button[aria-pressed=true]{background:#d1ff48;color:#0a1929}#gestureBar #gestureStop{background:#a32e32;color:white}#gestureBar:has(#gestureStop:not([hidden])) #gestureOptions{display:none}
+@media(max-width:700px),(max-height:530px){#local #gestureBar{gap:3px}#local #gestureBar button{font-size:12px;padding:7px 5px}#local #gestureBar #gestureStatus{max-width:100%}}
 </style></head><body>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
@@ -114,7 +116,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
  <div class="row" id="gestureActions"><button id="startDrag" class="primary">Use drag</button><button id="startCamera">Start camera</button></div>
  <p id="gestureHint">Choose Gestures during a drive to start.</p>
 </dialog>
-<div id="gestureBar" hidden><button onclick="gestureOptions()">Gestures</button><button id="gestureStop" hidden>Stop</button><span id="gestureStatus" role="status"></span><div id="gestureMeter" hidden><strong id="gestureAction"></strong><div><i id="gestureNeedle"></i></div><progress id="gestureHold" max="1" value="0" hidden></progress></div></div>
+<div id="gestureBar" hidden><button id="quickDrag" aria-pressed="false">Drag</button><button id="quickCamera" title="Start local camera hand tracking" aria-pressed="false">Camera</button><button id="gestureOptions" aria-label="Gesture options" onclick="gestureOptions()">⚙</button><button id="gestureStop" hidden>Stop</button><span id="gestureStatus" role="status"></span><div id="gestureMeter" hidden><strong id="gestureAction"></strong><div><i id="gestureNeedle"></i></div><progress id="gestureHold" max="1" value="0" hidden></progress></div></div>
 <div id="drivePad" hidden aria-label="Driving pad: hold green to drive, slide sideways to steer, red to brake"><span class="go">↑ Hold to drive</span><span class="sides"><b>◀ Left</b><b>Right ▶</b></span><span class="slow">Brake ↓</span><i></i></div><div hidden id="dragOrigin"><i></i></div>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
@@ -259,11 +261,13 @@ function stopGesture(message='',brake=false){
   g.model?.close();
   if(brake){g.vehicle.v=0;g.vehicle.auto=false}
  }
+ $('quickDrag').setAttribute('aria-pressed','false');$('quickCamera').setAttribute('aria-pressed','false');
  $('gestureStop').hidden=$('drivePad').hidden=$('dragOrigin').hidden=$('gestureMeter').hidden=true;gestureStatus(message)
 }
 function beginGesture(mode){
  gesturePanel.close();const vehicle=gestureVehicle();if(!vehicle||document.hidden)return;
- stopGesture();keys={};wheel=0;
+ stopGesture('',true);keys={};wheel=0;
+ $(mode==='camera'?'quickCamera':'quickDrag').setAttribute('aria-pressed','true');
  Object.assign(vehicle,{gas:false,brake:false,auto:false,left:false,right:false,drag:0,handbrake:false});
  if(vehicle.gear<1||vehicle.park){vehicle.v=0;pedal(vehicle,false)}
  $('gestureStop').hidden=$('gestureMeter').hidden=false;$('gestureHold').hidden=true;$('drivePad').hidden=mode!=='drag';
@@ -272,6 +276,15 @@ function beginGesture(mode){
 }
 $('gestureStop').onclick=()=>stopGesture('',true);
 $('startDrag').onclick=()=>{if(beginGesture('drag'))gestureStatus('Hold green and slide sideways')};
+$('quickDrag').onclick=()=>{if(gesture?.mode!=='drag')$('startDrag').click()};
+$('quickCamera').onclick=()=>{if(gesture?.mode!=='camera')$('startCamera').click()};
+function suspendTracking(g,now){
+ if(gesture!==g)return;
+ // Drop throttle immediately, but keep the stream and recognizer for hands-free recovery.
+ g.vehicle.v=0;g.vehicle.auto=false;g.gas=false;g.brake=true;g.steer=0;g.fistSince=null;g.since=null;
+ g.recovering=true;g.armed=false;g.lostAt??=now;$('gestureHold').hidden=true;
+ gestureStatus('Paused · open palm to resume')
+}
 function showInput(g){
  const steer=round(abs(g.steer)*100),speed=round(abs(g.vehicle.v)*3.6);
  $('gestureAction').textContent=`${g.brake?'Brake':g.gas?'Drive':speed?'Coast':'Stopped'} · ${steer<5?'Straight':(g.steer<0?'← Left ':'Right → ')+steer+'%'} · ${speed} km/h`;
@@ -284,7 +297,8 @@ function gestureFrame(){
  if(!vehicle)return;
  const parent=state==='ride'?$('guidance'):hud;
  if(gestureBar.parentNode!==parent)parent.append(gestureBar);
- if(gesture?.armed&&performance.now()-gesture.last>400)stopGesture('Tracking stale · stopped',true)
+ if(gesture?.armed&&performance.now()-gesture.last>400)suspendTracking(gesture,performance.now());
+ if(gesture?.recovering&&performance.now()-gesture.lostAt>30000)stopGesture('Camera off · idle',true);
  if(gesture)showInput(gesture)
 }
 window.addEventListener('keydown',e=>{
@@ -327,13 +341,13 @@ function handSignal(g,result,now){
  const x=hands[0]?.[9]?.x,valid=hands.length===1&&Number.isFinite(x);
  const open=pose?.categoryName==='Open_Palm'&&pose.score>=.55;
  if(!g.armed){
-  if(!valid||!open){g.since=null;gestureStatus('Camera · hold one open palm still');return}
-  if(g.since==null||abs(x-g.centre)>.035||now-g.last>400){g.since=now;g.centre=x}
+  if(!valid||!open){g.since=null;gestureStatus(g.recovering?'Paused · open palm to resume':'Camera · hold one open palm still');return}
+  if(g.since==null||abs(x-g.centre)>.065||now-g.last>400){g.since=now;g.centre=x}
   g.last=now;gestureStatus('Camera · calibrating…');
-  if(now-g.since<650)return;
-  g.armed=true
+  if(now-g.since<(g.recovering?140:260))return;
+  g.armed=true;g.recovering=false;g.lostAt=null
  }
- if(!valid||now-g.last>400)return stopGesture('Tracking lost · stopped',true);
+ if(!valid||now-g.last>400)return suspendTracking(g,now);
  g.last=now;
  const dx=(x-g.centre)*Number($('handDirection').value);
  const target=clamp(Math.sign(dx)*max(0,abs(dx)-Number($('handZone').value))*Number($('handGain').value),-1,1);
@@ -349,11 +363,14 @@ function handSignal(g,result,now){
  $('gestureHold').hidden=!intent||g.gas;$('gestureHold').value=progress;
  gestureStatus(g.gas?'Move your hand left or right':intent?'Hold steady…':'Fist or thumbs-up to drive');showInput(g)
 }
+let modelResources;
 async function cameraModel(){
  const cdn='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304';
  const {FilesetResolver,GestureRecognizer}=await import(cdn+'/vision_bundle.mjs');
- return GestureRecognizer.createFromOptions(await FilesetResolver.forVisionTasks(cdn+'/wasm'),{
-  baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task'},runningMode:'VIDEO',numHands:2
+ modelResources??=Promise.all([FilesetResolver.forVisionTasks(cdn+'/wasm'),fetch('https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task').then(async response=>{if(!response.ok)throw Error('Model unavailable');return new Uint8Array(await response.arrayBuffer())})]).catch(e=>{modelResources=null;throw e});
+ const [files,bytes]=await modelResources;
+ return GestureRecognizer.createFromOptions(files,{
+  baseOptions:{modelAssetBuffer:bytes.slice()},runningMode:'VIDEO',numHands:2
  })
 }
 $('startCamera').onclick=async()=>{
@@ -364,7 +381,7 @@ $('startCamera').onclick=async()=>{
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
   if(gesture!==g)return stream.getTracks().forEach(t=>t.stop());
-  g.stream=stream;const track=stream.getVideoTracks()[0];track.onended=track.onmute=lost;
+  g.stream=stream;const track=stream.getVideoTracks()[0];track.onended=lost;track.onmute=()=>suspendTracking(g,performance.now());
   if(document.hidden||gestureVehicle()!==g.vehicle)return lost();
   gestureStatus('Camera on · loading MediaPipe…');
   const video=g.video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=stream;
@@ -375,16 +392,18 @@ $('startCamera').onclick=async()=>{
   g.watch=setInterval(()=>{
    if(g!==gesture)return;
    const now=performance.now();
-   if(now-g.lastFrame>(g.armed?400:3000)||track.readyState==='ended'||track.muted)return lost();
+   if(track.readyState==='ended'||now-g.lastFrame>30000)return lost();
+   if(track.muted)return suspendTracking(g,now);
+   if(g.armed&&now-g.lastFrame>400)suspendTracking(g,now);
    const frame=video.getVideoPlaybackQuality?.().totalVideoFrames||video.currentTime;
    if(video.readyState<2||frame===g.frame)return;
    g.frame=frame;
    try{
     const result=model.recognizeForVideo(video,now);
-    if(performance.now()-now>400)return lost();
+    if(performance.now()-now>400)return suspendTracking(g,performance.now());
     g.lastFrame=now;
     handSignal(g,result,now)
-   }catch{lost()}
+   }catch{suspendTracking(g,performance.now())}
   },84)
  }catch(error){if(gesture===g)stopGesture(error.name==='NotAllowedError'?'Camera denied · try drag':'Camera or model unavailable · try drag',true)}
 };
@@ -2703,13 +2722,25 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const power=[4.3,4.7,3.9,5.1,7.2,3.2,3.3,4.4,6,5,1.55][save.model]*(1-.52*min(1,abs(r.v)/top));
    r.v=(reverse?-1:1)*clamp(abs(r.v)+dt*(brake?(cycling()?-4.5:-8):gas?power:cycling()?-.42:-1.15),0,min(r.offroad?offroadTop:Infinity,cap*(1-damageLevel()*.005)));
   if(cycling()&&reverse)r.v=max(-1.2,r.v);
-  const distance=r.v*dt,delta=distance*Math.tan(r.steer*(bike?.49:.61)/(1+.012*r.v*r.v))/(cycling()?1.09:bike?1.28:2.55);
+  const distance=r.v*dt;let delta=distance*Math.tan(r.steer*(bike?.49:.61)/(1+.012*r.v*r.v))/(cycling()?1.09:bike?1.28:2.55);
+  // Follow gentle bends only with neutral gesture steering. Do not use the suggested route.
+  if(gesture?.gas&&r.v>0&&abs(input)<.12&&r.driveways.length){
+   const look=clamp(3+r.v*.48,3,10),sx=sin(r.heading),sz=-cos(r.heading);
+   const front=nearestSegment(r.driveways,r.x+sx*look,r.z+sz*look,r.heading);
+   if(front&&front.q.d<look*.8+2){const {s,q}=front;
+    const a=Math.atan2(s.dx,-s.dz),turn=angle(a-r.heading),bearing=abs(turn)>PI/2?a+PI:a;
+    const lane=clamp(s.w*.22,.65,1.6),tx=q.x-cos(bearing)*lane,tz=q.z-sin(bearing)*lane;
+    const correction=angle(Math.atan2(tx-r.x,r.z-tz)-r.heading);
+    if(abs(correction)<1.1&&abs(angle(bearing-r.heading))<1.15)delta+=clamp(correction*dt*4,-abs(distance)*.16,abs(distance)*.16)
+   }
+  }
   let x=r.x+sin(r.heading+delta/2)*distance,z=r.z-cos(r.heading+delta/2)*distance;const road=nearestSegment(r.driveways,x,z,r.heading);
   r.edge=r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195]);r.gated=r.gates.some(g=>{const d=closestOn(g,x,z).d;return d<streetCar.userData.d*.5+.15&&d<closestOn(g,r.x,r.z).d});r.blocked=r.edge||r.gated||!road||road.gap>(bike?.15:-.35);
   r.surface=r.edge?'edge':r.gated?'gate':r.blocked?'kerb':'road';
   if(r.blocked&&!r.edge&&!r.gated&&road&&offroadAllowed(r)){r.surface=openGround(r,x,z,r.heading+delta,road);if(r.surface==='open')r.blocked=false}
   // At a kerb allow steering back onto the road rather than locking the heading at zero speed.
-  if(r.blocked&&!r.gated&&!r.edge&&road&&road.q.d>0&&abs(r.steer)>.02&&(r.surface==='kerb'||road.gap<1.5)){
+  if(r.blocked&&!r.gated&&!r.edge&&road&&road.q.d>0&&(abs(r.steer)>.02||gesture?.gas)&&(r.surface==='kerb'||road.gap<1.5)){
+   if(gesture?.gas&&abs(input)<.12){const a=Math.atan2(road.s.dx,-road.s.dz),turn=angle(a-r.heading);delta=clamp(angle((abs(turn)>PI/2?a+PI:a)-r.heading),-dt*1.9,dt*1.9)}
    const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
    if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
   }

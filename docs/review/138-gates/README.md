@@ -14,7 +14,7 @@ In the extract there are 402 gates (377 private, 6 `no`, 8 permissive, 2 `yes`, 
 |---|---|---|---|
 | college, bus | 241 m | 0 | 0 m |
 | clinic | 594 m | 0 | 0 m |
-| **school** | 560 m | 0 | **276 m** on ways 696324103 and 1283575220 |
+| school | 407 m | 0 | 0 m (was 560 m with **276 m** on ways 696324103 and 1283575220; rerouted for #130) |
 | parks | 697 m | 0 (was 1, lift gate 11142873787) | 0 m |
 | return | 637 m | 0 | 0 m |
 | mall | 1,590 m | 0 | 0 m |
@@ -25,7 +25,7 @@ The [contact sheet](contact-sheet.jpg) shows the driver's view 18 m before each 
 Parks lift gate, before and after: [before](parks-lift-gate-before.jpg) · [after](parks-lift-gate-after.jpg).
 
 ## Owner checklist
-1. **School preset:** after Mini Supermarket, the route turns into the Fever Hospital campus road ([way 696324103](https://www.openstreetmap.org/way/696324103), `access=private`). It leaves through a gate ([node 11909524739](https://www.openstreetmap.org/node/11909524739), `access=private`) onto Barkhatpura Road. The game stops the car 27 m in. Is this campus road open to public cars? If yes, record an owner access correction. If no, change the preset to public roads.
+1. **School preset (rerouted for #130, public roads only):** the preset now starts on Street Number 21 and avoids the campus road. Sites 2 and 3 on the contact sheet show the old route. If the owner confirms the campus road is open to public cars, the campus route can be restored with an owner access correction. Original finding: after Mini Supermarket, the route turns into the Fever Hospital campus road ([way 696324103](https://www.openstreetmap.org/way/696324103), `access=private`). It leaves through a gate ([node 11909524739](https://www.openstreetmap.org/node/11909524739), `access=private`) onto Barkhatpura Road. The game stops the car 27 m in. Is this campus road open to public cars? If yes, record an owner access correction. If no, change the preset to public roads.
 2. **Five lanes opposite DMart, Kachiguda X Roads** ([1300458984](https://www.openstreetmap.org/way/1300458984), [1300458985](https://www.openstreetmap.org/way/1300458985), [1322058132](https://www.openstreetmap.org/way/1322058132), [1322058133](https://www.openstreetmap.org/way/1322058133) and [1188776663](https://www.openstreetmap.org/way/1188776663)) are `access=private`. Two have private gates (12045548778 and 12045548779), and a third gate, 11038483960, is on 1188776663. Are any of these lanes actually open to public traffic?
 3. **Municipal Park lift gate** (11142873787) and the **Lingampally Lane 1 lift gate** (12048730960) are tagged permissive and are now open. Is that right?
 4. **Named private lanes on the station → Jagdish Market route:** Wesely Church Road (355709734) and Meena Bazar Lane (416957553). Are they really closed to cars?

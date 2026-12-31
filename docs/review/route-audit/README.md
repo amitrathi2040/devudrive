@@ -12,9 +12,11 @@ Run `node tools/route-audit.cjs [school|parks|mall]` with Chrome and `playwright
 
 Each tile shows the instruction, the street the car is on and the junction's public coordinates. A yellow ⚠ marks an inferred divider within 12 m of the junction. Dividers are inferred from parallel one-way pairs rather than mapped, and #116 showed they can be wrong.
 
+The school route was rerouted onto public roads for #130. The old route ran 276 m along the Fever Hospital campus road (way 696324103, `access=private`) and left through private gate 11909524739 (#138). Mini Supermarket's only mapped road access is that campus road, so the route now starts on Street Number 21, 85 m away. Run `python3 tools/school-route.py 78.499832,17.397016` to recompute it. The campus route will be restored if the owner confirms the road is open to the public. [Before and after map](school-reroute.png).
+
 | Route | From → to | Decisions | ⚠ inferred divider at junction |
 |---|---|---|---|
-| school | Mini Supermarket → Arya Bhatta Primary School | 5 | turns 3, 4 |
+| school | Street No 21, near Mini Supermarket → Arya Bhatta Primary School | 2 | none |
 | parks | Municipal Park → Sundarayya Park | 5 | turns 2, 3 |
 | mall | Kachiguda station → Maheshwari Parmeshwari Mall | 5 | turn 3 |
 

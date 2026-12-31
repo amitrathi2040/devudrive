@@ -5,47 +5,20 @@
   {
    "n": 1,
    "label": "Turn right",
-   "street": "Near Street no 21 Baghlingampally",
+   "street": "Street Number 21",
    "divider": 0,
-   "lat": 17.396822,
-   "lon": 78.500413,
+   "lat": 17.397584,
+   "lon": 78.50014,
    "file": "school/turn-01.jpg"
   },
   {
    "n": 2,
-   "label": "Turn slight right",
-   "street": "Barkhatpura Road",
-   "divider": 0,
-   "lat": 17.396089,
-   "lon": 78.502645,
-   "file": "school/turn-02.jpg"
-  },
-  {
-   "n": 3,
-   "label": "Turn left · Barkhatpura Road",
-   "street": "Barkhatpura Road",
-   "divider": 28,
-   "lat": 17.395883,
-   "lon": 78.502846,
-   "file": "school/turn-03.jpg"
-  },
-  {
-   "n": 4,
-   "label": "Turn left",
-   "street": "Barkhatpura Road",
-   "divider": 10,
-   "lat": 17.396202,
-   "lon": 78.503122,
-   "file": "school/turn-04.jpg"
-  },
-  {
-   "n": 5,
-   "label": "Turn slight right · Street no 14",
+   "label": "Turn left · Street no 14",
    "street": "",
    "divider": 0,
-   "lat": 17.397374,
-   "lon": 78.502449,
-   "file": "school/turn-05.jpg"
+   "lat": 17.397164,
+   "lon": 78.502354,
+   "file": "school/turn-02.jpg"
   }
  ]
 }

@@ -178,7 +178,7 @@ async function test(page, touch = false) {
     await card.locator('summary').click();
     const directions = await card.locator('li').allTextContents();
     assert.ok(directions.at(-1).endsWith('Arrive · ' + destination));
-    assert.equal(directions.length, [3,3,5,7,7,8,8,14][i]);
+    assert.equal(directions.length, [3,3,5,4,7,8,8,14][i]);
     assert.match(await card.locator('details').innerText(), /cannot tell you when a child is ready/);
     if (i === 0) assert.match(await card.locator('.routeClues').innerText(), /Mapped landmark clues.*Station approach/);
     await card.locator('summary').click();

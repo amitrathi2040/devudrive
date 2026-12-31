@@ -142,7 +142,7 @@ def extract(relation, output):
     if not clip.covers(area):
         raise ValueError('Ward outside local extent')
     result = dict(source='© OpenStreetMap contributors · ODbL 1.0', timestamp=timestamp,
-                  bounds=[w,s,e,n], east=EAST, origin=ORIGIN, buildings=[], roads=[], paths=[], rail=[], places=[], gates=[],
+                  bounds=[w,s,e,n], east=EAST, origin=ORIGIN, buildings=[], roads=[], paths=[], rail=[], places=[], gates=[], openGates=[],
                   ward=dict(id=relation, name=ward_name, sqKm=round(area.area/1e6,3),
                             polygons=[[pack(ring.coords) for ring in [part.exterior,*part.interiors]] for part in get_parts(area)]))
     lanes, edges = [], []
@@ -152,7 +152,8 @@ def extract(relation, output):
         kind = t.get('highway', '')
         if v['type'] == 'node':
             if t.get('barrier') in ('gate', 'lift_gate'):
-                result['gates'].append(pack([xy(v)])[0])
+                # access=yes/permissive gates are open to the public; keep them visible but passable (#138).
+                result['openGates' if t.get('access') in ('yes', 'permissive') else 'gates'].append(pack([xy(v)])[0])
             if name and (t.get('shop') or t.get('amenity') or kind or t.get('place')) or kind == 'traffic_signals':
                 result['places'].append([*pack([xy(v)])[0], name, t.get('name:te', ''), kind or t.get('shop') or t.get('amenity') or t.get('place'),
                                          dict(id=v['id'],business=bool(t.get('shop') or t.get('amenity') in ('cafe','restaurant','bank','pharmacy','fast_food','cinema','clinic','hospital','school','college','place_of_worship')))])

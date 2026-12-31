@@ -35,6 +35,8 @@
 #placeEditor{margin:8px 0;border:1px solid #ffdb7466;border-radius:15px;padding:10px;background:#162539}#placeEditor header{font-weight:bold}#local #placeEditor #cancelSave{padding:3px 8px}#local #placeEditor p{margin:5px 0;color:#c5d4e4}#local #placeEditor #saveNotice{color:#ffdb74}#placeEditor input{margin-top:8px}#customPlace{display:flex;gap:5px;align-items:end}#local #saveOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#local .placeCard{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;color:#f2f7ff;background:#1c3246;--accent:#ceff62;padding:10px 8px;min-height:43px;max-width:100%;font-size:13px}#local .placeCard strong{overflow-wrap:anywhere;z-index:1}#local .placeCard:hover,#local .placeCard:focus-visible{border-color:var(--accent)}.placeCard svg{color:var(--accent);flex:none}#local #saveOptions button{flex-direction:column;font-size:12px;padding:9px 2px}#local #favorites:empty{display:none}#favorites small{width:100%;color:#b3c4d5;font-size:10px}#local #manage summary{color:#bdd0df}#local #schoolTrip{padding:12px;font-size:16px}#local #savedList button{padding:8px;font-size:12px}#local #savedList b{font-size:13px}
 #local .placeCard svg{width:24px;height:24px}#local #favorites .placeCard svg{width:17px;height:17px}#local #feedback{white-space:pre-line}#local.keyboard #rideControls{max-width:95%;box-shadow:none}
 #rides{position:absolute;inset:0;z-index:3;overflow:auto;background:linear-gradient(105deg,#091724fa,#0b2030ee);padding:clamp(14px,4vw,48px)}#rides,#rides *{touch-action:pan-y}#rides>div{max-width:1040px;margin:auto}#rides h2{margin:18px 0 4px}#rideGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:18px 0}#local .miniTrip{display:flex;flex-direction:column;gap:7px;border-radius:18px;padding:16px;background:#152b3e;border:1px solid #ffffff21;min-width:0}#local .miniTrip h3{margin:0;font-size:19px;line-height:1.17}#local .miniTrip p{font-size:13px}#local .miniTrip .row{margin-top:auto;flex-wrap:nowrap}#local .miniTrip button{flex:1;padding:12px 7px;font-size:13px;min-height:44px}#local .miniTrip svg{width:100%;height:82px;border-radius:10px;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 20px),repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 20px),#091c2a}#rides .best{color:#ffdb74;min-height:20px}#rideGrid .miniTrip:last-child{border-color:#ceff6288}#local #rides header{gap:6px}#local #rides header button{font-size:13px}#local #rides header small{margin-right:auto}#local #rides button:focus-visible{outline:3px solid #7eefff}#rideReady{color:#ceff62}#local #rides .row{gap:6px}
+#local #road{display:block;max-width:none;width:100%;background:#075845;color:#fff;padding:7px 10px;border:1px solid #c5f6df;border-radius:7px;font-size:17px;line-height:1.18;letter-spacing:0;text-transform:none}#local #road:before{content:attr(data-label);display:block;color:#c6ffdb;font-size:10px;letter-spacing:1.2px;margin-bottom:2px}#local #guidance header{display:grid;grid-template-columns:1fr auto auto}#local #guideView{grid-column:2}#local #road{grid-column:1/-1}#local #guidance header:before{content:'Street view';grid-row:2;font-size:13px;color:#a8bacc}#local #guidance{padding:10px}#rough{color:#ffda83;font-size:12px}#rough a{color:inherit}#local #direction{font-size:17px}#local #guidance #tripInfo{margin:3px 0}#local #road[data-label='NEARBY STREET']{background:#28445a}#local #road[data-label='AREA']{background:#28445a}
+@media(max-height:520px){#local #guidance{width:44%;padding:5px}#local #guidance header:before,#local #tripInfo{display:none}#local #road{font-size:14px}#local #guideView{font-size:12px}#local #direction{font-size:14px}}
 </style></head><body>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
@@ -412,7 +414,22 @@ async function enterMap(index,school=false){
   city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '))}}})
  }catch(e){library=null;statusText(e.message)}
 }
-function openRegion(){const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;defaultStart();showHoles();if(local&&!quick)showRides()}
+function openRegion(){const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;defaultStart();showHoles();if(local&&!quick)showRides();if(local)fetchRoughAreas()}
+// Fetch a fixed public area, never a player's saved coordinates. A cell is not an exact pothole position.
+const rough=document.createElement('div');rough.id='rough';$('landmark').after(rough);
+let roughAreas=null,roughFetched=0;
+async function fetchRoughAreas(){
+ if(Date.now()-roughFetched<900000)return;roughFetched=Date.now();
+ try{const res=await fetch('https://deargormint-api.azurewebsites.net/api/v1/potholes?bbox=17.382,78.471,17.401,78.506&zoom=17',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
+  if(!res.ok)throw Error();const data=await res.json();if(data.clusters||!Array.isArray(data.items))throw Error();
+  roughAreas=data.items.filter(v=>['active','confirmed'].includes(v.status)&&Date.now()-max(v.lastSeen||0,v.lastVerified||0)<604800000&&Number.isFinite(v.lon)&&Number.isFinite(v.lat)).map(v=>[v.lon,v.lat]);
+ }catch{roughAreas=null}
+}
+function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>17.401){rough.replaceChildren();return}
+ const count=roughAreas?.filter(([lon,lat])=>hypot((lon-x)*106200,(lat-y)*111195)<110).length;
+ const msg=count?'Riders reported jolts nearby · approximate area':roughAreas===null?'Road reports unavailable':'';
+ if(rough.dataset.msg===msg)return;rough.dataset.msg=msg;rough.replaceChildren();if(msg){const a=document.createElement('a');a.href='https://deargormint.com/map';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Dear Gormint ↗';rough.append(msg+' · ',a)}
+}
 function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();window.speechSynthesis?.cancel();$('local').hidden=true;home()}
 const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
 try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(v=>Array.isArray(v.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&Date.now()-v.date<expiry)}catch{}
@@ -487,7 +504,7 @@ function streetModels(){
  for(const m of photoModels){streetScene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose()}
  photoModels=[...stations,...personal].map(s=>{const tex=new T.TextureLoader().load(s.url);tex.colorSpace=T.SRGBColorSpace;
  const wall=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));wall.site=s;wall.visible=false;streetScene.add(wall);return wall});
- trip.path=trip.points.map(worldPoint);trip.lastTile=-100;trip.lastBuild=-100;trip.roadInfo=[];trip.impactUntil=-1;trip.lastD=0;trip.bumpAt=-1;trip.bumpSize=0;trip.holes=projectHoles(trip);dirtyCity=true;spawnStreetTraffic();
+ trip.path=trip.points.map(worldPoint);trip.lastTile=-100;trip.lastBuild=-100;trip.roadInfo=[];trip.impactUntil=-1;trip.lastD=0;trip.bumpAt=-1;trip.bumpSize=0;trip.holes=projectHoles(trip);dirtyCity=true;spawnStreetTraffic();$('road').textContent=trip.from||'Finding your street…';$('road').dataset.label='START';rough.replaceChildren();delete rough.dataset.msg;
 }
 // Synthetic traffic follows the same measured route, with opposite flow in the right lane.
 let streetFleet=[];
@@ -571,6 +588,30 @@ function buildLandmarks(cx,cz){const nearby=[];
   nearby.push({...site,ring,mx,mz})
  }trip.sites=nearby;return nearby
 }
+// Road names are a separate vector layer. Do not assign a parallel or crossing street to an unnamed lane.
+function namedStreets(cx,cz){
+ const named=[];
+ for(const f of city.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'})){
+  const name=(f.properties.name_en||f.properties.name||'').trim().replace(/\s+/g,' ');if(!name||['rail','path','aerialway','ferry'].includes(f.properties.class))continue;
+  const geom=f.geometry;for(const line of geom.type==='LineString'?[geom.coordinates]:geom.type==='MultiLineString'?geom.coordinates:[]){const pts=line.map(worldPoint);
+   for(let i=1;i<pts.length;i++){const a=pts[i-1],dx=pts[i][0]-a[0],dz=pts[i][1]-a[1],len=hypot(dx,dz);if(len>.25&&hypot(cx-a[0],cz-a[1])<len+255)named.push({name,a,dx,dz,len})}
+  }
+ }return named
+}
+function closestOn(s,x,z){const f=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)/(s.len*s.len),0,1),px=s.a[0]+s.dx*f,pz=s.a[1]+s.dz*f;return {x:px,z:pz,d:hypot(x-px,z-pz)}}
+function streetNameAt(d){const routeName=trip.turns.findLast(t=>t.at<=d+.1)?.road;return (routeName&&routeName!==trip.from?routeName:'')||roadAt(d).name||''}
+function streetGuidance(r){
+ const [x,z]=worldPoint(r.position),now=streetNameAt(r.d);let close=null,range=105;
+ if(!now)for(const segment of r.named||[]){const p=closestOn(segment,x,z);if(p.d<range){close=segment.name;range=p.d}}
+ const road=$('road');road.dataset.label=now?'ON THIS STREET':close?'NEARBY STREET':'AREA';road.textContent=now|| (close?`${close} · ${round(range)} m away`:`Near ${r.d<r.length/2?fields[0].value:fields[1].value}`);
+ const next=r.turns[r.i];if(!next)return 'Approaching destination';
+ const upcoming=streetNameAt(min(r.length,next.at+2)),direction=next.label+(next.ask&&!next.road&&upcoming&&upcoming!==now?' · '+upcoming:'');
+ return direction
+}
+function nameBoard(name,x,z,rotation){
+ const width=clamp(name.length*.19,3.4,6),map=texture(768,144,g=>{g.fillStyle='#00644f';g.fillRect(0,0,768,144);g.strokeStyle='#effff4';g.lineWidth=5;g.strokeRect(6,6,756,132);g.textAlign='center';g.fillStyle='white';g.font='bold 62px system-ui';g.fillText(name,384,94,722)});
+ const board=new T.Mesh(new T.PlaneGeometry(width,.84),new T.MeshBasicMaterial({map}));board.position.set(x,3.12,z);board.rotation.y=rotation;board.userData.sign=true;board.name='Street: '+name;district.add(board);mesh(district,0x54636b,x,1.39,z,.09,2.8,.09)
+}
 function buildStreets(cx,cz){
   district.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();else if(obj.geometry&&![cube,ball,cyl].includes(obj.geometry))obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}});district.clear();
  const landmarks=buildLandmarks(cx,cz);
@@ -590,6 +631,7 @@ function buildStreets(cx,cz){
   const oneway=!!Number(f.properties.oneway),w=clamp(Number(f.properties.width)||Number(f.properties.lanes)*3.15||(oneway?base*.72:base),3.6,18);
   const geom=f.geometry;for(const line of geom.type==='LineString'?[geom.coordinates]:geom.type==='MultiLineString'?geom.coordinates:[]){const pts=line.map(worldPoint);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];paved(a,b,w);const dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);if(len>.1&&hypot(cx-a[0],cz-a[1])<260+len)streets.push({a,dx,dz,len,w,oneway})}}
  }
+ const named=trip.named=namedStreets(cx,cz);
  // Match by distance and direction so crossing roads don't supply the lane width.
  function distanceFrom(s,x,z){const dx=x-s.a[0],dz=z-s.a[1],t=clamp((dx*s.dx+dz*s.dz)/(s.len*s.len),0,1);return hypot(dx-t*s.dx,dz-t*s.dz)}
  for(let i=1;i<trip.path.length;i++){
@@ -597,13 +639,28 @@ function buildStreets(cx,cz){
   const a=trip.path[i-1],b=trip.path[i],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);if(!len)continue;
   let best=8,match=trip.roadInfo[i]||{w:5.8,oneway:false};
   for(const s of streets){const penalty=8*(1-abs(dx*s.dx+dz*s.dz)/(len*s.len)),score=distanceFrom(s,a[0]+dx/2,a[1]+dz/2)+penalty;if(score<best){match={w:s.w,oneway:s.oneway};best=score}}
-  trip.roadInfo[i]=match;paved(a,b,match.w,true);near.add({a,dx,dz,len,w:match.w});
+  let name='',score=3.4;for(const seg of named){const parallel=abs(seg.dx*dx+seg.dz*dz)/(len*seg.len);if(parallel<.9)continue;
+   const gap=distanceFrom(seg,a[0]+dx*.5,a[1]+dz*.5)+(1-parallel)*12;if(gap<score){score=gap;name=seg.name}}
+  trip.roadInfo[i]={...match,name};paved(a,b,match.w,true);near.add({a,dx,dz,len,w:match.w});
+ }
+ // Fixed roadside signs for the current street and named intersecting streets, readable from the approach.
+ const placed=[];
+ for(let d=max(0,floor((trip.d-40)/80)*80)+35;d<min(trip.length,trip.d+175);d+=80){
+  const name=streetNameAt(d);if(!name)continue;const [x,z]=worldPoint(locationAt(d)),[bx,bz]=worldPoint(locationAt(min(d+3,trip.length))),h=Math.atan2(bx-x,z-bz),side=roadAt(d).w/2+1.4;
+  nameBoard(name,x-side*cos(h),z-side*sin(h),-h);placed.push([x,z])
+ }
+ const shown=new Set();for(const seg of named){if(shown.has(seg.name))continue;
+  for(const s of near){const det=s.dx*seg.dz-s.dz*seg.dx;if(abs(det)<s.len*seg.len*.55)continue;
+   const dx=seg.a[0]-s.a[0],dz=seg.a[1]-s.a[1],u=(dx*seg.dz-dz*seg.dx)/det,v=(dx*s.dz-dz*s.dx)/det;if(u<-.02||u>1.02||v<-.02||v>1.02)continue;
+   const x=s.a[0]+u*s.dx,z=s.a[1]+u*s.dz;if(hypot(x-cx,z-cz)>125||placed.some(p=>hypot(p[0]-x,p[1]-z)<11))continue;
+   const h=Math.atan2(s.dx,-s.dz),side=s.w/2+1.3;nameBoard(seg.name,x+side*cos(h)+4*sin(h),z+side*sin(h)-4*cos(h),-h);placed.push([x,z]);shown.add(seg.name);break
+  }
  }
  function onPath(x,z){for(const s of near)if(distanceFrom(s,x,z)<s.w*.5)return true;return false}
  // Roadside details are illustrative, kept out of mapped intersections.
  for(const s of near){const rot=-Math.atan2(s.dz,s.dx),nx=-s.dz/s.len,nz=s.dx/s.len;
   for(const side of [-1,1])for(let d=5;d<s.len-3;d+=9){const x=s.a[0]+d*nz+side*(s.w/2+.65)*nx,z=s.a[1]-d*nx+side*(s.w/2+.65)*nz;
-   if(hypot(x-cx,z-cz)>112||streets.some(k=>distanceFrom(k,x,z)<k.w/2+.22))continue;
+   if(hypot(x-cx,z-cz)>112||placed.some(([px,pz])=>hypot(px-x,pz-z)<10)||streets.some(k=>distanceFrom(k,x,z)<k.w/2+.22))continue;
    const seed=rand(round(x)+round(z)*37);
    if(seed<.33){block(0x60676a,x,3.25,z,.13,6.5,.13);block(0x687175,x-side*nx*.72,6.44,z-side*nz*.72,.11,.1,1.55,rot);block(0xb9b9a9,x-side*nx*1.5,6.37,z-side*nz*1.5,.33,.14,.82,rot)}
    else if(seed<.66){block(0x634e39,x,1.65,z,.26,3.3,.26);for(let k=0;k<8;k++){const t=k*2.4,radius=1.1+rand(seed+k)*.56;dummy.position.set(x+cos(t),3.6+rand(seed*12+k)*1.5,z+sin(t));dummy.scale.set(radius,radius*.88,radius);dummy.rotation.set(0,t,0);dummy.updateMatrix();foliage.push(dummy.matrix.clone())}}
@@ -784,9 +841,9 @@ function driveTrip(dt){
  if(audio){volume.gain.value=save.sound?.055:0;engine.frequency.value=42+abs(r.v)*9/max(1,r.gear)}
  roadBumps(r);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.2;
- const next=r.turns[r.i];$('road').textContent=r.turns[r.i-1]?.road||'Local road';$('direction').textContent=!next?'Approaching destination':r.memory?(r.waiting?'Choose from memory':'Memory run'):next.label+' · '+max(0,round(next.at-r.d))+' m';
+ const next=r.turns[r.i],direction=streetGuidance(r);showRoughArea(pos);$('direction').textContent=!next?'Approaching destination':r.memory?(r.waiting?'Choose from memory':'Memory run'):direction+' · '+max(0,round(next.at-r.d))+' m';
  if(!r.waiting)$('feedback').textContent=clock<r.impactUntil?r.exchange:r.holeAhead<32?`Reported pothole · ${Math.ceil(r.holeAhead)} m · slow down`:r.offset>=-.45?'Keep to the left':next?.ask&&next.at-r.d<55&&r.v>5.56?'Ease off · approach at 20 km/h or less':r.following?'Leave space · brake assist':'';
- if(clock>=r.impactUntil&&!r.memory&&next&&r.spoken!==r.i&&next.at-r.d<65){speak(next.label);r.spoken=r.i}
+ if(clock>=r.impactUntil&&!r.memory&&next&&r.spoken!==r.i&&next.at-r.d<65){speak(direction);r.spoken=r.i}
  $('tripInfo').textContent=`${models[save.model]} · ${round(r.length-r.d)} m left · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
  showLandmark(pos);if(!city.isStyleLoaded()&&!city.getLayer('poi_r1'))return;
  const labels=city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'});let closest=90,name='';for(const f of labels){if(f.geometry.type!=='Point'||!f.properties.name)continue;const q=f.geometry.coordinates,metres=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(q));if(metres<closest){closest=metres;name=f.properties['name:en']||f.properties.name}}

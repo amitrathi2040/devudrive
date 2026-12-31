@@ -15,6 +15,8 @@ Choose **Hyderabad** for eight one-tap routes around Kachiguda. Learn gives dire
 
 The preset routes use OSRM driving paths, and the six corridor landmarks use OpenStreetMap way outlines (IDs in `corridor`). Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The `localRides` and `corridor` arrays in `public/index.html` contain the derived route and footprint data under ODbL. Routes are snapshots, not live directions; street appearances and heights are approximations.
 
+Street names come from mapped road labels and routing instructions. If a road has no known name the display identifies a nearby named street separately. The signs are educational aids, not surveyed sign locations. Hyderabad also checks [Dear Gormint](https://deargormint.com/map) for recent active or confirmed jolt reports in a fixed Kachiguda-area bounding box. These are approximate area warnings, not precise potholes. The request does not send game pins or local reports.
+
 The game requires internet access. MapLibre displays OpenFreeMap / OpenStreetMap data. OSRM receives route endpoints for driving directions. Photon receives place searches. Public demo services have capacity limits; arrange dedicated services before scaling beyond small trials. Favorites and photos stay in local browser storage and are separate for each site and browser. Use public landmarks when trying the game with others.
 
 Three.js renders approximations of the streets and building footprints. Street traffic is simulated. Driving routes do not establish bicycle or skating access or whether a child is ready for an unsupervised journey.

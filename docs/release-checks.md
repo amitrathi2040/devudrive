@@ -35,7 +35,7 @@ Read-only review at the SHA above: `public/` contains `index.html` and `kachigud
 
 ### Confirm production matches main
 
-A green check job is not a deployment. A push run can end `action_required` with zero jobs, meaning it waits for owner approval and nothing was uploaded. After every main merge, confirm the run's `production` job succeeded, then compare the live files (read-only, no upload):
+A green check job is not a deployment. A push run can complete with conclusion `action_required` and zero jobs. In that case nothing was uploaded, even if it lists no pending deployments. After every main merge, confirm the run's `production` job succeeded, then compare the live files (read-only, no upload):
 
 ```sh
 sha=$(git rev-parse origin/main)

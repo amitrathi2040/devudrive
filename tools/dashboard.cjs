@@ -22,6 +22,8 @@ async function check(browser,mobile){
  const map=page.locator('#exploreMap');assert.match(await map.getAttribute('aria-label'),/Kacheguda (railway|bus) station/i);
  const rect=await map.boundingBox();assert.ok(rect.y<16&&rect.x+rect.width>page.viewportSize().width-16);
  await page.evaluate(()=>{noise();window.meter=audio.createAnalyser();meter.fftSize=1024;horn.connect(meter);window.peak=()=>{const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);return Math.max(...samples.map(Math.abs))}});
+ // Walk, horn and gesture controls live behind the ⋯ button (#95).
+ if(mobile)await page.locator('#moreControls').tap();
  const btn=page.locator('#honk');const session=await page.context().newCDPSession(page);
  if(mobile){const box=await btn.boundingBox();await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+8,y:box.y+8}]})}else await page.keyboard.down('h');
  await page.waitForFunction(()=>peak()>.01);await shot(mobile?'phone':'after');

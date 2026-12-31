@@ -107,18 +107,17 @@ async function test(page, touch = false) {
   assert.equal(requests.length, 0);
   console.log('Eight preset reviews and one-tap guided starts passed');
 
-  // Skip travel time, exercising the real junction prompt, answer handling and finish.
+  // Simulate approach and departure positions. Neither path may pause for a quiz.
   async function recall(wrong) {
     await cards.first().getByText('Test my memory').click();
     await page.waitForFunction(() => trip.loaded);
-    await page.evaluate(() => { trip.d = trip.turns[1].at - 1; driveTrip(0); });
-    assert.equal(await page.innerText('#direction'), 'Choose from memory');
-    if (wrong) {
-      await page.keyboard.press('ArrowLeft');
-      assert.match(await page.innerText('#feedback'), /↳ Turn right/);
-    }
-    await page.keyboard.press('ArrowRight');
-    await page.evaluate(() => { trip.d = trip.length; driveTrip(0); });
+    await page.evaluate(wrong => {
+      const r=trip,t=r.turns[1];r.v=4;r.d=t.at-4;[r.x,r.z]=worldPoint(locationAt(r.d));observeTurns(r);
+      if(r.waiting||!r.approach||r.v!==4)throw Error('Forced stop');
+      const [x,z]=worldPoint(locationAt(t.at)),[a,b]=worldPoint(locationAt(t.at+12));
+      r.heading=Math.atan2(a-x,z-b);r.d=t.at+12;r.x=wrong?2*x-a:a;r.z=wrong?2*z-b:b;observeTurns(r);
+      r.v=0;r.travel=r.length;[r.x,r.z]=r.path.at(-1);driveTrip(0);
+    },wrong);
     assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
     assert.equal((await page.innerText('#recap')).includes('Review: Turn right'), wrong);
     await page.click('#anotherRide');

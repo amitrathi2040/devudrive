@@ -1,6 +1,6 @@
 # Rehearse a release locally (#18)
 
-Reviewed `981ae8771430e12961b5e8ec181b9de132976b66`. Repeat on the proposed train head and record `git rev-parse HEAD`, browser versions, failures and any gaps on #18. Use a clean checkout and fresh browser contexts. Never include profiles, personal data, service tokens or generated packages in Git.
+Reviewed `7fb70dc6719abbdfa7dee178a7b26d48991a5708` (main after #114). Repeat on the proposed train head and record `git rev-parse HEAD`, browser versions, failures and any gaps on #18. Use a clean checkout and fresh browser contexts. Never include profiles, personal data, service tokens or generated packages in Git.
 
 ## Offline ride and CDN failures
 
@@ -22,16 +22,31 @@ node tools/release-check.cjs
 
 The tool opens a temporary single HTML file outside the checkout, with the public Ward extract, Three.js and MapLibre JS/CSS embedded. A blank MapLibre style supplies the layer anchor without online tiles. Network access is blocked; the file is deleted on exit. This tests the default local Explore ride, **not** offline support for the hosted page, live basemap, search, routing, reports, photos, city picker or camera models. No library bundle is published. Retain upstream notices and review redistribution terms before shipping a download.
 
-At 1024 × 768, Chrome 159, Firefox 162 and Playwright WebKit 27.2 restored the toggled audio setting after a same-file reload, indexed the extract and moved over half a metre. Firefox and WebKit used Arrow Up. Chrome sent browser touch input and checked Drive and Brake press/release. File storage can vary by browser and path. Repeat on physical phones and tablets before claiming device coverage.
+At 1024 × 768, Chrome 159.0.8154.113, Firefox 162.0.1 and Playwright WebKit 27.2 restored the toggled audio setting after a same-file reload, indexed the extract and moved over half a metre. Firefox and WebKit used Arrow Up. Chrome sent browser touch input and checked Drive and Brake press/release. File storage can vary by browser and path. Repeat on physical phones and tablets before claiming device coverage.
 
 The Chrome outage cases serve the unmodified public files through Playwright interception, with external requests aborted and local Three.js supplied only for the MapLibre case. A nonzero exit means an assertion or launch failed. Review `GAP` lines even on success:
 
-- The movable display covered the brake center. The test drags it up by touch before driving when necessary. Follow up with #95.
-- Blocking Three.js stopped startup. `window.onerror` replaced the connection hint with a `Vector3` TypeError. Blocking MapLibre instead left a visible internet/retry message. Check for actionable errors after fixes.
+- If the movable display covers the brake center, the test drags it up by touch and prints a `GAP` line (#95). It did not trigger at the reviewed SHA.
+- Blocking Three.js must show the “Can’t load the 3D engine” screen with a focused **Try again** button and an alert explaining the connection/script requirement, with no page errors. Blocking MapLibre must leave the internet/retry message.
 
 ## Hosting review and rollback
 
 Read-only review at the SHA above: `public/` contains `index.html` and `kachiguda.json`. In `.github/workflows/site.yml`, production requires `check`, excludes PRs and requires `refs/heads/main`. Azure uploads `public` directly, skips app/API builds, references a repository secret and compares both live files to the release. `vercel.json` sets `framework` and `buildCommand` to null and `outputDirectory` to `public`. Recheck these paths and guards against the candidate. This does not verify remote project overrides, credentials or live service health.
+
+### Confirm production matches main
+
+A green check job is not a deployment. A push run can complete with conclusion `action_required` and zero jobs. In that case nothing was uploaded, even if it lists no pending deployments. After every main merge, confirm the run's `production` job succeeded, then compare the live files (read-only, no upload):
+
+```sh
+sha=$(git rev-parse origin/main)
+for f in index.html kachiguda.json; do
+  curl -fsSL "https://calm-meadow-00b30ae00.3.azurestaticapps.net/$f?rev=$sha" | cmp - <(git show "$sha:public/$f") && echo "$f matches $sha"
+done
+```
+
+If a file differs or the run is `action_required`, report it on #91 for the owner or designated releaser. Do not approve, rerun or dispatch `site.yml` yourself.
+
+### Rollback
 
 1. On regression, notify the #91 train lead, pause further integrations by agreement and record the bad SHA, run and last verified good SHA. Keep the shared queue enabled.
 2. From current main, prepare a rollback branch and reviewed PR reverting the offending change (`git revert -m 1 <merge-sha>` for a mainline merge, `git revert <sha>` for an ordinary commit). Check the diff against the good revision, especially both public files; preserve unrelated fixes. Repeat local checks and attach evidence.

@@ -1,6 +1,6 @@
 # Ward 80: can the station reach the mapped roads and get back?
 
-Run `python3 tools/ward-network.py` with Python 3.10+ and Shapely 2.1+. Add `--image` with Pillow and Arial.ttf installed to regenerate [the diagram](review/ward-network/audit.jpg). The audit reads the existing `public/kachiguda.json` and saved polyline6 rides in `public/index.html` offline. See [extract format, bounds and rebuild](abids.md). Source: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0, 2026-12-31T08:36:07Z, [Ward 80](https://www.openstreetmap.org/relation/7866628).
+Run `python3 tools/ward-network.py` (about 25 s) with Python 3.10+ and Shapely 2.1+. Add `--image` with Pillow and Arial.ttf installed to regenerate [the diagram](review/ward-network/audit.jpg). The audit reads the existing `public/kachiguda.json` and saved polyline6 rides in `public/index.html` offline. See [extract format, bounds and rebuild](abids.md). Source: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0, 2026-12-31T08:36:07Z, [Ward 80](https://www.openstreetmap.org/relation/7866628).
 
 ## Offline bake regressions
 
@@ -20,6 +20,14 @@ All five traces matched continuous directed segments after removing restricted r
 | `college` and `bus`, 240.6 m each | 355702790 both directions | 99.06 / 3.00 |
 
 The saved right turn out and left turn back meet at `[30573,-10883]`. [355702790](https://www.openstreetmap.org/way/355702790) and [160458041](https://www.openstreetmap.org/way/160458041) are two-way in the pack. The adjacent [1374007374](https://www.openstreetmap.org/way/1374007374) runs **away** from that junction toward `[30674,-10715]`. The [TGSRTC inner road](https://www.openstreetmap.org/way/421213772) connects at both white dots in the diagram; neither saved turn requires it. All four ways lack a retained `access` value and have restriction flag 0. **Bus depot access and legal turns remain unknown.** The pack has no restriction relations, exceptions, conditional rules or complete vehicle-specific tags. Check via-node/way restrictions and signs independently before treating the loop as public or prohibiting the turn.
+
+## Full station to Jagdish Market journey (#15)
+
+Jagdish Market lies outside Ward 80, so the last check uses every unrestricted extract record with every gate-incident segment cut. The full 3,520.7 m `stationMarket` trace matches 25 continuous directed ways: 19 one-way, nine unnamed (312541040, 281764088, 312387019, 656620157, 1544011497, 1129143536, 1096227876, 1129143538, 310462103). Named ways in order: Kachiguda Station Road, Sultan Bazar road, Tilak Road, Abids Road, Abids to MJ Market Road, Nampally Station Road, Chirag Ali Lane and Jagdish Market road. The nearest gate is 3.04 m off the line at about 1,920 m and is not on a matched segment.
+
+The same line cannot be driven in reverse: leg 1 leaving Jagdish Market already runs against one-way Chirag Ali Lane ([28110147](https://www.openstreetmap.org/way/28110147)). A separate directed return to the station anchor exists, shortest 3,066.1 m, so the game's reverse headings remain comparison views only. A return route would need its own trace and decisions.
+
+The command lists footprints within 2 m of the centreline. Six sit inside the estimated half width: 357034860 (0.56 m), 358129950 (0.63 m) and 358129971 (0.83 m) on unnamed 281764088 near 1,406–1,452 m (half width 3.40 m); 357306280 (0.66 m) and 357306274 (1.15 m) on Tilak Road 1096227875 near 2,543–2,566 m (4.00 m); 417247459 (1.61 m) on Chirag Ali Lane near 3,366 m (2.65 m). Widths are class estimates and the footprints are OSM outlines, so these are review leads for geometry owners, not confirmed obstructions. `street-check.cjs --full` has no view at these distances.
 
 ## Boundary and barrier checks
 

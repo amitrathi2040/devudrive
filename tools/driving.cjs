@@ -45,7 +45,7 @@ async function drive(reduce){
     return pitch.toFixed(4);
   }
   if(!reduce){
-    const limits=[120,120,120,120,120,85,90,100,120,120,27],launches=[];
+    const limits=[120,120,120,120,120,85,90,100,120,120,27,120,80],launches=[];
     check(limits.length===models.length,'missing vehicle benchmark');
     for(const [id,limit] of limits.entries()){
       const r=reset(id);tick(60);const launch=r.v*3.6;
@@ -54,6 +54,7 @@ async function drive(reduce){
       rows.push(`${models[id].padEnd(21)} ${launch.toFixed(1).padStart(5)} at 2 s    ${peak.toFixed(0).padStart(3)} km/h at 15 s`);
     }
     check(launches[4]>launches[0]+10&&launches[0]>launches[5]+4&&launches[5]>launches[10]+6,'launch separation');
+    check(launches[11]>launches[0]+8&&launches[12]>launches[6]+6,'EV launch');
     for(const sign of [-1,1]){
       const r=reset();r.left=sign<0;r.right=sign>0;tick(14);
       check(r.heading*sign>.02&&(r.x+1.65)*sign>0,'steering '+sign);

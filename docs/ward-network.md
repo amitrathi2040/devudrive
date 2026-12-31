@@ -2,6 +2,12 @@
 
 Run `python3 tools/ward-network.py` with Python 3.10+ and Shapely 2.1+. Add `--image` with Pillow and Arial.ttf installed to regenerate [the diagram](review/ward-network/audit.jpg). The audit reads the existing `public/kachiguda.json` and saved polyline6 rides in `public/index.html` offline. See [extract format, bounds and rebuild](abids.md). Source: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0, 2026-12-31T08:36:07Z, [Ward 80](https://www.openstreetmap.org/relation/7866628).
 
+## Offline bake regressions
+
+Run `python3 tools/kachiguda_test.py` with the same dependencies. The tests substitute a synthetic ward and bent service way for the two download steps, run `kachiguda.extract` into a temporary directory and pass the serialized road to the audit graph. For source order A–B–C, `oneway=-1` must bake as C→B→A. The retained `-1` tag is provenance: reversing again would route the wrong way. Controls cover `oneway=yes` and public two-way travel.
+
+Each of `access=private`, `access=no`, `motor_vehicle=private` and `motor_vehicle=no` must keep the road in the pack but exclude both segments from the graph. Check the restriction bit (index 6): the pack does not retain `motor_vehicle` in the attribute dictionary. These fixtures test import and graph behavior, not permissions on the ground.
+
 ## Station and bus stand
 
 All five traces matched continuous directed segments after removing restricted records and cutting at gates. The independent decoder projects the rides to packed decimetres (east, south). Each leg must fit a single segment within 20 cm at both ends, advance in an allowed direction and meet the next segment at a shared vertex. A missing match, unexpected bus turn, displaced station anchor or conflicting packed access/direction flag fails the command. Counts and spatial overlaps are review output.
@@ -29,4 +35,8 @@ The 72 apparent gaps are selection effects. The last row uses the wider graph on
 
 Two unjoined line crossings are layer 1 over layer 0 (28110968 and 310473530 over 28111570). The sole unflagged centreline overlap above 1 m with a ward footprint is [1330621570](https://www.openstreetmap.org/way/1330621570) under [357046528](https://www.openstreetmap.org/way/357046528), 11.1 m. The way is a layer −1 tunnel: treating every footprint as a flat barrier would flag a likely false obstruction. No runtime blockage established.
 
-This is an independent graph check against the same snapshot. Packed coordinates can conflate distinct nodes. The crossing check covers proper line crossings, not near misses or all endpoint contacts. Widths are class estimates on 414 records, lane-derived on five and width-tagged on two. Layers are relative; measured elevations are absent. Distances are planar centreline minima, not vehicle clearance. No collision simulation, independent street imagery or field verification is included.
+## Elevation and measurement limits
+
+Road vertices store east and south only, including the first 500 m from the station. The bake retains `layer`, `bridge` and `tunnel` tags where present, but imports neither `ele` nor terrain heights. Layer numbers describe relative order at crossings, not metres. The audit treats a missing layer as `0` for comparison; that is not a measured ground level. Any vertical offset is inferred. Grades, deck heights and tunnel clearances need independent measurements.
+
+This is an independent graph check against the same snapshot. Packed coordinates can conflate distinct nodes. The crossing check covers proper line crossings, not near misses or all endpoint contacts. Widths are class estimates on 414 records, lane-derived on five and width-tagged on two. Distances are planar centreline minima, not vehicle clearance. No collision simulation, independent street imagery or field verification is included.

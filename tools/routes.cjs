@@ -163,6 +163,18 @@ async function test(page, touch = false) {
     await card.locator('summary').click();
     await card.locator('.primary').click();
     assert.deepEqual(await page.evaluate(() => [state, trip.to, trip.memory, trip.explore]), ['ride', destination, false, false]);
+    if (i === 5) {
+      // OSM 14000036131 is the first carriageway; the route turns right at 308783072.
+      const cue = await page.evaluate(() => {
+        const first = trip.points.findIndex(([lon, lat]) => lon === 78.495553 && lat === 17.387550);
+        trip.d = trip.distances[first] + 1;
+        [trip.x, trip.z] = worldPoint(locationAt(trip.d));
+        observeTurns(trip);
+        const decision = trip.turns[trip.i];
+        return [decision.label, locationAt(decision.at)];
+      });
+      assert.deepEqual(cue, ['Turn right', [78.495497, 17.387622]]);
+    }
     await page.keyboard.press('Escape');
     await page.click('#moreRides');
   }

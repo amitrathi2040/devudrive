@@ -91,11 +91,22 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
 #gestureBar button,#guidance #gestureBar button{font-size:12px;padding:8px}#gestureStatus:not(:empty){background:#09192aeb;border-radius:8px;padding:6px}
 #hud #gestureBar{position:absolute;top:10px;right:10px;max-width:45%;justify-content:flex-end}#hud.mobile #gestureBar{top:18%}
 #gestureStop{background:#892f30;color:white}#gestureStatus{order:1}#gestureBar button{color:white}#gestureBar button:hover{color:#101915;background:#d1ff48}
+#drivePad{position:fixed;z-index:8;bottom:24px;left:16px;width:clamp(160px,20vw,225px);height:clamp(128px,25vh,178px);touch-action:none;cursor:crosshair;border:1px solid #b0daeeaa;border-radius:25px;box-shadow:0 5px 24px #0004;background:linear-gradient(#1c633cd9 0 36%,#0b1d31dd 36% 64%,#732e32dd 64%);color:white;text-align:center;font:bold 13px system-ui;user-select:none;pointer-events:auto}
+#drivePad span{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);white-space:nowrap}#drivePad .go{top:8%}#drivePad .slow{bottom:8%}#drivePad .sides{top:44%;width:90%;display:flex;justify-content:space-between}#drivePad i,#dragOrigin i{display:block;width:23px;height:23px;border-radius:50%;background:#d1ff48;box-shadow:0 0 0 3px #172837,0 0 0 5px #fffa;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#dragOrigin{pointer-events:none;position:fixed;z-index:9;width:104px;height:104px;transform:translate(-50%,-50%);border:2px dashed #fff9;border-radius:50%;background:#0a21365e}
+#gestureMeter{width:100%;min-width:105px;display:flex;flex-direction:column;gap:5px;padding:6px 8px;background:#0b1927ee;border-radius:9px;color:white}#gestureMeter div{position:relative;height:7px;border-radius:8px;background:linear-gradient(90deg,#588eaa,#588eaa 49%,#fff 49% 51%,#588eaa 51%)}#gestureMeter i{position:absolute;left:50%;top:-2px;width:11px;height:11px;background:#d1ff48;transform:translateX(-50%);border-radius:50%}#gestureMeter strong{color:#cfff57}#gestureStatus{order:0}#gestureBar{max-width:100%}#gestureMeter progress{width:100%;height:8px;accent-color:#cfff57}
+body:has(#drivePad:not([hidden])) :is(#touch,#roadWheel,#rideControls:has(#feedback:empty)){visibility:hidden}body:has(#drivePad:not([hidden])) #cluster{pointer-events:none}#drivePad[hidden],#gestureMeter[hidden],#dragOrigin[hidden]{display:none!important}
+@media(max-width:700px),(max-height:530px){#drivePad{bottom:20px;left:50%;transform:translateX(-50%);width:min(245px,82vw);height:clamp(114px,18vh,150px)}#gestureMeter{font-size:11px}#gestureStatus:not(:empty){font-size:11px;padding:3px}body:has(#drivePad:not([hidden])) #cluster{display:none}#local #gestureBar button{padding:6px}}
+body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:has(#drivePad:not([hidden])) #local #rideControls button{visibility:visible}body:has(#drivePad:not([hidden])) #local #rideControls :is(#cruise,button[onclick]){display:none}body:has(#drivePad:not([hidden])) #local #rideControls{width:auto;right:8px;bottom:22px;padding:4px}body:has(#drivePad:not([hidden])) #local #rideControls .row{flex-direction:column}body:has(#drivePad:not([hidden])) #local #rideControls button{min-height:40px}
+@media(max-width:700px){#drivePad{left:10px;transform:none;width:min(245px,calc(100vw - 110px))}}
+@media(max-height:530px){#drivePad{left:50%;transform:translateX(-50%);width:185px;bottom:10px}#local.exploring #guidance:has(#gestureStop:not([hidden])) :is(#tripInfo,#rough,#compareStreet,#mobility,#glance){display:none}}
+@media(max-height:530px){#local #gestureBar{position:fixed;top:5px;left:50%;transform:translateX(-50%);width:175px;justify-content:center;margin:0;z-index:9}#local #guidance{max-width:calc(50vw - 100px)}#local #guidance #landmark{max-height:38px;overflow:hidden}#gesturePanel{max-height:94vh;overflow:auto}}
+@media(max-width:700px){#local #guidance:has(#gestureStop:not([hidden])) :is(#rough,#landmark,#mobility){display:none}}
 </style></head><body>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
- <p><b>Drag on the road</b> to steer. Up to drive, down to brake, release to coast. No camera needed.</p>
- <p><b>Camera:</b> hold one open palm still at centre until ready. Move either hand sideways to steer. Hold a fist to drive, relax to coast, open to brake.</p>
+ <p><b>Drag:</b> hold the green area to move. Slide left or right while holding it to turn. Slide down to red to brake. You can also drag upward from the road.</p>
+ <p><b>Camera:</b> hold one open palm still until calibrated. Close your fist or show a thumbs-up to drive. Move that hand sideways to steer. Open your palm to brake.</p>
  <label>Steering<select id="handDirection"><option value="-1">Mirrored</option><option value="1">Unmirrored</option></select></label>
  <label>Sensitivity<select id="handGain"><option value="3">Low</option><option value="5" selected>Medium</option><option value="8">High</option></select></label>
  <label>Dead zone<select id="handZone"><option value="0.02">Small</option><option value="0.045" selected>Medium</option><option value="0.08">Large</option></select></label>
@@ -103,7 +114,8 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
  <div class="row" id="gestureActions"><button id="startDrag" class="primary">Use drag</button><button id="startCamera">Start camera</button></div>
  <p id="gestureHint">Choose Gestures during a drive to start.</p>
 </dialog>
-<div id="gestureBar" hidden><button onclick="gestureOptions()">Gestures</button><span id="gestureStatus" role="status"></span><button id="gestureStop" hidden>Stop</button></div>
+<div id="gestureBar" hidden><button onclick="gestureOptions()">Gestures</button><button id="gestureStop" hidden>Stop</button><span id="gestureStatus" role="status"></span><div id="gestureMeter" hidden><strong id="gestureAction"></strong><div><i id="gestureNeedle"></i></div><progress id="gestureHold" max="1" value="0" hidden></progress></div></div>
+<div id="drivePad" hidden aria-label="Driving pad: hold green to drive, slide sideways to steer, red to brake"><span class="go">↑ Hold to drive</span><span class="sides"><b>◀ Left</b><b>Right ▶</b></span><span class="slow">Brake ↓</span><i></i></div><div hidden id="dragOrigin"><i></i></div>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
  <h2>Where are we driving?</h2><p>Pick a city, then choose your starting point and destination.</p>
@@ -159,7 +171,12 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
  </div></section>
  <article id="planner">
   <button id="moreRides" class="primary" onclick="showRides()" hidden>Short rides · Kachiguda</button>
-  <details id="conditions"><summary>Road conditions · potholes</summary><p>Mark a pothole you have seen. Zoom in and tap its exact position on the road. Reports stay in this browser for 30 days. Missing reports do not mean a road is clear.</p><button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
+  <details id="conditions"><summary>Road conditions · potholes</summary>
+   <p>Shaded circles show approximate areas of recent jolts, not exact holes. Tap a circle to see its report date. <a href="https://deargormint.com/map" target="_blank" rel="noopener noreferrer">Dear Gormint ↗</a></p>
+   <p id="joltNote" role="status"></p>
+   <p>Mark only potholes you have seen. Your pins stay on this browser for 30 days. Missing reports do not mean a road is clear.</p>
+   <label>Impact<select id="holeSeverity"><option value="minor">Minor</option><option value="major" selected>Major</option><option value="severe">Severe</option></select></label>
+   <button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
   <header><b>Plan your drive</b><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
   <button id="changeCity" onclick="openCity()"><span id="cityName"></span><span>Change map ↗</span></button>
   <select id="region" hidden aria-label="Selected city"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select>
@@ -242,18 +259,24 @@ function stopGesture(message='',brake=false){
   g.model?.close();
   if(brake){g.vehicle.v=0;g.vehicle.auto=false}
  }
- $('gestureStop').hidden=true;gestureStatus(message)
+ $('gestureStop').hidden=$('drivePad').hidden=$('dragOrigin').hidden=$('gestureMeter').hidden=true;gestureStatus(message)
 }
 function beginGesture(mode){
  gesturePanel.close();const vehicle=gestureVehicle();if(!vehicle||document.hidden)return;
  stopGesture();keys={};wheel=0;
  Object.assign(vehicle,{gas:false,brake:false,auto:false,left:false,right:false,drag:0,handbrake:false});
  if(vehicle.gear<1||vehicle.park){vehicle.v=0;pedal(vehicle,false)}
- $('gestureStop').hidden=false;
+ $('gestureStop').hidden=$('gestureMeter').hidden=false;$('gestureHold').hidden=true;$('drivePad').hidden=mode!=='drag';
+ $('drivePad').querySelector('i').style.cssText='';$('gestureAction').textContent='';$('gestureNeedle').style.left='50%';
  return gesture={mode,vehicle,steer:0,gas:false,brake:mode==='camera'}
 }
 $('gestureStop').onclick=()=>stopGesture('',true);
-$('startDrag').onclick=()=>{if(beginGesture('drag'))gestureStatus('Drag ↔ steer · ↑ drive · ↓ brake')};
+$('startDrag').onclick=()=>{if(beginGesture('drag'))gestureStatus('Hold green and slide sideways')};
+function showInput(g){
+ const steer=round(abs(g.steer)*100),speed=round(abs(g.vehicle.v)*3.6);
+ $('gestureAction').textContent=`${g.brake?'Brake':g.gas?'Drive':speed?'Coast':'Stopped'} · ${steer<5?'Straight':(g.steer<0?'← Left ':'Right → ')+steer+'%'} · ${speed} km/h`;
+ $('gestureNeedle').style.left=(50+46*g.steer)+'%';
+}
 function gestureFrame(){
  const vehicle=gestureVehicle();
  if(gesture&&gesture.vehicle!==vehicle)stopGesture('',true);
@@ -262,6 +285,7 @@ function gestureFrame(){
  const parent=state==='ride'?$('guidance'):hud;
  if(gestureBar.parentNode!==parent)parent.append(gestureBar);
  if(gesture?.armed&&performance.now()-gesture.last>400)stopGesture('Tracking stale · stopped',true)
+ if(gesture)showInput(gesture)
 }
 window.addEventListener('keydown',e=>{
  if(gesturePanel.open&&(state==='drive'||state==='ride')){e.stopImmediatePropagation();return}
@@ -271,17 +295,26 @@ window.addEventListener('pointerdown',e=>{
  const g=gesture;if(!g||gestureBar.contains(e.target))return;
  if(e.target.closest('#touch,#roadWheel,#rideControls,#mobility,[data-key="Escape"]'))return stopGesture();
  if(g.mode==='camera'&&['world','local'].includes(e.target.id))return stopGesture('Camera stopped',true);
- if(g.mode!=='drag'||!e.isPrimary||e.button!==0||!['world','local'].includes(e.target.id))return;
- e.target.setPointerCapture(e.pointerId);g.pointer=e.pointerId;g.x=e.clientX;g.y=e.clientY
+ if(g.mode!=='drag'||!e.isPrimary||e.button!==0||!['world','local','drivePad','rain','cockpit'].includes(e.target.id))return;
+ e.preventDefault();e.target.setPointerCapture(e.pointerId);g.pointer=e.pointerId;g.pad=e.target.id==='drivePad';
+ const box=$('drivePad').getBoundingClientRect();g.x=g.pad?box.left+box.width/2:e.clientX;g.y=g.pad?box.top+box.height/2:e.clientY;
+ g.width=g.pad?box.width/2:min(90,innerWidth*.18);g.height=g.pad?box.height/2:52;
+ if(!g.pad){$('dragOrigin').hidden=false;$('dragOrigin').style.left=g.x+'px';$('dragOrigin').style.top=g.y+'px'}
+ dragInput(g,e)
 },true);
+function dragInput(g,e){
+ const x=clamp((e.clientX-g.x)/g.width,-1,1),y=clamp((e.clientY-g.y)/g.height,-1,1);
+ g.steer=clamp(Math.sign(x)*max(0,abs(x)-.07)/.81,-1,1);
+ g.gas=y<-.28;g.brake=y>.28;
+ const stick=$(g.pad?'drivePad':'dragOrigin').querySelector('i');stick.style.left=(50+42*x)+'%';stick.style.top=(50+42*y)+'%';
+ gestureStatus(g.brake?'Red · braking':g.gas?'Slide sideways to steer':'Move up to drive');showInput(g)
+}
 window.addEventListener('pointermove',e=>{
  const g=gesture;if(g?.pointer!==e.pointerId)return;
- const dx=e.clientX-g.x,dy=e.clientY-g.y;
- g.steer=clamp(Math.sign(dx)*max(0,abs(dx)-6)/min(95,innerWidth*.2),-1,1);
- g.gas=dy< -24;g.brake=dy>24
+ dragInput(g,e)
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{
- if(gesture?.pointer===e.pointerId)Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false})
+ if(gesture?.pointer===e.pointerId){Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false});$('dragOrigin').hidden=true;$('drivePad').querySelector('i').style.cssText='';gestureStatus('Hold green and slide sideways')}
 });
 for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,()=>{
  if(event==='blur'&&gesture?.mode==='camera'&&!gesture.stream)return;
@@ -305,10 +338,16 @@ function handSignal(g,result,now){
  const dx=(x-g.centre)*Number($('handDirection').value);
  const target=clamp(Math.sign(dx)*max(0,abs(dx)-Number($('handZone').value))*Number($('handGain').value),-1,1);
  g.steer+=(target-g.steer)*.45;
- const fist=pose?.categoryName==='Closed_Fist'&&pose.score>=.75;
- g.fistSince=fist?(g.fistSince??now):null;
- g.brake=open;g.gas=!open&&fist&&now-g.fistSince>=240;
- gestureStatus(`Camera ready · ${open?'Brake':g.gas?'Drive':'Coast'} ${abs(g.steer)<.08?'·':g.steer<0?'←':'→'}`)
+ // Some cameras return None for a curled hand. Require a full set of folded fingers,
+ // normalized to palm size, and a sustained pose before allowing any throttle.
+ const hand=hands[0],length=(a,b)=>hypot(hand[a]?.x-hand[b]?.x,hand[a]?.y-hand[b]?.y),span=length(0,9);
+ const folded=span>.025&&[8,12,16,20].every(i=>length(i,0)<length(i-2,0)*.97&&length(i,9)<span*.91);
+ const intent=!open&&((['Closed_Fist','Thumb_Up'].includes(pose?.categoryName)&&pose.score>=.58)||folded);
+ g.fistSince=intent?(g.fistSince??now):null;
+ const progress=intent?min(1,(now-g.fistSince)/240):0;
+ g.brake=open;g.gas=intent&&progress===1;
+ $('gestureHold').hidden=!intent||g.gas;$('gestureHold').value=progress;
+ gestureStatus(g.gas?'Move your hand left or right':intent?'Hold steady…':'Fist or thumbs-up to drive');showInput(g)
 }
 async function cameraModel(){
  const cdn='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304';
@@ -906,26 +945,41 @@ async function enterMap(index,school=false,roam=false){
   city.on('load',()=>{
    city.addSource('practice',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    city.addSource('jolts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-   city.addLayer({id:'jolt-areas',type:'circle',source:'jolts',paint:{'circle-color':['match',['get','severity'],'SEVERE','#ff532e','MAJOR','#fa9731','#fbc651'],'circle-opacity':.16,'circle-stroke-color':'#d34b21','circle-stroke-opacity':.58,'circle-stroke-width':1,'circle-radius':['interpolate',['exponential',2],['zoom'],10,1,20,1050]}},'building');
+   city.addLayer({id:'jolt-areas',type:'circle',source:'jolts',paint:{'circle-color':['match',['get','severity'],'SEVERE','#ff532e','MAJOR','#fa9731','#fbc651'],'circle-opacity':.16,'circle-stroke-color':'#d34b21','circle-stroke-opacity':.58,'circle-stroke-width':1,'circle-radius':['interpolate',['exponential',2],['zoom'],10,1.03,22,4216]}},'building');
    updateJolts();
    for(const [id,color,width] of [['outline','#13386d',10],['guide','#19ceff',6]])city.addLayer({id,type:'line',source:'practice',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},'building');
    cityReady=true;showPhotoPins();if(state==='plan')openRegion();
   });
-  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();if(!$('roamPanel').hidden)return inspectStreet(coords);if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '))}}})
+  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();
+   if(!$('roamPanel').hidden){inspectStreet(coords);const report=areaSummary(coords);if(report)$('inspectPlace').textContent+=' · Dear Gormint: '+report;return}
+   if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}
+   if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '));return}
+   const report=areaSummary(coords);if(report||$('conditions').open){$('conditions').open=true;$('joltNote').textContent=report||'No recent area report here.'}
+  }})
  }catch(e){library=null;statusText(e.message)}
 }
 function openRegion(){const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;defaultStart();showHoles();if(local&&!quick)showRides();if(local)fetchRoughAreas();if(roamRequested){roamRequested=false;startRoam()}}
 // Fetch a fixed public area, never a player's saved coordinates. A cell is not an exact pothole position.
 const rough=document.createElement('div');rough.id='rough';$('landmark').after(rough);
 let roughAreas=null,roughFetched=0;
+const week=7*86400000,reportDate=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
+function areaSummary([lon,lat]){
+ const latest=roughAreas?.filter(([x,y,,,seen])=>Date.now()-seen<week&&hypot((x-lon)*106200,(y-lat)*111195)<75).sort((a,b)=>b[4]-a[4])[0];
+ return latest?`${latest[2].toLowerCase()} jolts nearby · ${reportDate(latest[4])}`:''
+}
 async function fetchRoughAreas(){
  if(Date.now()-roughFetched<900000)return;roughFetched=Date.now();
  try{const res=await fetch('https://deargormint-api.azurewebsites.net/api/v1/potholes?bbox=17.382,78.471,17.401,78.506&zoom=17',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
   if(!res.ok)throw Error();const data=await res.json();if(data.clusters||!Array.isArray(data.items))throw Error();
-  roughAreas=data.items.filter(v=>['active','confirmed'].includes(v.status)&&Date.now()-max(v.lastSeen||0,v.lastVerified||0)<604800000&&Number.isFinite(v.lon)&&Number.isFinite(v.lat)).map(v=>[v.lon,v.lat,v.maxSeverity,v.count,max(v.lastSeen||0,v.lastVerified||0)]);
- }catch{roughAreas=null}updateJolts();dirtyCity=true
+  const now=Date.now();roughAreas=[];
+  for(const v of data.items){const seen=max(v.lastSeen||0,v.lastVerified||0);
+   if(!['active','confirmed'].includes(v.status)||!Number.isFinite(seen)||seen>now||now-seen>=week||!Number.isFinite(v.lon)||!Number.isFinite(v.lat))continue;
+   roughAreas.push([v.lon,v.lat,['MAJOR','SEVERE'].includes(v.maxSeverity)?v.maxSeverity:'MINOR',v.count,seen])
+  }
+ }catch{roughAreas=null;roughFetched=Date.now()-840000}updateJolts();dirtyCity=true
 }
 function updateJolts(){const src=city?.getSource('jolts');if(!src)return;
+ $('joltNote').textContent=roughAreas===null?'Area reports unavailable. Local pins still work.':roughAreas.length?`${roughAreas.length} areas · latest ${reportDate(max(...roughAreas.map(v=>v[4])))}`:'No current area reports.';
  src.setData({type:'FeatureCollection',features:(roughAreas||[]).map(([lon,lat,severity,count,seen])=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{severity,count,seen}}))});
  $('conditions').querySelector('summary').textContent=roughAreas?.length?'Road conditions · shaded jolt areas':'Road conditions · potholes';
 }
@@ -940,42 +994,52 @@ function roadReports(streets,cx,cz){
  }
  if(vertices.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));const m=new T.Mesh(geo,warningTile);m.name='Dear Gormint · area overlay';district.add(m)}
 }
-function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>17.401){rough.replaceChildren();return}
+function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>17.401){rough.replaceChildren();delete rough.dataset.msg;return}
  if(Date.now()-roughFetched>900000)fetchRoughAreas();
- const count=roughAreas?.filter(([lon,lat])=>hypot((lon-x)*106200,(lat-y)*111195)<75).length;
- const msg=count?'Amber edges · jolts reported in this area':roughAreas===null?'Road reports unavailable':'';
+ const msg=roughAreas===null?'Road reports unavailable':areaSummary(pos);
  if(rough.dataset.msg===msg)return;rough.dataset.msg=msg;rough.replaceChildren();if(msg){const a=document.createElement('a');a.href='https://deargormint.com/map';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Dear Gormint ↗';rough.append(msg+' · ',a)}
 }
 function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();stopSpeech();$('local').hidden=true;home()}
 const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
-try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(v=>Array.isArray(v.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&Date.now()-v.date<expiry)}catch{}
+const impacts={minor:.6,major:1,severe:1.45};
+function validHole(v){return Array.isArray(v?.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&abs(v.pos[0])<=180&&abs(v.pos[1])<=90&&Number.isFinite(v.date)&&v.date<=Date.now()&&Date.now()-v.date<expiry}
+try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(validHole).map(v=>({...v,severity:Object.hasOwn(impacts,v.severity)?v.severity:'major'}))}catch{}
 function stopMarking(){markingHole=false;$('addHole').textContent='Mark pothole';if(city)city.getCanvas().style.cursor=''}
 $('addHole').onclick=()=>{if(!cityReady)return;if(markingHole){stopMarking();$('holeNote').textContent='Cancelled.';return}selectPin(activePin);markingHole=true;city.getCanvas().style.cursor='crosshair';$('addHole').textContent='Cancel';$('holeNote').textContent='Tap the damaged spot on the map.'};
 $('conditions').ontoggle=()=>{if(!$('conditions').open)stopMarking()};
 function showHoles(){
- holePins.forEach(m=>m.remove());holePins=[];$('holeList').replaceChildren();holes=holes.filter(v=>Date.now()-v.date<expiry);
+ holePins.forEach(m=>m.remove());holePins=[];$('holeList').replaceChildren();holes=holes.filter(validHole);
+ if(trip?.path){trip.holes=projectHoles(trip);dirtyCity=true}
  try{localStorage.setItem(holeKey,JSON.stringify(holes));$('holeNote').textContent=holes.length?`${holes.length} local reports`:'No local reports yet.'}catch{$('holeNote').textContent='Reports could not be saved.'}
  for(const hole of holes){const marker=new maplibregl.Marker({color:'#db5617',scale:.65}).setLngLat(hole.pos).addTo(city);holePins.push(marker);
-  const row=document.createElement('div'),jump=document.createElement('button'),remove=document.createElement('button');row.className='row';jump.textContent=`View · ${new Date(hole.date).toLocaleDateString()}`;jump.onclick=()=>city.easeTo({center:hole.pos,offset:mapOffset(),zoom:19});remove.textContent='Repaired / remove';remove.onclick=()=>{holes=holes.filter(h=>h!==hole);showHoles()};row.append(jump,remove);$('holeList').append(row)
+  const row=document.createElement('div'),jump=document.createElement('button'),remove=document.createElement('button');row.className='row';jump.textContent=`${hole.severity} · ${reportDate(hole.date)}`;jump.onclick=()=>city.easeTo({center:hole.pos,offset:mapOffset(),zoom:19});remove.textContent='Repaired / remove';remove.onclick=()=>{holes=holes.filter(h=>h!==hole);showHoles()};row.append(jump,remove);$('holeList').append(row)
  }
 }
 function markPothole(pos){if(city.getZoom()<17){city.easeTo({center:pos,offset:mapOffset(),zoom:18.5});$('holeNote').textContent='Zoomed in. Tap again on the correct side of the road.';return}
  if(holes.some(h=>maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(h.pos))<1)){$('holeNote').textContent='Already marked here.';return}
- holes.push({pos,date:Date.now()});stopMarking();showHoles()
+ if(inNeighborhood(pos)){
+  const {roads,project}=nearbyData({position:pos,points:[pos],east:111195*cos(pos[1]*PI/180)});
+  const onRoad=[...roads].some(([,line,,width])=>{const points=line.map(project);return points.slice(1).some(([x,z],i)=>{const a=points[i],dx=x-a[0],dz=z-a[1],len=hypot(dx,dz);return len>0&&closestOn({a,dx,dz,len},0,0).d<=width/2})});
+  if(!onRoad){$('holeNote').textContent='That point is outside a mapped road.';return}
+ }
+ holes.push({pos,date:Date.now(),severity:$('holeSeverity').value});stopMarking();showHoles()
 }
-function projectHoles(r){const result=[];for(const report of holes){if(Date.now()-report.date>=expiry)continue;const [x,z]=worldPoint(report.pos);let closest=null;
- for(let i=1;i<r.path.length;i++){const [a,b]=r.path[i-1],[u,v]=r.path[i],dx=u-a,dz=v-b,len=hypot(dx,dz);if(!len)continue;
-  const t=clamp(((x-a)*dx+(z-b)*dz)/(len*len),0,1),gap=hypot(x-a-t*dx,z-b-t*dz);if(gap>9||gap>=(closest?.gap??Infinity))continue;
-  closest={x,z,gap,at:r.distances[i-1]+t*(r.distances[i]-r.distances[i-1]),side:((z-b)*dx-(x-a)*dz)/len,report}
- }if(closest)result.push(closest)}return result.sort((a,b)=>a.at-b.at)}
+function projectHoles(r){return holes.filter(validHole).map(report=>({x:(report.pos[0]-r.points[0][0])*r.east,z:(r.points[0][1]-report.pos[1])*111195,report,inside:new Set()}))}
+function expireReports(){const now=Date.now();if(holes.some(h=>!validHole(h)))showHoles();if(roughAreas?.some(v=>now-v[4]>=week)){roughAreas=roughAreas.filter(v=>now-v[4]<week);updateJolts();dirtyCity=true}}
+setInterval(()=>{if(cityReady&&!$('local').hidden)expireReports()},60000);
 const holePaint=new T.MeshBasicMaterial({map:texture(256,256,c=>{for(let i=0;i<4;i++){c.fillStyle=['#b4a68d','#473f39','#211f1e','#151617'][i];c.beginPath();for(let j=0;j<44;j++){const a=j*2*PI/44,r=(111-i*11)*(1+rand(j)*.13);c.lineTo(128+r*cos(a),128+r*sin(a)+i*4)}c.fill()}for(let i=0;i<180;i++){c.fillStyle='#cabfa243';const a=i*2.4,r=85+rand(i)*34;c.fillRect(128+r*cos(a),128+r*sin(a),3,3)}}),transparent:true,depthWrite:false});
-function roadBumps(r){const bike=streetCar.userData.bike,w=bike?0:streetCar.userData.w*.43;let ahead=Infinity;
- for(const hole of r.holes){if(hole.gap>roadAt(hole.at).w/2)continue;const d=hole.at-r.d;if(d>0)ahead=min(ahead,d);
-  const axle=streetCar.userData.d*.32;for(const s of [-1,1]){const crossing=(r.lastD+s*axle-hole.at)*(r.d+s*axle-hole.at)<=0;if(!crossing||r.d===r.lastD||abs(abs(hole.side-r.offset)-w)>.57)continue;
-   r.bumpAt=clock;r.bumpSize=clamp(abs(r.v)/80,.018,.17);r.v*=.96;
+// Sweep each tyre in world space. Area reports never enter this collision list.
+function roadBumps(r,from){if(!r.holes.length||!abs(r.v)||hypot(r.x-from.x,r.z-from.z)<1e-6)return;
+ const wheelPoint=(pose,w)=>[pose.x+w.x*cos(pose.h)-w.z*sin(pose.h),pose.z+w.x*sin(pose.h)+w.z*cos(pose.h)];
+ for(const hole of r.holes){if(!validHole(hole.report)||hypot(hole.x-r.x,hole.z-r.z)>10){hole.inside.clear();continue}
+  for(const wheel of streetCar.userData.wheels){const a=wheelPoint(from,wheel.position),[x,z]=wheelPoint({x:r.x,z:r.z,h:r.heading},wheel.position);
+   const dx=x-a[0],dz=z-a[1],len=hypot(dx,dz),inside=hypot(x-hole.x,z-hole.z)<.55,was=hole.inside.has(wheel);
+   if(inside)hole.inside.add(wheel);else hole.inside.delete(wheel);
+   if(was||!len||closestOn({a,dx,dz,len},hole.x,hole.z).d>.55)continue;
+   const factor=impacts[hole.report.severity];r.bumpAt=clock;r.bumpSize=clamp(abs(r.v)/100,.018,.14)*factor;r.v*=1-.04*factor;
    if(audio&&save.sound){const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;tone.frequency.setValueAtTime(120,now);tone.frequency.exponentialRampToValueAtTime(35,now+.14);gain.gain.setValueAtTime(r.bumpSize*1.6,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.17);tone.connect(gain).connect(audio.destination);tone.start();tone.stop(now+.18)}
   }
- }r.lastD=r.d;r.holeAhead=ahead
+ }
 }
 // Images are anchored at geographic sites. User images never enter the routing request or repository.
 const photoKey='devu-local-facades-v1',commons='https://upload.wikimedia.org/wikipedia/commons/thumb/';
@@ -2090,7 +2154,7 @@ function buildStreets(cx,cz){
   surface(shoulders,edgeUV,edgeMaterial);surface(roofs,null,roofMaterial);surface(shadeVerts,shadeUV,contactShade);
  if(parkedTyres.length){const tyres=new T.InstancedMesh(commuters[7].wheels[0].tyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres)}
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
- for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||hole.gap>roadAt(hole.at).w/2)continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
+ for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||!validHole(hole.report)||!onStreet(hole.x,hole.z))continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
   const used=new Set();for(const {name,ink,mx,mz,w,rot,building} of shops.values()){
    if(mx===undefined||name==='Shree Shyam Baba Mandir'||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
@@ -2649,7 +2713,7 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
    if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
   }
-  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open'}else r.v=0;
+  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)}else r.v=0;
   if(abs(distance)>.001||r.blocked)surfaceNotice(r);
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
@@ -2657,7 +2721,6 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
   }
   r.deviation=closest;if(!r.explore)observeTurns(r);roamingTraffic(r,dt);rememberClearPose(r);
   if(r.blocked)r.contactUntil=clock+4;recover.hidden=abs(r.v)>1||clock>=r.contactUntil;
-  if(closest<5&&abs(r.d-r.lastD)<3)roadBumps(r);else{r.lastD=r.d;r.holeAhead=Infinity}
  }
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];
  const [tx,tz]=r.path.at(-1),remaining=hypot(tx-r.x,tz-r.z);

@@ -1,7 +1,7 @@
 // Run against a local static server with Chrome and playwright-core. Never open a real camera.
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
-const url='http://127.0.0.1:8757/';
+const url=process.env.GAME_URL||'http://127.0.0.1:8757/';
 async function main(){
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try{
@@ -68,6 +68,18 @@ async function main(){
    player.v=5;sample(1000,'Closed_Fist',.5,2);values.push(player.v,gesture,track.readyState);return values
   }),[false,0,true,true,true,true,false,false,true,0,1,true,false,0,null,'ended']);
   console.log('PASS synthetic calibration, jitter, mirrored steering, held fist, coast, brake, weak pose and extra hand');
+  await camera();
+  assert.deepEqual(await page.evaluate(()=>{
+    const g=gesture,t=g.last;
+    handSignal(g,signal('Thumb_Up'),t+50);handSignal(g,signal('Thumb_Up'),t+310);step(.09);
+    const accelerated=g.gas&&player.v>0;
+    handSignal(g,signal('Open_Palm'),t+370);step(.1);
+    const stopped=g.brake&&player.v===0;
+    const curled=signal('None');curled.landmarks[0]=Array.from({length:21},(_,i)=>({x:.5,y:i===0?.72:[8,12,16,20].includes(i)?.63:.54}));
+    handSignal(g,curled,t+450);handSignal(g,curled,t+710);step(.09);
+    const regained=g.gas&&player.v>0;stopGesture('',true);return [accelerated,stopped,regained];
+  }),[true,true,true]);
+  console.log('PASS synthetic thumbs-up, open-palm brake and curled-hand recovery');
   for(const reason of ['missing','stale','ended','hidden','keyboard','pause']){
    await camera();
    await page.evaluate(reason=>{
@@ -96,6 +108,14 @@ async function main(){
   if(process.env.EVIDENCE)await phone.screenshot({path:'docs/review/gestures/mobile.jpg'});
   await touch('touchMove',130,550);await phone.waitForFunction(()=>trip.v===0&&trip.steer<0);
   await touch('touchEnd');assert.deepEqual(await phone.evaluate(()=>[gesture.steer,gesture.brake,trip.gear]),[0,false,1]);
+  const pad=await phone.locator('#drivePad').boundingBox();
+  await touch('touchStart',pad.x+pad.width*.5,pad.y+pad.height*.17);
+  await phone.waitForFunction(()=>trip.v>.3&&gesture.gas);
+  await touch('touchMove',pad.x+pad.width*.25,pad.y+pad.height*.17);
+  await phone.waitForFunction(()=>trip.steer<-.1&&gesture.gas);
+  await touch('touchMove',pad.x+pad.width*.5,pad.y+pad.height*.88);
+  await phone.waitForFunction(()=>gesture.brake&&trip.v===0);
+  await touch('touchEnd');
   await phone.tap('#holdGas');assert.equal(await phone.evaluate(()=>gesture),null);
   console.log('PASS Kachiguda touch steer, drive, brake, release and pedal override');
   assert.deepEqual(errors,[])

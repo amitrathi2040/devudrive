@@ -927,6 +927,84 @@ function startSnapshot(r,memory,explore=false){
  city.getSource('practice').setData({type:'LineString',coordinates:r.points});reviewPlan(r.turns);
  $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(r.from+' → '+r.to);ride(memory,explore)
 }
+// Explicit opt-in only: public/facades/<way>-<edge>/{manifest.json,wall.jpg}.
+const reviewedWallIds=[];
+function validateFacade({schema,wall:w,source:s,texture:t,changes,licenseUrl,cornersPx},pack,id){
+ const licenses={'CC0-1.0':'https://creativecommons.org/publicdomain/zero/1.0/','CC-BY-4.0':'https://creativecommons.org/licenses/by/4.0/'};
+ const flags=['sourceAndLicense','commercialAdaptation','redistribution','depictedRights','privacy','wallMatch','flatAndUnobstructed'];
+ const text=v=>typeof v==='string'&&v.trim()&&!/^(unknown|anonymous|tbd|n\/a)$/i.test(v.trim())&&!/[\x00-\x1f\x7f]/.test(v);
+ const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ if(schema!=='devudrive.facade/1'||s.kind!=='commons-photo'||Object.keys(s).length!==8||!text(s.item)||
+    !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^/?#\\\s]+\.(jpe?g|png)$/i.test(s.item)||
+    ![s.author,s.notices,changes,s.date,s.license].every(text)||!Object.hasOwn(licenses,s.license)||licenseUrl!==licenses[s.license]||
+    !digest(s.sha256)||s.date<'1826-01-01'||new Date(s.date).toISOString().slice(0,10)!==s.date||Date.parse(s.date)>Date.now()||
+    Object.keys(s.review).length!==flags.length||!flags.every(k=>s.review[k]===true))throw Error('Unreviewed facade');
+ const matches=pack.buildings.filter(([way])=>way===w.way);
+ if(!Number.isSafeInteger(w.way)||matches.length!==1||!Number.isInteger(w.edge)||id!==`${w.way}-${w.edge}`||
+    w.packTimestamp!==pack.timestamp||w.credit!==pack.source||w.copyright!=='https://www.openstreetmap.org/copyright')throw Error('Facade pack mismatch');
+ const [,ring,height]=matches[0],a=ring[w.edge],b=ring[w.edge+1];
+ const area=ring.slice(1).reduce((sum,[x,z],i)=>sum+ring[i][0]*z-ring[i][1]*x,0);
+ const [left,right]=area>0?[b,a]:[a,b];
+ if(!area||!same(ring[0],ring.at(-1))||!a||!b||same(a,b)||!same(w.edgeDm,[a,b])||!same(w.leftDm,left)||!same(w.rightDm,right)||
+    !Number.isFinite(w.widthM)||abs(w.widthM-hypot(b[0]-a[0],b[1]-a[1])/10)>1e-8||
+    !Number.isFinite(w.heightM)||w.heightM<.5||w.heightM>100||height&&height!==w.heightM||
+    !['estimated','measured'].includes(w.heightBasis))throw Error('Changed facade geometry');
+ const [lon,lat,heading]=w.camera,[west,south,east,north]=pack.bounds;
+ const x=(lon-pack.origin[0])*pack.east*10,z=(pack.origin[1]-lat)*1111950;
+ const dx=(a[0]+b[0])/2-x,dz=(a[1]+b[1])/2-z,range=hypot(dx,dz)/10,bearing=(Math.atan2(dx,-dz)*180/PI+360)%360;
+ if(w.camera.length!==3||![lon,lat,heading,w.rangeM,w.bearingDeg].every(Number.isFinite)||lon<west||lon>east||lat<south||lat>north||
+    heading<0||heading>=360||range<1||range>50||abs((heading-bearing+540)%360-180)>20||abs(range-w.rangeM)>1e-6||abs(bearing-w.bearingDeg)>1e-6||
+    (right[0]-left[0])*(z-left[1])<=(right[1]-left[1])*(x-left[0])||containsPoint(ring,x,z))throw Error('Facade viewpoint mismatch');
+ if(!Array.isArray(cornersPx)||cornersPx.length!==4||!cornersPx.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0)))throw Error('Invalid facade corners');
+ const [tl,tr,br,bl]=cornersPx;
+ if(tl[0]>=tr[0]||bl[0]>=br[0]||tl[1]>=bl[1]||tr[1]>=br[1]||cornersPx.some(([x,y],i)=>{
+  const [a,b]=cornersPx.at(i-2),[c,d]=cornersPx.at(i-1);return (c-a)*(y-d)-(d-b)*(x-c)<64
+ }))throw Error('Invalid facade patch');
+ const scale=min(64,2048/max(w.widthM,w.heightM));
+ if(t.file!=='wall.jpg'||!digest(t.sha256)||!same(t.uvTL_TR_BR_BL,[[0,0],[1,0],[1,1],[0,1]])||
+    !Array.isArray(t.sizePx)||t.sizePx.length!==2||!t.sizePx.every((n,i)=>Number.isInteger(n)&&n>=8&&n<=2048&&abs(n-scale*(i?w.heightM:w.widthM))<=.500001))throw Error('Invalid facade texture');
+}
+async function fetchFacade(pack,id){
+ if(!/^\d+-\d+$/.test(id))throw Error('Invalid facade ID');
+ async function asset(file){
+  const response=await fetch(`./facades/${id}/${file}`,{redirect:'error',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error('Missing facade asset');return response
+ }
+ const manifest=await (await asset('manifest.json')).json();validateFacade(manifest,pack,id);
+ const bytes=await (await asset('wall.jpg')).arrayBuffer(),{texture:t}=manifest;
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+ if(Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')!==t.sha256||new DataView(bytes).getUint16(0)!==0xffd8)throw Error('Facade JPEG mismatch');
+ const image=new Image(),url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+ try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
+ if(image.naturalWidth!==t.sizePx[0]||image.naturalHeight!==t.sizePx[1])throw Error('Facade size mismatch');
+ return {manifest,image}
+}
+function creditFacade({source:s,wall:w,changes,licenseUrl}){
+ const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';return a};
+ const p=document.createElement('p');
+ p.append(`Wall ${w.way}/${w.edge} (${w.heightM} m, ${w.heightBasis}) · `,link('Photo',s.item),` by ${s.author}, ${s.date} · `,
+  link(s.license,licenseUrl),` · ${s.notices} ${changes} Outline: `,link(w.credit,w.copyright));
+ $('photoInfo').parentElement.append(p)
+}
+async function loadFacades(pack,ids){
+ const results=await Promise.allSettled([...new Set(ids)].map(id=>fetchFacade(pack,id)));
+ const groups=new Map();
+ for(const result of results){
+  if(result.status!=='fulfilled')continue;
+  const {way}=result.value.manifest.wall;
+  if(!groups.has(way))groups.set(way,[]);groups.get(way).push(result.value)
+ }
+ for(const [way,entries] of groups){
+  const height=entries[0].manifest.wall.heightM,edges=new Map();
+  if(entries.some(e=>e.manifest.wall.heightM!==height))continue;
+  for(const {manifest,image} of entries){
+   const map=new T.Texture(image);map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.needsUpdate=true;
+   edges.set(manifest.wall.edge,{wall:manifest.wall,material:new T.MeshStandardMaterial({map})});creditFacade(manifest)
+  }
+  pack.facades.set(way,{height,edges});dirtyCity=true
+ }
+}
 let localMap,localRequest,roamRequested=false,positionMarker;
 async function loadNeighborhood(){
  if(localMap)return localMap;
@@ -941,7 +1019,9 @@ async function loadNeighborhood(){
     const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push({key,item})
    }
   }
-  localMap={...data,cells};dirtyCity=true;return localMap
+  localMap={...data,cells,facades:new Map()};dirtyCity=true;
+  if(reviewedWallIds.length)loadFacades(localMap,reviewedWallIds).catch(()=>console.warn('Reviewed walls unavailable'));
+  return localMap
  }).catch(()=>{localRequest=null;return null});return localRequest
 }
 function inNeighborhood(pos){if(!localMap)return false;const [w,s,e,n]=localMap.bounds;return pos[0]>=w&&pos[0]<=e&&pos[1]>=s&&pos[1]<=n}
@@ -2154,7 +2234,8 @@ function buildStreets(cx,cz){
  for(const f of localData?localBuildings:city.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
   const geom=f.geometry;for(const poly of geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[]){const ring=localData?poly[0]:poly[0].map(worldPoint),[x,z]=ring[0],key=x+':'+z;if(seen.has(key)||hypot(x-cx,z-cz)>215)continue;seen.add(key);
    const {id,meta={},kind}=f.properties,occupants=meta.occupants||[],use=meta.use||occupants[0]?.[2]||kind;
-   const seed=rand(id||x+z),height=clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
+   const reviewed=localData&&localMap.facades.get(id);
+   const seed=rand(id||x+z),height=reviewed?.height??clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
    const colour=meta['building:colour'];if(colour&&(/^#[a-f\d]{6}$/i.test(colour)||Object.hasOwn(T.Color.NAMES,colour)))tint.set(colour);
    const style=frontageStyle(use),ink=style?.ink||'#423e38';
    const titles=new Map();
@@ -2164,6 +2245,13 @@ function buildStreets(cx,cz){
    trip.solid.push(ring);const corners=ring.slice(0,-1).map(([a,b])=>new T.Vector2(a,b));if(corners.length>=3)for(const face of T.ShapeUtils.triangulateShape(corners,[]))for(const index of face)roofs.push(corners[index].x,height,corners[index].y);
    for(let i=1;i<ring.length;i++){const [ax,az]=ring[i-1],[bx,bz]=ring[i],dx=bx-ax,dz=bz-az,l=hypot(dx,dz);if(l<.2)continue;
     const mx=(ax+bx)/2,mz=(az+bz)/2,rot=-Math.atan2(dz,dx);
+    const face=reviewed?.edges.get(i-1);
+    if(face){
+     // Exterior left to right; texture origin is the upper left (flipY=false).
+     const [lx,lz]=localData.project(face.wall.leftDm),[rx,rz]=localData.project(face.wall.rightDm);
+     surface([lx,0,lz,rx,0,rz,lx,height,lz,lx,height,lz,rx,0,rz,rx,height,rz],
+      [0,1,1,1,0,0,0,0,1,1,1,0],face.material);continue
+    }
     const floors=max(1,round(height/3.3)),span=height/floors,distToEye=hypot(mx-cx,mz-cz);
     for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){walls.push(ax+u*dx,v*height,az+u*dz);wallUV.push(u*max(1,round(l/(2.7+seed)))/4,(floor(seed*4)+v*floors)/4);const light=v?1:.72;colors.push(tint.r*light,tint.g*light,tint.b*light)}
     if(l<2.6||distToEye>125)continue;

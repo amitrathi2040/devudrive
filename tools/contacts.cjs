@@ -76,8 +76,12 @@ async function check(browser, mobile) {
   const press=async selector=>mobile?page.tap(selector):page.click(selector);
   const damage=await page.evaluate(()=>damageLevel());
   await press('[data-bolt="2"]');assert.equal(await page.evaluate(()=>job.errors),1);
+  // Reopen in the same click: this synthetic contact fixture has no route for a ride frame.
+  await page.evaluate(()=>$('leaveShop').addEventListener('click',()=>{
+    if(state!=='ride')throw Error('Leave did not resume ride');
+    serviceVehicle();
+  },{once:true}));
   await press('#leaveShop');assert.equal(await page.evaluate(()=>damageLevel()),damage);
-  await page.evaluate(()=>serviceVehicle());
   for(let n=1;n<=3;n++)if(mobile)await press(`[data-bolt="${n}"]`);else await page.keyboard.press(String(n));
   await press('#bench button:text("Lock")');assert.equal(await page.evaluate(()=>job.stage),1);
   for(let n=0;n<6;n++)if(mobile)await press('#bench button:text("Pump")');else await page.keyboard.press('ArrowUp');

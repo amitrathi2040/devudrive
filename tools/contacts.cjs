@@ -55,6 +55,15 @@ async function check(browser, mobile) {
       t.flow=-1;streetTraffic(.05);check(t.g.position.x>0,'opposing keeps left');
       r.roadInfo[1].oneway=true;streetTraffic(.05);check(!t.g.visible,'one-way');
       t.g.visible=true;t.flow=1;
+      // An existing shallow overlap may separate, but must never deepen or tunnel through.
+      const clearance=(t.g.userData.d+streetCar.userData.d)/2+.075;
+      t.g.rotation.y=0;t.g.position.set(r.x,0,r.z-clearance+.05);
+      check(!moveVehicle(r,r.x,r.z-.01,0),'pushing into contact');
+      check(moveVehicle(r,r.x,r.z+.01,0),'reverse out of shallow contact');
+      check(moveVehicle(r,r.x,r.z+1,0),'reverse away from contact');
+      check(!moveVehicle(r,r.x,r.z-10,0),'no pass-through from overlap');
+      t.g.position.set(r.x,0,r.z+clearance-.05);
+      check(moveVehicle(r,r.x,r.z-.01,0),'pull forward after rear impact');
       if(id<models.length-1)removeCar(streetCar);
     }
     player={x:S*2,z:S*2};

@@ -29,8 +29,25 @@ async function check(browser,mobile){
  await page.waitForFunction(()=>peak()<.001);
  await page.keyboard.down('h');await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.keyboard.up('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);
  await page.evaluate(()=>save.sound=false);await page.keyboard.down('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);await page.keyboard.up('h');
- await map.click();assert.equal(await map.getAttribute('aria-expanded'),'true');await shot(mobile?'phone-large':'large');await map.click();
- assert.equal(await map.getAttribute('aria-expanded'),'false');await page.keyboard.down('ArrowUp');await page.waitForFunction(()=>trip.travel>1);await page.keyboard.up('ArrowUp');
+  await map.click();assert.equal(await map.getAttribute('aria-expanded'),'true');await shot(mobile?'phone-large':'large');
+  const target=await page.evaluate(()=>{
+    const r=trip;
+    for(const s of r.mapStreets){if(s.name||s.len<10)continue;
+      const dx=s.a[0]+s.dx/2-r.x,dz=s.a[1]+s.dz/2-r.z,u=360+2.05*(dx*cos(r.heading)+dz*sin(r.heading)),v=295+2.05*(dz*cos(r.heading)-dx*sin(r.heading));
+      if(u>30&&u<690&&v>30&&v<446&&hypot(u-360,v-295)>60)return [u,v]
+    }
+  });
+  const expanded=await map.boundingBox();
+  await map.click({position:{x:target[0]*expanded.width/720,y:target[1]*expanded.height/600}});
+  assert.match(await map.getAttribute('aria-label'),/Selected .*name unknown · near /);
+  await map.click();
+  assert.equal(await map.getAttribute('aria-expanded'),'false');await page.keyboard.down('ArrowUp');await page.waitForFunction(()=>trip.travel>1);await page.keyboard.up('ArrowUp');
+  await page.evaluate(()=>{trip.v=0;trip.contactUntil=clock+5;driveTrip(0)});
+  const pose=()=>page.evaluate(()=>[trip.x,trip.z,trip.travel,damageLevel()]);
+  const before=await pose();
+  if(mobile)await page.getByRole('button',{name:/Unstick/}).tap();else await page.keyboard.press('u');
+  const after=await pose();assert.ok(Math.hypot(before[0]-after[0],before[1]-after[1])>.3);
+  assert.deepEqual(before.slice(2),after.slice(2));
  console.log(mobile?'Phone':'Laptop',await map.getAttribute('aria-label'),'Horn signal, release, mute and map resume passed');assert.deepEqual(errors,[]);await page.close();
 }
 server.listen(0,'127.0.0.1',async()=>{let b;try{b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});await check(b,false);if(!process.argv.includes('--before'))await check(b,true)}catch(e){console.error(e);process.exitCode=1}finally{await b?.close();server.close()}});

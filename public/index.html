@@ -933,6 +933,7 @@ function trafficGraph(r){const links=new Map(),edges=[];
 function roamingTraffic(r,dt){
  for(const [i,t] of streetFleet.entries()){
   const p=t.g.position;
+  if(t.g.visible&&clock<t.yieldUntil){t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
   if(!t.edge||hypot(p.x-r.x,p.z-r.z)>140){
    t.g.visible=false;t.edge=null;
    for(let n=0;n<24&&r.edges.length;n++){const s=r.edges[floor(rand(i*217+n+floor(clock))*r.edges.length)],d=s.len*.4,x=s.start[0]+s.dx*d,z=s.start[1]+s.dz*d;
@@ -973,7 +974,13 @@ function sweptContact(shape,from,to,g){
  const dx=to.x-from.x,dz=to.z-from.z,dh=angle(to.h-from.h),radius=hypot(shape.w,shape.d)/2;
  if(hypot(g.position.x-from.x,g.position.z-from.z)>hypot(dx,dz)+radius+hypot(g.userData.w,g.userData.d)/2+.12)return false;
  const steps=max(1,Math.ceil((hypot(dx,dz)+radius*abs(dh))/.12));
- for(let i=1;i<=steps;i++){const f=i/steps;if(touches(from.x+dx*f,from.z+dz*f,from.h+dh*f,shape,g))return true}return false
+ // A pre-existing overlap must not trap the vehicle. Allow only strictly separating steps.
+ let previous=contact(from.x,from.z,from.h,shape,g);
+ for(let i=1;i<=steps;i++){
+  const f=i/steps,next=contact(from.x+dx*f,from.z+dz*f,from.h+dh*f,shape,g);
+  if(next&&(!previous||hypot(next.x,next.z)>=hypot(previous.x,previous.z)-1e-8||next.x*previous.x+next.z*previous.z<=0))return true;
+  previous=next
+ }return false
 }
 function fleetHit(g,from,fleet,to=vehiclePose(g)){
  return fleet.find(t=>t.g!==g&&t.g.visible&&sweptContact(g.userData,from,to,t.g))
@@ -985,13 +992,14 @@ function releaseContacts(g,p,fleet){for(const t of fleet)if(t.contactCar===g){
  if(!t.g.visible||gap>t.contactDistance+.35&&!touches(p.x,p.z,p.h,{w:g.userData.w+.4,d:g.userData.d+.4},t.g))t.contactCar=null
 }}
 function stopMapped(t,pose,other){
- if(t.contactCar!==streetCar){rememberContact(t,streetCar,pose,other);mappedImpact(t)}
- t.v=trip.v=0;trip.auto=false
+ if(t.contactCar!==streetCar){rememberContact(t,streetCar,pose,other);mappedImpact(t);t.yieldUntil=clock+1.4}
+ t.v=0;trip.auto=false;trip.contactUntil=clock+6;
+ if(!other)trip.v=0
 }
 function trafficBlocked(t,r,before){const g=t.g,to=vehiclePose(g),from=before.visible?{x:before.x,z:before.z,h:-before.h}:null;
  const pose=r.walking?r.park:Number.isFinite(r.x)?{x:r.x,z:r.z,h:r.heading}:vehiclePose(streetCar);
  const obstacle={position:pose,rotation:{y:-pose.h},userData:streetCar.userData};
- if(sweptContact(g.userData,from,to,obstacle)){if(from&&!r.walking)stopMapped(t,pose,from);return true}
+  if(sweptContact(g.userData,from,to,obstacle)){if(from&&!r.walking&&t.contactCar!==streetCar)stopMapped(t,pose,from);return true}
  if(r.walking&&sweptContact(g.userData,from,to,{position:r,rotation:{y:0},userData:{w:.6,d:.6}}))return true;
  return !!fleetHit(g,from,streetFleet,to)
 }
@@ -1569,6 +1577,7 @@ function buildStreets(cx,cz){
   const geom=f.geometry;for(const line of geom.type==='LineString'?[geom.coordinates]:geom.type==='MultiLineString'?geom.coordinates:[]){const pts=line.map(worldPoint);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];paved(a,b,w);const dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);if(len>.1&&hypot(cx-a[0],cz-a[1])<260+len)streets.push({a,dx,dz,len,w,oneway})}}
  }
  const named=trip.named=localData?streets.filter(s=>s.name):namedStreets(cx,cz);roadReports(streets,cx,cz);
+ trip.mapStreets=streets;
  // Match by distance and direction so crossing roads don't supply the lane width.
  function distanceFrom(s,x,z){const dx=x-s.a[0],dz=z-s.a[1],t=clamp((dx*s.dx+dz*s.dz)/(s.len*s.len),0,1);return hypot(dx-t*s.dx,dz-t*s.dz)}
  for(let i=1;i<trip.path.length;i++){
@@ -1949,6 +1958,25 @@ honk.onpointerup=honk.onpointercancel=honk.onlostpointercapture=e=>releaseHorn(e
 window.addEventListener('blur',()=>releaseHorn());document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHorn()});
 window.addEventListener('keyup',e=>{if(['KeyH','Space','Enter'].includes(e.code))releaseHorn(e.code)});
 const options=[0,5,7,10,1,2,3,4,6,8,9];for(const id of options)$('swap').add(new Option(models[id],id));
+const recover=document.createElement('button');recover.hidden=true;recover.textContent='Unstick · U';recover.title='Return to the last clear point on this street';$('repair').before(recover);
+function rememberClearPose(r){
+ if(abs(r.v)<.3||r.walking||!r.loaded||!r.driveways.length)return;
+ const pose={x:r.x,z:r.z,h:r.heading};if(r.history.length&&dist(pose,r.history.at(-1))<.65)return;
+ if(streetFleet.some(t=>t.g.visible&&touches(pose.x,pose.z,pose.h,streetCar.userData,t.g)))return;
+ r.history.push(pose);if(r.history.length>24)r.history.shift()
+}
+function recoverVehicle(){
+ const r=trip;if(state!=='ride'||!r?.loaded||r.walking||recover.hidden||dashboardMap.classList.contains('large'))return;
+ const safe=p=>{const road=nearestSegment(r.driveways,p.x,p.z,p.h);return road&&road.gap<-.35&&!r.solid.some(s=>containsPoint(s,p.x,p.z))&&!r.gates.some(g=>closestOn(g,p.x,p.z).d<streetCar.userData.d/2+.2)&&!streetFleet.some(t=>t.g.visible&&touches(p.x,p.z,p.h,{w:streetCar.userData.w+.3,d:streetCar.userData.d+.5},t.g))};
+ let pose=r.history.slice().reverse().find(p=>dist(p,r)>2.5&&safe(p));
+ if(!pose){const road=nearestSegment(r.driveways,r.x,r.z,r.heading);if(!road)return;
+  const {s,q}=road;let h=Math.atan2(s.dx,-s.dz);if(!s.oneway&&cos(h-r.heading)<0)h+=PI;
+  for(const offset of [0,-1,-2,-3,-4,-5]){const p={x:q.x+sin(h)*offset-cos(h)*s.w*.22,z:q.z-cos(h)*offset-sin(h)*s.w*.22,h};if(safe(p)&&dist(r,p)>.4){pose=p;break}}
+ }
+ if(!pose){$('vehicleStatus').textContent='No clear space nearby';return}
+ halt(r);Object.assign(r,{x:pose.x,z:pose.z,heading:pose.h,blocked:false,contactUntil:0,kick:null,history:[],lastD:r.d});recover.hidden=true;$('vehicleStatus').textContent='';driveTrip(0)
+}
+recover.onclick=recoverVehicle;
 $('swap').onchange=()=>{changeVehicle(+$('swap').value);$('swap').blur()};
 function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hidden=!r.explore;$('dismount').textContent=r.walking?'Get in · F':'Walk · F';$('swap').disabled=r.walking;
  releaseHorn();honk.hidden=r.walking;honk.disabled=!save.sound;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
@@ -1989,6 +2017,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
   const road=nearestSegment(r.driveways,r.x,r.z,r.heading);$('road').dataset.label='ON FOOT';$('road').textContent=road?.s.name||'Side street';$('landmark').textContent='';$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
+ trip.history=[];trip.contactUntil=0;recover.hidden=true;
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
  $('holdGas').textContent=cycling()?'Pedal ↑':'Drive ↑';$('cruise').hidden=cycling();$('roadWheel').textContent=cycling()?'↔':'◆';
  Object.assign(trip,{position:trip.points[0],steer:0,offset:-1.5,left:false,right:false,drag:0,east:111195*cos(trip.points[0][1]*PI/180),travel:0,gear:1,camera:save.camera||0,slowTurns:0,leftMetres:0,loaded:false,started:clock});streetModels();noise();$('guideView').selectedIndex=trip.camera;
@@ -2028,9 +2057,26 @@ const dashboardMap=$('exploreMap');
 function toggleMapSize(){
  if(state!=='ride'||!trip.loaded)return;
  const large=dashboardMap.classList.toggle('large');dashboardMap.setAttribute('aria-expanded',String(large));
- if(large){halt(trip);if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
+ trip.inspected=null;if(large){halt(trip);if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
 }
-dashboardMap.onclick=toggleMapSize;
+function cleanStreetName(s){return (s.name||s.telugu||'').replace(/\s+/g,' ').trim()}
+function roadContext(r,road,x,z){
+ if(!road)return 'No street selected';
+ const known=cleanStreetName(road);if(known)return known;
+ let distance=Infinity,near='';for(const s of r.named){const q=closestOn(s,x,z);if(q.d<distance){near=cleanStreetName(s);distance=q.d}}
+ const type=({residential:'Residential lane',service:'Service lane',living_street:'Residential lane',primary:'Main road',secondary:'Main road'})[road.kind]||'Street';
+ const place=r.placeNodes.filter(p=>!['suburb','quarter','neighbourhood'].includes(p.kind)).map(p=>({name:p.name,d:hypot(x-p.x,z-p.z)})).sort((a,b)=>a.d-b.d)[0];
+ return `${type} · name unknown${near&&distance<180?' · near '+near:place?.d<100?' · near '+place.name:''}`
+}
+dashboardMap.onclick=e=>{
+ if(!dashboardMap.classList.contains('large')){trip.inspected=null;return toggleMapSize()}
+ const rect=dashboardMap.getBoundingClientRect(),u=(e.clientX-rect.left)*720/rect.width,v=(e.clientY-rect.top)*600/rect.height;
+ if(v>=476||e.detail===0||hypot(u-360,v-295)<36)return toggleMapSize();
+ const r=trip,k=2.05,dx=(u-360)/k,dz=(v-295)/k,x=r.x+dx*cos(r.heading)-dz*sin(r.heading),z=r.z+dx*sin(r.heading)+dz*cos(r.heading);
+ let closest=null;for(const s of r.mapStreets){const q=closestOn(s,x,z);if(q.d<max(10,s.w/2)&&(!closest||q.d<closest.q.d))closest={s,q}}
+ if(!closest)return toggleMapSize();
+ r.inspected=closest;drawExploreMap(r,r.x,r.z)
+};
 function drawExploreMap(r,x,z){
  const c=dashboardMap.getContext('2d'),large=dashboardMap.classList.contains('large'),small=!large&&dashboardMap.clientWidth<245;
  const k=large?2.05:small?3.2:3.55,cosH=cos(r.heading),sinH=sin(r.heading),guided=!r.roam&&!r.memory;
@@ -2041,12 +2087,18 @@ function drawExploreMap(r,x,z){
  const compact=str=>large?str:str.replace(/Kacheguda Railway Station Bus Stop/i,'Station bus stop').replace(/TGSRTC Kacheguda Bus Station Inner Road/i,'Bus Station Inner Rd').replace(/Kacheguda Railway Station/i,'Kacheguda Station').replace(/Kacheguda Bus Station/i,'Bus Station').replace(/ Road\b/g,' Rd').replace(/ Junction\b/g,' Jn');
  c.fillStyle='#0e202e';c.fillRect(0,0,720,600);c.lineJoin=c.lineCap='round';
  for(const ring of r.solid){c.fillStyle='#203848';c.beginPath();for(const p of ring)c.lineTo(...project(...p));c.fill()}
- const here=nearestSegment(r.driveways,x,z,r.heading),on=here&&here.gap<=.7?here.s.name:'';
+ const here=nearestSegment(r.driveways,x,z,r.heading),on=here&&here.gap<=.7?cleanStreetName(here.s):'';
  const roads=new Map();
- for(const s of r.driveways){const a=project(...s.a),b=project(s.a[0]+s.dx,s.a[1]+s.dz);
-  line(a,b,on&&s.name===on?'#459c94':'#526b80',max(7,k*s.w));
-  if(!s.name||s.name===on)continue;
-  const p=closestOn(s,x,z),prior=roads.get(s.name);if(!prior||p.d<prior.d)roads.set(s.name,{...p,name:s.name})
+ for(const s of r.mapStreets){const a=project(...s.a),b=project(s.a[0]+s.dx,s.a[1]+s.dz),name=cleanStreetName(s);
+  line(a,b,s.restricted?'#394354':on&&name===on?'#459c94':'#526b80',max(7,k*s.w));
+  if(!name)continue;
+  const key=name.toLowerCase();if(!roads.has(key))roads.set(key,{name,d:Infinity,points:[]});const road=roads.get(key);
+  const q=closestOn(s,x,z);road.d=min(road.d,q.d);
+  // Try several anchors per road. Its nearest vertex can be off-screen or under the player.
+  const steps=max(1,Math.ceil(s.len*k/54));for(let j=0;j<=steps;j++){
+   const f=j/steps,px=s.a[0]+s.dx*f,pz=s.a[1]+s.dz*f,[u,v]=project(px,pz);
+   if(u>12&&u<708&&v>12&&v<460)road.points.push({x:px,z:pz,name,rank:abs(u-360)*.32+abs(v-194)})
+  }
  }
  if(guided){c.beginPath();for(const p of r.path)c.lineTo(...project(...p));c.lineWidth=9;c.strokeStyle='#46cef8';c.stroke()}
  for(const t of streetFleet)if(t.g.visible)dot(...project(t.g.position.x,t.g.position.z),5,'#f3f6fa');
@@ -2056,29 +2108,37 @@ function drawExploreMap(r,x,z){
   const size=large?19:small?35:26,h=size+16;c.font=`bold ${size}px system-ui`;const width=min(large?366:small?490:415,c.measureText(name).width+22);
   const medical=/hospital|clinic|health/i.test(p.name),train=/railway|metro/i.test(p.name),bus=/bus/i.test(p.name),worship=/mandir|temple|masjid|church/i.test(p.name);
   const color=street?'#ecf5fb':medical?'#ff9a97':train||bus?'#fbc661':worship?'#e2aeff':'#9ce8ab';
-  for(const dy of [-h-18,18,-2*h-14,h+20,-3*h-10,2*h+22]){
-   const left=clamp(u-width/2,9,711-width),top=v+dy,right=left+width,bottom=top+h;
+  for(const [shift,dy] of [[0,-h-18],[0,18],[width/2+18,-h/2],[-width/2-18,-h/2],[0,-2*h-14],[0,h+20],[0,-3*h-10],[0,2*h+22]]){
+   const left=clamp(u-width/2+shift,9,711-width),top=v+dy,right=left+width,bottom=top+h;
+   if(shift&&u>left-10&&u<right+10)continue;
    if(top<8||bottom>465||occupied.some(([a,b,d,e])=>left<d+6&&right>a-6&&top<e+6&&bottom>b-6))continue;
    occupied.push([left,top,right,bottom]);if(!street)occupied.push([u-15,v-15,u+15,v+15]);seen.add(name);labels.push(p.name);
-   line([u,v],[clamp(u,left+8,right-8),dy<0?bottom:top],color,2.5);
+   line([u,v],[clamp(u,left+8,right-8),clamp(v,top,bottom)],color,2.5);
    dot(u,v,street?6:15,color);if(!street){c.fillStyle='#112536';c.textAlign='center';c.font='900 22px system-ui';c.fillText(medical?'+':bus?'B':train?'R':worship?'◆':'•',u,v+7)}
    box(left,top,width,h,street?'#102637ee':'#07151cf5');c.fillStyle=color;c.font=`bold ${size}px system-ui`;c.textAlign='center';c.fillText(name,left+width/2,top+size+3,width-16);return true
   }return false
  }
  const byDistance=(a,b)=>a.d-b.d,nearRoads=[...roads.values()].sort(byDistance);
+ function streetLabel(s){for(const p of s.points.sort((a,b)=>a.rank-b.rank))if(label(p,true))return true;return false}
  const places=[...r.sites.filter(s=>!s.shops).map(s=>({name:s.name,x:s.mx,z:s.mz})),...r.placeNodes.filter(s=>!['neighbourhood','suburb','quarter'].includes(s.kind)),...localPoints.map(s=>{const [x,z]=worldPoint(s.pos);return {x,z,name:s.name}})].map(p=>({...p,d:hypot(x-p.x,z-p.z)})).sort(byDistance);
  const unique=[];for(const p of places){const tag=n=>n.toLowerCase().replace(/tgsrtc|,|kacheguda|kachiguda|\s/g,'');if(!unique.some(q=>q.name===p.name||hypot(p.x-q.x,p.z-q.z)<(tag(p.name)===tag(q.name)?60:8)))unique.push(p)}
- for(let i=0;i<max(unique.length,nearRoads.length)&&labels.length<(large?12:small?3:5);i++){
-  if(unique[i])label(unique[i],false);if(nearRoads[i])label(nearRoads[i],true)
- }
+ // Prioritize different named streets, while reserving space for a local landmark.
+ const cross=nearRoads.filter(s=>s.name!==on);let placed=0;
+ for(const s of cross){if(streetLabel(s))placed++;if(placed>=2)break}
+ for(const p of unique)if(label(p,false))break;
+ for(const s of nearRoads)streetLabel(s);
+ for(const p of unique)label(p,false);
+ const picked=large&&r.inspected;
+ if(picked){const {s,q}=picked;line(project(...s.a),project(s.a[0]+s.dx,s.a[1]+s.dz),'#ffcd62',5);dot(...project(q.x,q.z),9,'#ffcd62')}
  if(guided){const [u,v]=project(...r.path.at(-1)),dx=u-360,dz=v-295,f=min(1,340/max(1,abs(dx)),(dz>0?154:277)/max(1,abs(dz)));dot(360+dx*f,295+dz*f,14,'#ffca54')}
  dot(360,295,34,'#143348bb');c.fillStyle='#d1ff48';c.beginPath();c.moveTo(360,260);c.lineTo(384,322);c.lineTo(360,311);c.lineTo(336,322);c.fill();
  dot(668,53,40,'#081b2b');c.textAlign='center';c.fillStyle='white';c.font='bold 22px system-ui';c.fillText('N',668,61);dot(668-30*sinH,53-30*cosH,6,'#ff8268');
  c.fillStyle='#071520';c.fillRect(0,476,720,124);c.textAlign='left';c.fillStyle='#b4cbd9';c.font='bold 25px system-ui';c.fillText(`${on?'ON':nearRoads.length?'NEAR':'AREA'}  ·  ${['N','NE','E','SE','S','SW','W','NW'][mod(round(r.heading*4/PI),8)]}`,22,512);
- const caption=on||nearRoads[0]?.name||unique[0]?.name||$('cityName').textContent;
- c.font='bold 38px system-ui';c.fillStyle='#effffc';c.fillText(compact(caption),20,565,620);c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
+ const caption=picked?roadContext(r,picked.s,picked.q.x,picked.q.z):on||nearRoads[0]?.name||unique[0]?.name||$('cityName').textContent;
+ if(large){box(6,481,350,45,'#071520');c.fillStyle='#ffe491';c.font='bold 21px system-ui';c.fillText(picked?'SELECTED STREET':'TAP A STREET FOR ITS NAME',20,512,330)}
+ c.font=`bold ${picked&&caption.length>33?22:38}px system-ui`;c.fillStyle='#effffc';c.fillText(compact(caption),20,565,620);c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
  c.font='23px system-ui';c.fillStyle='#e2faff';c.fillText('50 m',365,512);line([436,504],[436+50*k,504],'#defaff',4);
- dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${on?'On':'Near'} ${caption}. ${labels.join(', ')}`)
+ dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':on?'On':'Near'} ${caption}. ${labels.join(', ')}`)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
@@ -2106,7 +2166,8 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
    const q=closestOn({a,dx,dz,len},r.x,r.z);if(q.d>=closest)continue;closest=q.d;r.d=r.distances[i-1]+hypot(q.x-a[0],q.z-a[1])/len*(r.distances[i]-r.distances[i-1]);r.offset=((r.z-a[1])*dx-(r.x-a[0])*dz)/len
   }
-  r.deviation=closest;if(!r.explore)observeTurns(r);roamingTraffic(r,dt);
+  r.deviation=closest;if(!r.explore)observeTurns(r);roamingTraffic(r,dt);rememberClearPose(r);
+  if(r.blocked)r.contactUntil=clock+4;recover.hidden=abs(r.v)>1||clock>=r.contactUntil;
   if(closest<5&&abs(r.d-r.lastD)<3)roadBumps(r);else{r.lastD=r.d;r.holeAhead=Infinity}
  }
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];
@@ -2161,7 +2222,7 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;if(!$('roam
  if(dashboardMap.classList.contains('large')){if(['Escape','KeyM','Enter','Space'].includes(e.code))toggleMapSize();return}
  if(e.target===dashboardMap&&['Enter','Space'].includes(e.code))return toggleMapSize();
  if(e.code==='KeyH'||e.target===honk&&['Enter','Space'].includes(e.code))return soundHorn(e.code);
- if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();
+ if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
  if(e.code==='KeyF')return onFoot();if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
  if(e.code==='Escape')return editTrip();if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);

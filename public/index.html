@@ -1179,6 +1179,29 @@ function frontageStyle(use){
  if(['retail','department_store','supermarket','books','stationery','pet','sports','cosmetics','electronics','watches','photo'].includes(use))return {finish:7,ink:'#28566a'};
  return null
 }
+// Estimated ground-floor trades on commercial frontage (#93). Boards name a generic trade, never a business.
+const streetTrades=[
+ {key:'kirana',en:'GENERAL STORES',te:'కిరాణా',finish:6,ink:'#1f5d3a',wares:'sacks'},
+ {key:'mobile',en:'MOBILE REPAIRS',te:'మొబైల్స్',finish:8,ink:'#203f86'},
+ {key:'tea',en:'TEA · TIFFINS',te:'టిఫిన్',finish:10,ink:'#8a3220',wares:'bench'},
+ {key:'fruit',en:'FRUITS',te:'పండ్లు',finish:6,ink:'#2f6a2a',wares:'fruit'},
+ {key:'medical',en:'MEDICAL',te:'మెడికల్',finish:8,ink:'#14655b'},
+ {key:'clothes',en:'READYMADES',te:'',finish:9,ink:'#702e48',wares:'rack'},
+ {key:'sweets',en:'SWEETS · BAKERY',te:'స్వీట్స్',finish:10,ink:'#9b5a12'},
+ {key:'hardware',en:'HARDWARE',te:'హార్డ్‌వేర్',finish:1,ink:'#4a463e',wares:'steel'},
+ {key:'xerox',en:'XEROX · STATIONERY',te:'జిరాక్స్',finish:7,ink:'#28566a'},
+ {key:'tailor',en:'TAILOR',te:'టైలర్',finish:9,ink:'#5a2e6e'}
+];
+const tradeOf=Object.fromEntries(Object.entries({kirana:['supermarket','convenience','greengrocer'],mobile:['electronics','mobile_phone'],tea:['cafe','fast_food','restaurant','food_court'],medical:['pharmacy','medical_supply','doctors','clinic','chemist'],
+ clothes:['clothes','fabric','boutique'],sweets:['bakery','confectionery','ice_cream'],hardware:['hardware','doityourself'],xerox:['stationery','books','copyshop'],tailor:['tailor']}).flatMap(([k,kinds])=>kinds.map(kind=>[kind,streetTrades.find(t=>t.key===k)])));
+const tradeBoards=new Map(),unitPlane=new T.PlaneGeometry(1,1);
+function tradeBoard(t){if(!tradeBoards.has(t.key))tradeBoards.set(t.key,new T.MeshBasicMaterial({map:texture(512,120,g=>{
+ g.fillStyle=t.ink;g.fillRect(0,0,512,120);g.fillStyle='#f1d38a';g.fillRect(0,0,512,6);g.fillRect(0,114,512,6);g.fillStyle='#fff8e2';g.textAlign='center';
+ g.font='900 46px system-ui';g.fillText(t.en,256,t.te?58:76,488);
+ if(t.te){g.font='bold 34px "Noto Sans Telugu","Telugu Sangam MN","Nirmala UI",system-ui';g.fillStyle='#ffe08a';g.fillText(t.te,256,102,488)}
+})}));return tradeBoards.get(t.key)}
+// Distance from a point to the stretch of footpath a walker uses.
+function walkerGap(p,x,z){const t=clamp((x-p.x)*p.dx+(z-p.z)*p.dz,-p.range,p.range);return hypot(p.x+t*p.dx-x,p.z+t*p.dz-z)}
 const contactShade=new T.MeshBasicMaterial({map:texture(128,128,g=>{const fade=g.createRadialGradient(64,64,0,64,64,64);fade.addColorStop(0,'#241a14aa');fade.addColorStop(.53,'#251c165c');fade.addColorStop(1,'#251c1600');g.fillStyle=fade;g.fillRect(0,0,128,128)}),transparent:true,depthWrite:false,side:T.DoubleSide});
 let dirtyCity=true;
 function streetModels(){
@@ -1660,7 +1683,7 @@ function pedestrianLook(seed,neighbours=[]){
  return look
 }
 const playerLook={kind:'player',height:1,build:1,skin:0xb67652,hair:0x271d18,rate:1,phase:0,stride:1,hairStyle:'short',top:0x147592,bottom:0x223045,accent:0xffc23f,lower:'pants',sleeve:'short',shoes:0x1c1c1f,sandals:false,prop:'none',drape:0};
-const footTraffic=new T.InstancedMesh(ball,mat(0xffffff),4800);
+const footTraffic=new T.InstancedMesh(ball,mat(0xffffff),7200);
 footTraffic.frustumCulled=false;footTraffic.instanceMatrix.setUsage(T.DynamicDrawUsage);footTraffic.count=0;
 function animateFootTraffic(r){
  let count=0;const shade=new T.Color(),limit=footTraffic.instanceMatrix.count-220;
@@ -1707,9 +1730,10 @@ function animateFootTraffic(r){
    part(s*.104,.304+max(0,-k)*.053,k*.24,long?.06:.068,.254,long?.06:.067,long&&lower!=='lungi'?legs:lower==='lungi'?skin:(skirt?0xf2f2f2:legs),k*.15);
    if(look.sandals){part(s*.103,.055+max(0,-k)*.105,k*.21+.042,.07,.04,.14,skin);part(s*.103,.025+max(0,-k)*.105,k*.21+.042,.075,.016,.145,0x3a2a22)}
    else part(s*.103,.065+max(0,-k)*.105,k*.21+.042,.077,.056,.143,look.shoes);
-   const sleeve=look.sleeve==='long'?top:skin,raise=pose.phone&&s===1;
+   const sleeve=look.sleeve==='long'?top:skin,raise=(pose.phone||pose.cup)&&s===1;
    part(s*.216*bw,1.218+bob,-k*.075,.068,.185,.072,top,k*.42);
-   if(raise){part(s*.2*bw,1.13+bob,.13,.046,.16,.052,sleeve,-1.2);part(s*.17*bw,1.28+bob,.22,.045,.07,.048,skin);part(s*.16*bw,1.33+bob,.24,.03,.06,.012,0x15171a)}
+   if(raise){part(s*.2*bw,1.13+bob,.13,.046,.16,.052,sleeve,-1.2);part(s*.17*bw,1.28+bob,.22,.045,.07,.048,skin);
+    if(pose.cup)part(s*.16*bw,1.33+bob,.235,.042,.06,.042,0xe9dcc4);else part(s*.16*bw,1.33+bob,.24,.03,.06,.012,0x15171a)}
    else{part(s*.233*bw,.98+bob,-k*.162+.032,.046,.152,.052,sleeve,k*.29-.22);part(s*.233*bw,.847+bob,-k*.205+.061,.043,.074,.048,skin)}
    if(s===1&&look.prop==='shopping')part(s*.25*bw,.68+bob,-k*.2+.07,.09,.16,.05,accent);
    if(s===-1&&look.prop==='handbag')part(s*.25*bw,.8+bob,-k*.2+.05,.1,.1,.05,accent);
@@ -1717,10 +1741,17 @@ function animateFootTraffic(r){
    if(player)part(s*.135,1.336+bob,.086,.027,.132,.055,0x122a37)
   }
  }
- for(const p of r.walkers||[]){const look=p.look||(p.look=pedestrianLook(p.seed)),t=clock*1.24*look.rate+look.phase;
-  if(!p.range){const sway=sin(t*.9)*.05;human(p.x,p.z,Math.atan2(p.dx,-p.dz)+PI/2*(p.seed<.3?1:-1)+sway,look,0,0,false,{phone:look.prop==='phone'});continue}
-  const shift=sin(t)*p.range,swing=sin(t*5*look.stride**-.5)*abs(cos(t))*p.range;
-  human(p.x+shift*p.dx,p.z+shift*p.dz,Math.atan2(p.dx,-p.dz)+(cos(t)<0?PI:0),look,swing,abs(swing)*.026)
+ for(const p of r.walkers||[]){if(abs(p.x-r.x)+abs(p.z-r.z)>160)continue;const look=p.look||(p.look=pedestrianLook(p.seed)),t=clock*1.24*look.rate+look.phase;
+  if(!p.range){
+   // Waiting people glance down the road; keepers and tea groups shift and talk.
+   const face=p.face??Math.atan2(p.dx,-p.dz),idle=p.task==='wait'?.6*clamp(sin(t*.29+p.seed*9)*2.4,-1,1):p.task==='chat'||p.task==='keeper'?.22*sin(t*.6+p.seed*5):sin(t*.9)*.05;
+   human(p.x,p.z,face+idle,look,0,p.task==='chat'?abs(sin(t*1.7))*.006:0,false,{phone:look.prop==='phone'&&p.task!=='chat'||p.task==='phone',cup:p.task==='chat'&&p.seed<.75});continue}
+  // Walk the whole stretch, pausing at each end (at a shop for errands), instead of pacing on the spot.
+  const speed=1.2*look.rate*(p.task==='commute'?1.1:1),leg=2*p.range/speed,dwell=p.dwell||.6,cycle=2*(leg+dwell),u=mod(clock+p.offset*cycle,cycle),along=Math.atan2(p.dx,-p.dz);
+  let s,h,walked=-1;
+  if(u<dwell){s=-1;h=p.fa??along+PI}else if(u<dwell+leg){walked=u-dwell;s=-1+2*walked/leg;h=along}else if(u<2*dwell+leg){s=1;h=p.fb??along}else{walked=u-2*dwell-leg;s=1-2*walked/leg;h=along+PI}
+  const swing=walked<0?0:sin(walked*speed*4.4/look.height);
+  human(p.x+s*p.range*p.dx,p.z+s*p.range*p.dz,h,look,swing,abs(swing)*.026)
  }
  if(r.walking&&r.camera!==1&&r.camera!==2&&!r.look)human(r.x,r.z,r.heading,playerLook,r.v?sin(r.stride):0,r.v?.031*abs(sin(r.stride)):0,true);
  count=animateStreetLife(r,count,shade);
@@ -1972,6 +2003,8 @@ function buildStreets(cx,cz){
  const yard=[],yardUV=[];for(const [i,j] of [[-1,-1],[-1,1],[1,-1],[1,-1],[-1,1],[1,1]]){const x=cx+i*275,z=cz+j*275;yard.push(x,-.035,z);yardUV.push(x/7,z/7)}
  surface(yard,yardUV,yardFinish);
  const shoulders=[],roofs=[],localBuildings=[],parkedTyres=[];trip.placeNodes=[];trip.gates=[];
+ // Street life anchors: mapped shop points, bus stops, carts and estimated shopfronts.
+ const retail=[],stops=[],carts=[],fronts=[],boards=new Map();
  if(localData){
   const project=localData.project;
   for(const kind of ['asphalt','edges'])for(const triangle of localData[kind]){
@@ -2005,10 +2038,11 @@ function buildStreets(cx,cz){
    for(const h of [.28,1.45])block(0x3c565a,x,h,z,.08,.1,w,rot)
   }
   for(const record of localData.places){const [x,z]=project(record);if(hypot(cx-x,cz-z)>170)continue;
-   const [,,name,telugu,kind]=record;if(name)trip.placeNodes.push({x,z,name,telugu,kind});
+   const [,,name,telugu,kind]=record;if(name)trip.placeNodes.push({x,z,name,telugu,kind});if(tradeOf[kind]||kind==='marketplace')retail.push({x,z,kind});
    if(kind==='traffic_signals')addStreetLight(trip.placeNodes,streets,x,z,block);
     if(kind==='bus_stop'){const road=nearestSegment(streets,x,z,0);if(!road)continue;const {s,q}=road,side=(x-q.x)*s.dz-(z-q.z)*s.dx<0?-1:1;
-     const bx=q.x+side*s.dz/s.len*(s.w/2+.5),bz=q.z-side*s.dx/s.len*(s.w/2+.5);block(0x414b51,bx,1.4,bz,.085,2.8,.085);block(sign('BUS STOP'),bx,2.64,bz,1.65,.49,.12,Math.atan2(-side*s.dz,side*s.dx))}
+     const bx=q.x+side*s.dz/s.len*(s.w/2+.5),bz=q.z-side*s.dx/s.len*(s.w/2+.5);block(0x414b51,bx,1.4,bz,.085,2.8,.085);block(sign('BUS STOP'),bx,2.64,bz,1.65,.49,.12,Math.atan2(-side*s.dz,side*s.dx));
+     stops.push({x:bx,z:bz,tx:-side*s.dz/s.len,tz:side*s.dx/s.len,ax:s.dx/s.len,az:s.dz/s.len})}
   }
  }
  function paved(a,b,width,routed=false){const dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);if(len<.03||abs(a[0]-cx)>220+len||abs(a[1]-cz)>220+len)return;
@@ -2094,20 +2128,43 @@ function buildStreets(cx,cz){
  const local=abs(trip.position[0]-78.488)<.02&&abs(trip.position[1]-17.390)<.012;
  // Validate spawns against every nearby footprint, including those not yet meshed below.
  const indoors=footprintIndex(landmarks.map(site=>site.ring).concat(localBuildings.map(f=>f.geometry.coordinates[0])));
+ const free=(x,z)=>!onStreet(x,z,.25)&&!indoors(x,z,.35);
+ function clearRun(x,z,dx,dz,limit){let d=0;while(d<limit&&free(x+dx*(d+.5),z+dz*(d+.5)))d+=.5;return d}
+ function person(x,z,seed,extra){const p={x,z,dx:1,dz:0,range:0,seed,task:'stand',dwell:0,offset:rand(seed*91+3),...extra};
+  p.look=pedestrianLook(seed,trip.walkers.filter(w=>hypot(w.x-x,w.z-z)<14).map(w=>w.look));trip.walkers.push(p);return p}
+ // Main roads are mostly shop frontage; side streets only near mapped shops. Nearby mapped trades cluster.
+ function tradesFor(s,x,z,l,key){
+  const nearby=retail.filter(p=>hypot(p.x-x,p.z-z)<45),main=/^(trunk|primary|secondary|tertiary)/.test(s.kind||'');
+  if(rand(key)>=(main||nearby.some(p=>p.kind==='marketplace')?.84:nearby.length?.5:['unclassified','residential'].includes(s.kind)?.06:0))return null;
+  return Array.from({length:max(1,round(l/(3.2+rand(key+1)*1.4)))},(_,j)=>{const hint=nearby[floor(rand(key+j*3)*nearby.length)];
+   return hint&&tradeOf[hint.kind]&&rand(key+j*7+2)<.45?tradeOf[hint.kind]:streetTrades[floor(rand(key+j*5+4)*streetTrades.length)]})
+ }
+ function wares(t,part,x,bay,reach,k){const z=reach*.55,w=bay-.5;
+  if(t.wares==='sacks')for(let b=-1;b<=1;b++){part(0xd9c8a1,x+b*w*.33,.27,z,w*.26,.54,.42);part([0xe8b04a,0xc9493a,0xf1ead8][b+1],x+b*w*.33,.56,z,w*.22,.05,.36)}
+  if(t.wares==='fruit'){for(const b of [-1,1])part(0x6b4c33,x+b*w*.4,.24,z,.07,.48,.07);part(0x8a6b45,x,.5,z,w,.08,reach*.8);
+   for(let m=0;m<4;m++)part([0xe0a02c,0x7aa23b,0xc8402f,0xf2d24b][(m+floor(k*4))%4],x+(m-1.5)*w*.25,.6,z,w*.2,.13,reach*.6)}
+  if(t.wares==='rack'){part(0x3a3a3a,x,1.95,z,w,.04,.04);for(const b of [-.5,.5])part(0x3a3a3a,x+b*w,.98,z,.05,1.95,.05);
+   for(let m=0;m<5;m++)part([0xc53c56,0x2c6ea1,0xe6b03d,0x3f8a5a,0xf0ece0][(m+floor(k*5))%5],x+(m-2)*w*.2,1.5,z,w*.16,.8,.05)}
+  if(t.wares==='steel')for(let m=0;m<3;m++){part(0xbcc2c6,x+(m-1)*w*.32,.2,z,w*.22,.4,.36);part(0xd7dce0,x+(m-1)*w*.32,.47,z,w*.17,.14,.3)}
+  if(t.wares==='bench'&&reach>.7){for(const b of [-.4,.4])part(0x4a3423,x+b*w,.2,z+.1,.06,.4,.3);part(0x6b4a2e,x,.42,z+.1,w,.06,.34)}
+ }
  if(local){for(const road of near)for(let d=3;d<road.len-1;d+=6){
   const dx=road.dx/road.len,dz=road.dz/road.len,x=road.a[0]+dx*d,z=road.a[1]+dz*d,rot=-Math.atan2(dz,dx);if(hypot(x-cx,z-cz)>88)continue;
   for(const side of [-1,1]){if(side===1&&road.divided)continue;
    const seed=rand(round(x)*19+round(z)*7+side),off=side*(road.w/2+.62),px=x-dz*off,pz=z+dx*off;
    if(onStreet(px,pz,.27)||indoors(px,pz)||placed.some(a=>hypot(a[0]-px,a[1]-pz)<2.5))continue;
    const safe=sign=>!onStreet(px+dx*sign,pz+dz*sign,.25)&&!indoors(px+dx*sign,pz+dz*sign,.35);
-   if(seed<.58&&trip.walkers.length<64&&!indoors(px,pz,.4)){const p={x:px,z:pz,dx,dz,rot:rot+PI/2,seed,range:safe(1)&&safe(-1)?1:0};p.look=pedestrianLook(seed,trip.walkers.filter(w=>hypot(w.x-px,w.z-pz)<14).map(w=>w.look));trip.walkers.push(p);continue}
+   // People on the footpath either walk somewhere along it or stand with something to do, never pace on the spot.
+   if(seed<.58&&trip.walkers.length<64&&!indoors(px,pz,.4)){const ahead=clearRun(px,pz,dx,dz,16),back=clearRun(px,pz,-dx,-dz,16);
+    if(seed<.42&&ahead+back>=7){const c=(ahead-back)/2;person(px+dx*c,pz+dz*c,seed,{dx,dz,range:(ahead+back)/2,task:'commute',dwell:.5+seed*3})}
+    else person(px,pz,seed,{dx,dz,task:seed<.5?'phone':'stand',face:Math.atan2(dx,-dz)+PI/2*(seed<.5?1:-1)});continue}
    if(!safe(1)||!safe(-1))continue;
     if(seed<.77){ // Parked two-wheelers
      shadeAt(px,pz,2.7,1.22,rot);
     for(const s of [-1,1]){const ax=px+s*dx*.58,az=pz+s*dz*.58;dummy.position.set(ax,.33,az);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(.94);dummy.updateMatrix();parkedTyres.push(dummy.matrix.clone());block(0xa6a7a5,ax,.33,az,.165,.165,.13,rot);block(0x434447,ax,.46,az,.066,.42,.19,rot)}
     const color=seed<.65?0x732c28:0x304f66;block(0x292d31,px,.4,pz,1.22,.12,.27,rot);block(color,px-dx*.27,.67,pz-dz*.27,.82,.26,.4,rot);block(0x202325,px-dx*.27,.845,pz-dz*.27,.85,.11,.43,rot);block(color,px+dx*.46,.81,pz+dz*.46,.28,.65,.44,rot);block(0x1a2127,px+dx*.38,1.12,pz+dz*.38,.13,.08,.73,rot);block(0xe7e5d8,px+dx*.61,1,pz+dz*.61,.07,.13,.26,rot);block(0xc4322a,px-dx*.69,.73,pz-dz*.69,.04,.1,.22,rot)
     }else if(seed>.87){ // Street carts
-     shadeAt(px,pz,3.6,2.15,rot);
+     shadeAt(px,pz,3.6,2.15,rot);carts.push({x:px,z:pz,dx,dz,nx:-dz*side,nz:dx*side});
      for(const a of [-.72,.72])for(const b of [-.33,.33])block(0x302c29,px+dx*a-dz*b,.23,pz+dz*a+dx*b,.18,.43,.12,rot);
     block(0x48656a,px,.66,pz,1.85,.62,.86,rot);block(0xe6cd98,px,.98,pz,2,.13,.92,rot);
     for(const s of [-1,1])block(0x404750,px+dx*s*.83,1.53,pz+dz*s*.83,.055,1.31,.055,rot);
@@ -2139,7 +2196,7 @@ function buildStreets(cx,cz){
   // Roadside details are illustrative, kept out of mapped intersections.
  for(const s of near){const rot=-Math.atan2(s.dz,s.dx),nx=-s.dz/s.len,nz=s.dx/s.len;
   for(const side of [-1,1])for(let d=5;d<s.len-3;d+=9){const x=s.a[0]+d*nz+side*(s.w/2+.65)*nx,z=s.a[1]-d*nx+side*(s.w/2+.65)*nz;
-    if(landmarks.some(site=>containsPoint(site.ring,x,z)||hypot(site.mx-x,site.mz-z)<12)||trip.walkers.some(p=>hypot(p.x-x,p.z-z)<1.4))continue;
+    if(landmarks.some(site=>containsPoint(site.ring,x,z)||hypot(site.mx-x,site.mz-z)<12)||trip.walkers.some(p=>walkerGap(p,x,z)<1.4))continue;
    if(hypot(x-cx,z-cz)>112||placed.some(([px,pz])=>hypot(px-x,pz-z)<10)||streets.some(k=>distanceFrom(k,x,z)<k.w/2+.22))continue;
    const seed=rand(round(x)+round(z)*37);
     if(side===1&&s.divided)continue;
@@ -2168,15 +2225,16 @@ function buildStreets(cx,cz){
     for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){walls.push(ax+u*dx,v*height,az+u*dz);wallUV.push(u*max(1,round(l/(2.7+seed)))/4,(floor(seed*4)+v*floors)/4);const light=v?1:.72;colors.push(tint.r*light,tint.g*light,tint.b*light)}
     if(l<2.6||distToEye>125)continue;
     const facing=containsPoint(ring,mx+.08*sin(rot),mz+.08*cos(rot))?rot+PI:rot,nx=sin(facing),nz=cos(facing);
-    let gap=16;
+    let gap=16,front=null;
     for(const s of streets){if(distanceFrom(s,mx,mz)>s.w/2+gap)continue;const q=closestOn(s,mx,mz);
-     if((q.x-mx)*nx+(q.z-mz)*nz>q.d*.62)gap=min(gap,q.d-s.w/2)
+     if((q.x-mx)*nx+(q.z-mz)*nz>q.d*.62&&q.d-s.w/2<gap){gap=q.d-s.w/2;front=s}
     }
     if(gap>=16)continue;
     if(shop&&l>=3&&gap<shop.distance){Object.assign(shop,{distance:gap,mx,mz,rot:facing,w:min(l,10)});shops.set(id,shop)}
     if(distToEye<102){
      const part=(m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing);
-     const bays=max(1,round(l/(style?3+seed*1.8:2.7+seed))),bay=l/bays,reach=clamp(gap-.15,.14,1.15),band=[0xd6c8af,0xefe1c7,0xc5b39b][floor(seed*3)];
+     const trades=!style&&!shop&&!front.restricted&&l>=3&&gap<7&&height<46?tradesFor(front,mx,mz,l,(id||x+z)+i*.37):null;
+     const bays=trades?trades.length:max(1,round(l/(style?3+seed*1.8:2.7+seed))),bay=l/bays,reach=clamp(gap-.15,.14,1.15),band=[0xd6c8af,0xefe1c7,0xc5b39b][floor(seed*3)];
      shadeAt(mx,mz,l*1.65,4.2,facing);part(sillStone,0,.16,.045,l,.38,.09);part(band,0,height,.03,l,.33,.31);
      part(0x9d907e,0,2.94,.15,l,.16,.44);
      const entry=floor(rand(seed*81+i)*bays);
@@ -2187,15 +2245,15 @@ function buildStreets(cx,cz){
      }
      if(['hospital','clinic','pharmacy'].includes(use)&&l>4&&gap>.5){const c=use==='pharmacy'?0x157948:0xb42028;part(c,0,height+.74,.16,1.35,.36,.2);part(c,0,height+.74,.16,.36,1.35,.2)}
      for(let j=0;j<bays;j++){
-      const x=(j+.5-bays/2)*bay,k=rand(seed*500+i*21+j),color=j!==entry&&k<.24?0x675c51:ink;
-      if(!style&&j!==entry){
+      const x=(j+.5-bays/2)*bay,k=rand(seed*500+i*21+j),trade=trades?.[j],look=trade||style,closed=trade?k<.16:j!==entry&&k<.24,color=closed?0x675c51:trade?trade.ink:ink;
+      if(!look&&j!==entry){
        if(distToEye<60)part(band,x,2.56,reach*.23,bay*.87,.12,reach*.52);
        continue
       }
-      const finish=!style?3+floor(k*2):j!==entry&&k<.24?floor(k*3):style.finish===7&&k>.6?5:style.finish;
+      const finish=!look?3+floor(k*2):closed?floor(k*3):look.finish===7&&k>.6?5:look.finish;
       part(frontFinishes[finish],x,1.24,.106,bay-.27,2.31,.09);part(band,x-bay/2+.08,1.48,.12,.19,2.96,.25);
       part(sillStone,x,.075,reach*.36,bay-.18,.16,reach*.72);
-      if(!style){
+      if(!look){
        part(band,x+bay/2-.08,1.48,.12,.19,2.96,.25);
        part(band,x,2.44,reach*.5,bay,.16,reach);
        if(!shop)part(frontFinishes[11],x,2.69,.08,bay-.29,.31,.1);
@@ -2203,6 +2261,11 @@ function buildStreets(cx,cz){
       }else{part(color,x,2.65,.19,bay-.16,.54,.18);part(0xe2d4ae,x,2.89,.295,bay-.21,.042,.04);
        if(k>.27){part(color,x,2.39,reach*.5,bay-.12,.085,reach);part(color,x,2.29,reach,bay-.12,.2,.05);
         if(k>.64)for(let b=-3;b<=3;b++)part(0xe2d4ae,x+b*bay/8,2.29,reach+.03,bay/18,.195,.02)}
+       if(trade){
+        dummy.position.set(mx+nz*x+nx*.3,2.66,mz-nx*x+nz*.3);dummy.rotation.set(0,facing,0);dummy.scale.set(bay-.24,.5,1);dummy.updateMatrix();
+        if(!boards.has(trade))boards.set(trade,[]);boards.get(trade).push(dummy.matrix.clone());
+        if(!closed){if(reach>.45)wares(trade,part,x,bay,reach,k);fronts.push({x:mx+nz*x,z:mz-nx*x,nx,nz,bay,reach,gap,trade,street:front})}
+       }
       }
      }
      if(floors>1&&seed>.31&&reach>.55){const w=l*(seed>.63?.94:.65);
@@ -2233,9 +2296,49 @@ function buildStreets(cx,cz){
   map.anisotropy=8;
   const board=new T.Mesh(new T.PlaneGeometry(width,.65),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.34*sin(rot),2.72,mz+.34*cos(rot));board.rotation.y=rot;district.add(board)
  }
+ for(const [trade,list] of boards){const group=new T.InstancedMesh(unitPlane,tradeBoard(trade),list.length);list.forEach((m,i)=>group.setMatrixAt(i,m));group.name='Estimated trade boards';district.add(group)}
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}
  trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);trip.solidAt=footprintIndex(trip.solid);trip.propAt=propIndex(props.concat(trip.boardPosts||[]));
- trip.walkers=trip.walkers.filter(p=>!trip.solidAt(p.x,p.z,.3));trafficGraph(trip);trip.lastBuild=clock;dirtyCity=false
+ trip.fronts=fronts;streetPeople();trafficGraph(trip);trip.lastBuild=clock;dirtyCity=false
+ // People tied to places: shopkeepers, customers, errands between shops, bus-stop queues and tea groups.
+ function streetPeople(){
+  const at=trip.solidAt,prop=trip.propAt,clear=(x,z,m=.3,moving=false)=>!onStreet(x,z,.2)&&!at(x,z,m)&&!indoors(x,z,m)&&!prop(x,z,0,.42,.42,.04)&&!trip.walkers.some(w=>(!moving||!w.range)&&walkerGap(w,x,z)<.62);
+  const pathClear=(ax,az,bx,bz)=>{const d=hypot(bx-ax,bz-az);for(let t=.5;t<d;t+=.5){const x=ax+(bx-ax)*t/d,z=az+(bz-az)*t/d;if(onStreet(x,z,.2)||at(x,z,.3)||indoors(x,z,.3)||prop(x,z,0,.42,.42,.04))return false}return true};
+  // Walking paths laid earlier must avoid wares and furniture added since.
+  trip.walkers=trip.walkers.filter(p=>{if(at(p.x,p.z,.3))return false;if(!p.range)return !prop(p.x,p.z,0,.42,.42,.04);
+   const ok=[];for(let t=-p.range;t<=p.range+1e-6;t+=.5){const x=p.x+t*p.dx,z=p.z+t*p.dz;ok.push(!at(x,z,.3)&&!prop(x,z,0,.42,.42,.04))}
+   let best=[0,-1];for(let i=0,start=0;i<=ok.length;i++){if(i<ok.length&&ok[i])continue;if(i-1-start>best[1]-best[0])best=[start,i-1];start=i+1}
+   const a=-p.range+best[0]*.5,b=-p.range+best[1]*.5;if(b-a<6){if(b<a)return false;const t=(a+b)/2;Object.assign(p,{x:p.x+t*p.dx,z:p.z+t*p.dz,range:0,task:'stand',face:Math.atan2(p.dz,p.dx)});return true}
+   const t=(a+b)/2;Object.assign(p,{x:p.x+t*p.dx,z:p.z+t*p.dz,range:(b-a)/2});return true});
+  if(!local)return;
+  const room=()=>trip.walkers.length<120,here=fronts.filter(f=>hypot(f.x-cx,f.z-cz)<75);
+  const spot=(f,o,u)=>[f.x+f.nz*u+f.nx*o,f.z-f.nx*u+f.nz*o],stand=f=>min(f.gap-.45,f.reach+.5);
+  const carry=p=>{if(p.look.prop==='none'||p.look.prop==='backpack')p.look.prop=rand(p.seed*7)<.5?'shopping':'handbag';return p};
+  for(const f of here){if(!room())break;const k=rand(f.x*3.1+f.z*.7);
+   // Keepers stand in the opening, behind any wares on the step.
+   if(k<.7)for(const [o,u] of [[.44,-.3],[.44,.3],[.44,0],[.58,-.3],[.58,.3]]){const [x,z]=spot(f,o,u*f.bay);if(onStreet(x,z,.2)||at(x,z,.2)||indoors(x,z,.2)||prop(x,z,0,.32,.32,.02)||trip.walkers.some(w=>walkerGap(w,x,z)<.62))continue;const p=person(x,z,k,{task:'keeper',face:Math.atan2(f.nx,-f.nz)});if(['box','backpack'].includes(p.look.prop))p.look.prop='none';break}
+   if(k>.45&&f.gap>=1.05&&stand(f)>=.6){const [x,z]=spot(f,stand(f),(k-.7)*f.bay*.6);if(clear(x,z))carry(person(x,z,k*.71,{task:'browse',face:Math.atan2(-f.nx,f.nz)}))}
+  }
+  // Errands: walk from one shop to another on the same frontage and pause at each.
+  for(const f of here){if(!room())break;const k=rand(f.x*1.7+f.z*2.3);if(k>.42||f.gap<1.05||stand(f)<.6)continue;
+   const options=here.filter(g=>g!==f&&g.street.id===f.street.id&&g.nx*f.nx+g.nz*f.nz>.7&&g.gap>=1.05&&stand(g)>=.6&&hypot(g.x-f.x,g.z-f.z)>4&&hypot(g.x-f.x,g.z-f.z)<24);
+   const g=options[floor(rand(k*97)*options.length)];if(!g)continue;
+   const end=e=>[0,.32,-.32].map(u=>spot(e,stand(e),u*e.bay)).find(([x,z])=>clear(x,z,.3,true));
+   const A=end(f),B=end(g);if(!A||!B)continue;const [ax,az]=A,[bx,bz]=B,d=hypot(bx-ax,bz-az);
+   if(d<4||!pathClear(ax,az,bx,bz))continue;
+   carry(person((ax+bx)/2,(az+bz)/2,k*.53,{dx:(bx-ax)/d,dz:(bz-az)/d,range:d/2,task:'errand',dwell:3+rand(k*13)*5,fa:Math.atan2(-f.nx,f.nz),fb:Math.atan2(-g.nx,g.nz)}))
+  }
+  for(const st of stops){if(hypot(st.x-cx,st.z-cz)>90)continue;const n=2+floor(rand(st.x+st.z)*4);
+   for(let m=0,tries=0;m<n&&tries<14&&room();tries++){const u=(rand(st.x*tries+1)-.5)*5,back=.6+rand(st.z*tries+2)*1.6,x=st.x-st.tx*back+st.ax*u,z=st.z-st.tz*back+st.az*u;
+    if(!clear(x,z))continue;person(x,z,rand(x*5+z),{task:'wait',face:Math.atan2(st.tx,-st.tz)});m++}
+  }
+  // Tea groups gather at carts and tea stalls.
+  const tea=[...carts.filter((c,i)=>i%2===0).map(c=>({x:c.x+c.dx*1.55+c.nx*.2,z:c.z+c.dz*1.55+c.nz*.2})),...here.filter(f=>f.trade.key==='tea'&&f.gap>=1.6).map(f=>{const [x,z]=spot(f,f.reach+.85,0);return {x,z}})];
+  let groups=0;for(const c of tea){if(hypot(c.x-cx,c.z-cz)>75||!room()||groups>=5)continue;groups++;const n=2+floor(rand(c.x*2+c.z)*2);
+   for(let m=0;m<6&&n>0;m++){const a=m*PI/3+rand(c.z)*PI,x=c.x+cos(a)*.72,z=c.z+sin(a)*.72;if(!clear(x,z,.25))continue;
+    person(x,z,rand(x+z*3),{task:'chat',face:Math.atan2(c.x-x,-(c.z-z))});if(trip.walkers.filter(w=>w.task==='chat'&&hypot(w.x-c.x,w.z-c.z)<1).length>=n)break}
+  }
+ }
 }
 const roofMaterial=new T.MeshStandardMaterial({color:0xa29685,side:T.DoubleSide});
 function cockpit(r,bike){const canvas=$('cockpit'),w=innerWidth,h=innerHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);if(r.camera!==1&&r.camera!==2)return;
@@ -2830,7 +2933,7 @@ function openGround(r,x,z,h,road){
  if(r.propAt?.(x,z,h,w,d))return 'prop';
  if((r.rails||[]).some(s=>closestOn(s,x,z).d<s.w/2+reach))return 'rail';
  if(r.paths.some(s=>closestOn(s,x,z).d<s.w/2+reach*.6))return 'path';
- if((r.walkers||[]).some(p=>hypot(p.x-x,p.z-z)<reach+p.range+.5))return 'people';
+ if((r.walkers||[]).some(p=>walkerGap(p,x,z)<reach+.5))return 'people';
  return 'open'
 }
 const surfaceNotes={

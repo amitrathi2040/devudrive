@@ -15,6 +15,8 @@ async function setupRide(page, touch) {
   const start = page.getByRole('button', {name:/Start ride/});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await start.waitFor();
+  assert.equal(await page.inputValue('#rideTo'), '-1');
+  assert.equal(await page.isVisible('#stylePicks'), false);
   assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth));
   if (touch) {
     await page.getByLabel('Bicycle', {exact:true}).tap();
@@ -46,6 +48,11 @@ async function setupRide(page, touch) {
   await page.selectOption('#rideTo', '-1');
   await start.click();
   await page.waitForFunction(() => state === 'ride' && trip.roam);
+  await page.waitForFunction(()=>trip.loaded);
+  await page.evaluate(()=>{trip.blocked=true;trip.following=true;trip.offset=1;trip.refresh=0;driveTrip(0)});
+  assert.equal(await page.textContent('#feedback'),'');
+  assert.equal(await page.isVisible('#choices'),false);
+  assert.equal(await page.isVisible('#road'),true);
   console.log('Setup, movement and return to free exploration passed', page.viewportSize());
 }
 
@@ -108,7 +115,7 @@ async function test(page, touch = false) {
     assert.equal(await page.innerText('#direction'), 'Choose from memory');
     if (wrong) {
       await page.keyboard.press('ArrowLeft');
-      assert.match(await page.innerText('#feedback'), /Try again · Turn right/);
+      assert.match(await page.innerText('#feedback'), /↳ Turn right/);
     }
     await page.keyboard.press('ArrowRight');
     await page.evaluate(() => { trip.d = trip.length; driveTrip(0); });

@@ -1,0 +1,76 @@
+"""Offline regression tests for the road bake and Ward audit graph."""
+import json
+import unittest
+from contextlib import redirect_stdout
+from importlib import import_module
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from shapely import box
+
+import kachiguda
+
+network = import_module('ward-network').network
+
+# Bent way A-B-C, in metres east and south of the pack origin.
+POINTS = [(0, 0), (10, -5), (30, 0)]
+A, B, C = (0, 0), (100, -50), (300, 0)  # packed decimetres
+
+
+def bake(**tags):
+    lon, lat = kachiguda.ORIGIN
+    geometry = [dict(lon=lon + x / kachiguda.EAST, lat=lat - y / kachiguda.NORTH)
+                for x, y in POINTS]
+    way = dict(type='way', id=1, geometry=geometry, tags=dict(highway='service', **tags))
+    ward = ('Fixture', box(-10, -10, 40, 10), 'fixture')
+    with TemporaryDirectory() as directory, \
+            patch.object(kachiguda, 'boundary', return_value=ward), \
+            patch.object(kachiguda, 'neighborhood', return_value=[way]):
+        output = Path(directory) / 'roads.json'
+        kachiguda.extract(1, output)
+        road, = json.loads(output.read_text(encoding='utf-8'))['roads']
+    road[1] = list(map(tuple, road[1]))
+    return road
+
+
+class RoadBakeTest(unittest.TestCase):
+    def test_reverse_oneway(self):
+        road = bake(oneway='-1')
+        self.assertEqual(road[1], [C, B, A])
+        self.assertEqual(road[4], 1)
+        self.assertEqual(road[6], 0)
+        self.assertEqual(road[-1]['oneway'], '-1')
+        _, out, back = network([road], set(), C)
+        self.assertEqual(out, {C, B, A})
+        self.assertEqual(back, {C})
+
+    def test_forward_oneway(self):
+        road = bake(oneway='yes')
+        self.assertEqual(road[1], [A, B, C])
+        _, out, back = network([road], set(), A)
+        self.assertEqual(out, {A, B, C})
+        self.assertEqual(back, {A})
+
+    def test_public_two_way(self):
+        road = bake(access='yes', motor_vehicle='yes')
+        self.assertEqual(road[1], [A, B, C])
+        self.assertEqual(road[4], 0)
+        self.assertEqual(road[6], 0)
+        _, out, back = network([road], set(), A)
+        self.assertEqual(out, {A, B, C})
+        self.assertEqual(back, out)
+
+    def test_restricted_ways_excluded(self):
+        for key in ('access', 'motor_vehicle'):
+            for value in ('private', 'no'):
+                with self.subTest(key=key, value=value):
+                    road = bake(**{key: value})
+                    self.assertEqual(road[6], 1)
+                    self.assertEqual(network([road], set(), B), ([], {B}, {B}))
+
+
+if __name__ == '__main__':
+    with redirect_stdout(StringIO()):
+        unittest.main(verbosity=2)

@@ -66,7 +66,7 @@ async function setupRide(page, touch) {
 
 async function test(page, touch = false) {
   page.setDefaultTimeout(15000);
-  const errors = [], requests = [];
+  const errors = [], requests = [], alternatives = [];
   page.on('pageerror', e => errors.push(e.message));
   // No live tiles, searches or directions. A different return step catches stale previews.
   await page.route(/^https:\/\//, route => {
@@ -81,10 +81,16 @@ async function test(page, touch = false) {
     const url = new URL(route.request().url());
     const coordinates = url.pathname.split('/').pop().split(';').map(p => p.split(',').map(Number));
     requests.push(coordinates);
+    alternatives.push(url.searchParams.get('alternatives'));
     const name = requests.length === 1 ? 'Outbound' : 'Return';
-    const steps = [{name, maneuver:{type:'depart'}, distance:200}, {name, maneuver:{type:'arrive'}, distance:0}];
+    const plan = (name, coordinates, distance) => ({distance,geometry:{type:'LineString',coordinates},legs:[{steps:[
+      {name,maneuver:{type:'depart'},distance}, {name,maneuver:{type:'arrive'},distance:0}
+    ]}]});
+    const primary = plan(name,coordinates,200);
+    const [start,end] = coordinates;
+    const alternate = plan('Alternate street',[start,[start[0],end[1]],end],260);
     return route.fulfill({json: {waypoints:coordinates.map(location => ({location, distance:0})),
-      routes:[{distance:200, geometry:{type:'LineString', coordinates}, legs:[{steps}]}]}});
+      routes:requests.length === 1 ? [primary,alternate,primary] : [primary]}});
   });
   await setupRide(page, touch);
   assert.deepEqual(errors, []);
@@ -160,6 +166,7 @@ async function test(page, touch = false) {
     assert.ok(directions.at(-1).endsWith('Arrive · ' + destination));
     assert.equal(directions.length, [3,3,5,7,7,8,8,14][i]);
     assert.match(await card.locator('details').innerText(), /cannot tell you when a child is ready/);
+    if (i === 0) assert.match(await card.locator('.routeClues').innerText(), /Mapped landmark clues.*Station approach/);
     await card.locator('summary').click();
     await card.locator('.primary').click();
     assert.deepEqual(await page.evaluate(() => [state, trip.to, trip.memory, trip.explore]), ['ride', destination, false, false]);
@@ -182,6 +189,14 @@ async function test(page, touch = false) {
     },wrong);
     assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
     assert.equal((await page.innerText('#recap')).includes('Review: Turn right'), wrong);
+    const quiz = page.locator('#landmarkQuiz');
+    assert.equal(await quiz.isVisible(), true);
+    await quiz.locator('summary').click();
+    await quiz.getByRole('button', {name:'Kacheguda railway station',exact:true}).click();
+    assert.match(await page.innerText('#landmarkResult'),/Not quite/);
+    await quiz.getByRole('button', {name:'Station approach',exact:true}).click();
+    assert.match(await page.innerText('#landmarkResult'),/Correct.*Station approach/);
+    assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
     await page.click('#anotherRide');
   }
   await recall(true);
@@ -221,17 +236,39 @@ async function test(page, touch = false) {
   await page.click('#plannerReview summary');
   assert.deepEqual(requests, [endpoints]);
   assert.match(await page.innerText('#plannerReview'), /Start · Outbound/);
+  assert.deepEqual(await page.locator('#carRoutes option').allTextContents(), ['Primary · 0.20 km','Alternate 1 · 0.26 km']);
+  await page.selectOption('#carRoutes', '1');
+  await page.click('#plannerReview summary');
+  assert.match(await page.innerText('#plannerReview'), /Start · Alternate street/);
+  const [start,end] = endpoints;
+  const alternate = [start, [start[0],end[1]], end];
+  assert.deepEqual(await page.evaluate(()=>trip.points),alternate);
+  await page.getByRole('button',{name:'Memory run',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>[trip.memory,trip.points]),[true,alternate]);
+  await page.getByRole('button',{name:'Map',exact:true}).click();
   await page.getByText('Plan return drive').click();
   await page.click('#plannerReview summary');
   assert.match(await page.innerText('#plannerReview'), /Start · Return/);
   assert.deepEqual(requests, [endpoints, [...endpoints].reverse()]);
+  assert.deepEqual(alternatives, ['true','true']);
+  assert.equal(await page.isVisible('#carRouteChoice'), false);
   assert.equal(await page.inputValue('#startPlace'), 'School');
   assert.equal(await page.inputValue('#endPlace'), 'Home');
+  const grocery = await page.evaluate(()=>favorite('Grocery').pos);
+  await page.click('#groceryTrip');
+  await page.click('#plannerReview summary');
+  assert.deepEqual(requests.at(-1), [start,grocery]);
+  assert.equal(await page.inputValue('#startPlace'), 'Home');
+  assert.equal(await page.inputValue('#endPlace'), 'Grocery');
+  assert.match(await page.innerText('#plannerReview'),/Supervised errand practice:.*plan the return/i);
   await page.click('#manage summary');
   await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').click();
   assert.equal(await page.isVisible('#schoolTrip'), false);
+  if (!await page.locator('#manage').evaluate(el=>el.open)) await page.click('#manage summary');
+  await page.locator('#savedList > div').filter({hasText:'Grocery'}).getByText('Remove').click();
+  assert.equal(await page.isVisible('#groceryTrip'), false);
   assert.deepEqual(errors, []);
-  console.log('Four favorites, duplicate protection, reload, mock school/return routing and removal passed');
+  console.log('Four favorites, alternate car practice, fresh return and supervised grocery planning passed');
 }
 
 server.listen(0, '127.0.0.1', async () => {

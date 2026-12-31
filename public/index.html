@@ -207,6 +207,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   </div>
   <details id="manage"><summary>Manage favorites</summary><div id="savedList"></div></details>
   <p>Search or tap a road on the map. Tap ☆ to save a place.</p>
+  <button id="groceryTrip" hidden onclick="savedRun('Grocery')">Plan grocery errand · Home to Grocery</button>
   <button id="searchPlace">Search start</button>
   <div id="results"></div>
   <label>Route mode<select id="routeMode" onchange="changeRouteMode()"><option value="car">Car</option><option value="bicycle">Bicycle</option><option value="foot">Walking</option><option value="skate">Skating</option></select></label>
@@ -214,6 +215,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <button class="primary" id="plan" onclick="planTrip()">Show route</button>
   <p id="routeStatus" role="status">Loading map…</p>
   <div id="tripPreview" hidden>
+   <label id="carRouteChoice" hidden>Car route <select id="carRoutes"></select></label>
    <p id="accessNote"></p>
    <div id="plannerReview"></div>
    <div id="practiceActions"><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
@@ -224,7 +226,9 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
    <details class="routeReview">
     <summary>Parent review · directions</summary>
     <p>Trace the route together. Ask: Which landmark will you look for before each turn? Where would you stop and ask for help?</p>
+    <p class="routeClues"></p>
     <ol></ol>
+    <p><b>Supervised errand practice:</b> Pick a meeting point together. If Guided practice is available, try it first. Plan the return and compare where you turn. If you miss a turn, talk through how to stop and ask your adult for help.</p>
     <p>Review both ways in person with an adult. Check entrances, gaps in sidewalks, crossings and whether walking, cycling or skating is allowed. The game doesn’t verify access or safety.</p>
     <p>A score measures turn recall only. It cannot tell you when a child is ready to travel alone.</p>
    </details>
@@ -237,7 +241,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
  <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: walk, horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
- <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
+ <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><details id="landmarkQuiz" hidden><summary>Try landmark recall</summary><p id="landmarkQuestion"></p><div id="landmarkAnswers" class="row"></div><p id="landmarkResult" role="status"></p></details><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
 <canvas id="world"></canvas><canvas id="rain"></canvas>
@@ -921,9 +925,11 @@ function routeDrawing(r){const xy=r.points.map(([x,y])=>[x*.954,-y]),xs=xy.map(p
  const pts=xy.map(([x,y])=>[140+(x-(min(...xs)+max(...xs))/2)*scale,42+(y-(min(...ys)+max(...ys))/2)*scale]);
  return `<svg viewBox="0 0 280 84" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="#62d4fa" stroke-width="4" stroke-linejoin="round"/>${[0,pts.length-1].map(i=>`<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="${i?'#ff915b':'#cfff57'}" stroke="#091c2a" stroke-width="2"/>`).join('')}</svg>`
 }
-function routeReview(turns){
+function routeReview(r){
  const review=$('reviewTemplate').content.cloneNode(true),list=review.querySelector('ol');
- for(const t of turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;list.append(li)}
+ const clues=corridorGuide(r,practiceLandmarks());
+ review.querySelector('.routeClues').textContent=clues.length?'Mapped landmark clues (approximate): '+clues.map(p=>`${round(p.at)} m · ${p.name}`).join('; ')+'.':'No public landmark clues mapped near this route.';
+ for(const t of r.turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;list.append(li)}
  return review
 }
 const practiceMode=()=>cycling()?'bicycle':'car';
@@ -933,11 +939,11 @@ function changeRouteMode(){
  $('returnPlan').textContent=mode==='car'?'Plan return drive':'Plan return route';
  statusText('Choose pins and select Show route.')
 }
-function reviewPlan(turns,notes='Car directions only. Sidewalks, crossings and access unknown.'){
+function reviewPlan(r,notes='Car directions only. Sidewalks, crossings and access unknown.'){
  const mode=$('routeMode'),preview=mode.value!==practiceMode();
  $('practiceActions').hidden=preview;
  $('accessNote').textContent=mode.selectedOptions[0].text+' · '+(preview?'Map review only. ':'')+notes+' Review both ways with an adult. Scores measure recall, not readiness to travel alone.';
- const review=routeReview(turns);
+ const review=routeReview(r);
  review.querySelector('details').open=mode.value!=='car';
  review.querySelector('ol').id='routeList';
  $('plannerReview').replaceChildren(review)
@@ -952,7 +958,7 @@ async function showRides(){
   if(bike&&!path)continue;
   const r=bike?{...preset,...path,id:'bicycle:'+preset.id,decisions:path.turns.filter(t=>t.ask).length}:preset,best=save.recall?.[r.id];
   card.innerHTML=`<small>${r.id==='stationMarket'?'Long challenge · ':''}${r.length<1000?round(r.length)+' m':(r.length/1000).toFixed(2)+' km'} · ${r.decisions} ${r.decisions===1?'turn':'turns'}</small><p>From ${r.from}</p><h3>To ${r.to}</h3>${routeDrawing(r)}<p class="best">${best==null?'New route':'★ Memory best: '+best+' / '+r.decisions}</p><div class="row"><button class="primary">Learn</button><button>Test my memory</button></div>`;
-  card.querySelector('.row').before(routeReview(r.turns));
+  card.querySelector('.row').before(routeReview(r));
   if(bike){const note=document.createElement('p');note.textContent=r.notes;card.querySelector('details').before(note)}
   card.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',b.textContent+' · '+r.to);b.onclick=()=>startSnapshot(preset,!!i)});const freeRide=document.createElement('button');freeRide.className='explore';freeRide.textContent='Explore · steer freely';freeRide.onclick=()=>startSnapshot(preset,false,true);card.querySelector('.row').append(freeRide);$('rideGrid').append(card)
  }
@@ -964,7 +970,7 @@ function startSnapshot(r,memory,explore=false){
  $('rides').hidden=true;$('routeMode').value=practiceMode();changeRouteMode();selectPin(0);setPin(r.points[0],r.from);setPin(r.points.at(-1),r.to);
  if(cycling())return planTrip({memory,explore,from:r.from,to:r.to,id:'bicycle:'+r.id});
  trip=r;
- city.getSource('practice').setData({type:'LineString',coordinates:r.points});reviewPlan(r.turns);
+ city.getSource('practice').setData({type:'LineString',coordinates:r.points});reviewPlan(r);
  $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(r.from+' → '+r.to);ride(memory,explore)
 }
 // Explicit opt-in only: public/facades/<way>-<edge>/{manifest.json,wall.jpg}.
@@ -1871,14 +1877,35 @@ const localPoints=[
  [3164426479,18895,10956,'Kachiguda X Roads'],[3167981177,15394,10436,'Ram Koti Junction'],
  [3164426483,6489,8717,'GPO Abids Junction'],[3164426484,6275,11763,'Taj Mahal Hotel Junction']
 ].map(([id,x,y,name])=>({id,name,pos:[78.47+x/1e6,17.38+y/1e6]}));
-function corridorGuide(r){
+const practiceLandmarks=()=>[...stations,...localPoints];
+function corridorGuide(r,landmarks=localPoints){
+ const [lon,lat]=r.points[0],east=111195*cos(lat*PI/180);
+ const project=([x,y])=>[(x-lon)*east,(lat-y)*111195],path=r.path||r.points.map(project);
  const checkpoints=[];
- for(const p of localPoints){let best=46,at=0;const [x,z]=worldPoint(p.pos);
-  for(let i=1;i<r.path.length;i++){const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
+ for(const p of landmarks){let best=46,at=0;const [x,z]=project(p.pos);
+  for(let i=1;i<path.length;i++){const a=path[i-1],dx=path[i][0]-a[0],dz=path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
    const q=closestOn({a,dx,dz,len},x,z);if(q.d<best){best=q.d;at=r.distances[i-1]+hypot(q.x-a[0],q.z-a[1])/len*(r.distances[i]-r.distances[i-1])}}
   if(best<46)checkpoints.push({...p,at})
  }
  return checkpoints.sort((a,b)=>a.at-b.at)
+}
+function reviewLandmarkRecall(r){
+ const quiz=$('landmarkQuiz'),answers=$('landmarkAnswers'),result=$('landmarkResult');
+ quiz.hidden=true;quiz.open=false;answers.replaceChildren();result.textContent='';
+ if(!r.memory)return;
+ const places=practiceLandmarks(),clues=corridorGuide(r,places);
+ if(!clues.length)return;
+ const expected=clues[0].name,nearby=new Set(clues.map(p=>p.name));
+ const choices=places.map(p=>p.name).filter(name=>!nearby.has(name)).slice(0,2);
+ if(choices.length<2)return;
+ $('landmarkQuestion').textContent='Which public landmark was mapped near this route? This is separate from your turn score.';
+ for(const name of [...choices,expected].sort()){
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>{result.textContent=name===expected?'Correct. '+expected+' is one of the mapped clues.':'Not quite. Try again.';
+   if(name===expected)for(const choice of answers.children)choice.disabled=true};
+  answers.append(b)
+ }
+ quiz.hidden=false
 }
 // The place list is replaced with each district rebuild. Only OSM signal nodes
 // get heads; mounting geometry, opposing phase groups and timing are simulated.
@@ -2746,17 +2773,18 @@ function remember(i,name){name=name.trim();if(!name||!pins[i])return;
  const old=favorite(name);if(old&&old.pos.join()!==pins[i][0].join()){$('saveNotice').textContent=old.name+' is already saved. Choose another name or remove it in Manage favorites.';return}
  if(keepPlaces([...favorites.filter(f=>f!==old),{name,pos:pins[i][0],region:$('region').selectedIndex}])){fields[i].value=name;closeFavorite();statusText('★ '+name+' saved in this browser.');$('manage').open=false}}
 function usePlace(f,i){if(!cityReady)return;if($('region').selectedIndex!==f.region){$('region').selectedIndex=f.region;changeRegion()}selectPin(i);setPin(f.pos,f.name);city.easeTo({center:f.pos,zoom:16,offset:mapOffset(),duration:0})}
-function renderPlaces(){const list=$('savedList');list.replaceChildren();const home=favorite('Home'),school=favorite('School');$('schoolTrip').hidden=!home||!school;$('manage').hidden=!favorites.length;
+function renderPlaces(){const list=$('savedList');list.replaceChildren();const home=favorite('Home');$('schoolTrip').hidden=!home||!favorite('School');$('groceryTrip').hidden=!home||!favorite('Grocery');$('manage').hidden=!favorites.length;
  for(const f of favorites){
  const row=document.createElement('div'),name=document.createElement('b');name.textContent=f.name;row.append(name);
  for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{if(keepPlaces(favorites.filter(v=>v!==f))){statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart()}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;row.append(button)}list.append(row)}
  syncPlaces();
 }
 function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}
-function schoolRun(){const a=favorite('Home'),b=favorite('School');if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);planTrip()}
+function schoolRun(){return savedRun('School')}
+function savedRun(place){const a=favorite('Home'),b=favorite(place);if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);return planTrip()}
 function selectPin(i){stopMarking();activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
-function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
+function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;$('carRouteChoice').hidden=true;$('carRoutes').onchange=null;$('carRoutes').replaceChildren();markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
 function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
 $('region').onchange=changeRegion;
 fields.forEach((f,i)=>{f.onfocus=()=>selectPin(i);f.oninput=()=>{clearRoute();pins[i]=null;selectPin(i);markers[i]?.remove();statusText('Press Return to find this place.')};f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}}});
@@ -2782,6 +2810,35 @@ function planReturn(){
  const [start,end]=pins;
  selectPin(0);setPin(...end);setPin(...start);
  planTrip()
+}
+function carPlan(route){
+ const points=route.geometry?.coordinates,steps=route.legs?.[0]?.steps;
+ if(!Number.isFinite(route.distance)||route.distance<40||!points||points.length<2||!steps?.length)return null;
+ const distances=[0];for(let i=1;i<points.length;i++)distances.push(distances[i-1]+maplibregl.LngLat.convert(points[i-1]).distanceTo(maplibregl.LngLat.convert(points[i])));
+ const length=distances.at(-1),turns=[];let d=0;
+ for(const step of steps){const m=step.maneuver,mod=m.modifier||'',dir=mod.includes('left')?'left':mod.includes('right')?'right':'straight';
+  const action=m.type==='depart'?'Start':m.type==='arrive'?'Arrive':m.exit?'Roundabout · exit '+m.exit:mod==='uturn'?'U-turn':dir==='straight'?'Continue':(m.type==='fork'?'Keep ':'Turn ')+mod;
+  const label=action+(step.name?' · '+step.name:'');
+  turns.push({at:d*length/route.distance,dir,label,road:step.name,ask:!m.exit&&mod!=='uturn'&&['turn','fork','end of road','on ramp','off ramp','continue','merge'].includes(m.type)&&!!mod});d+=step.distance;
+ }
+ return {points,distances,length,turns,distance:route.distance}
+}
+function showCarPlans(data){
+ const seen=new Set(),plans=[];
+ for(const route of data.routes){const plan=carPlan(route);if(!plan)continue;
+  const key=JSON.stringify(plan.points);if(!seen.has(key)){seen.add(key);plans.push(plan)}
+ }
+ if(!plans.length)throw Error('Place the pins farther apart.');
+ const select=$('carRoutes'),snap=data.waypoints.map(w=>round(w.distance));
+ const show=i=>{trip={...plans[i]};reviewPlan(trip);
+  city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
+  statusText(`${(trip.distance/1000).toFixed(2)} km · ${trip.turns.filter(t=>t.ask).length} decisions · start and finish adjusted ${snap[0]} m / ${snap[1]} m to road`);
+  fitTrip()
+ };
+ for(const [i,plan] of plans.entries())select.add(new Option(`${i?'Alternate '+i:'Primary'} · ${(plan.distance/1000).toFixed(2)} km`,i));
+ $('carRouteChoice').hidden=plans.length<2;select.onchange=()=>show(select.selectedIndex);
+ markers.forEach((m,i)=>m.setLngLat(data.waypoints[i].location));
+ $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;show(0);$('tripPreview').scrollIntoView({block:'nearest'})
 }
 // The extract keeps ordered road vertices (including reversed -1 ways), but not
 // crossing or mode permissions. Never infer a connection at intersecting lines.
@@ -2851,26 +2908,16 @@ async function planTrip(preset){
    const ends=pins.map(([p])=>p);
    const result=data&&ends.every(inNeighborhood)&&localRoute(data,mode,ends);
    if(!result){statusText(`No ${$('routeMode').selectedOptions[0].text.toLowerCase()} route found. Try distinct local street pins within 50 m of eligible vertices. Access, sidewalks and crossings unverified.`);return}
-   trip={...result,...preset};reviewPlan(trip.turns,trip.notes);
+   trip={...result,...preset};reviewPlan(trip,trip.notes);
    city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
    $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(`${round(trip.length)} m · simulation only`);
    if(preset)return ride(preset.memory,preset.explore);
    fitTrip();$('routeMode').scrollIntoView({block:'start'});return
   }
   const coords=pins.map(([v])=>v.map(n=>n.toFixed(6)).join(',')).join(';');
-  const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&radiuses=120;120`,{signal:req.signal});
+  const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&alternatives=true&radiuses=120;120`,{signal:req.signal});
   const data=await res.json();if(req.signal.aborted)return;if(!res.ok||!data.routes?.length)throw Error('No route nearby. Put both pins on accessible roads.');
-  const route=data.routes[0],points=route.geometry.coordinates;if(route.distance<40||points.length<2)throw Error('Place the pins farther apart.');
-  const distances=[0];for(let i=1;i<points.length;i++)distances.push(distances[i-1]+maplibregl.LngLat.convert(points[i-1]).distanceTo(maplibregl.LngLat.convert(points[i])));
-  const length=distances.at(-1),turns=[];let d=0;
-  for(const step of route.legs[0].steps){const m=step.maneuver,mod=m.modifier||'',dir=mod.includes('left')?'left':mod.includes('right')?'right':'straight';
-   const action=m.type==='depart'?'Start':m.type==='arrive'?'Arrive':m.exit?'Roundabout · exit '+m.exit:mod==='uturn'?'U-turn':dir==='straight'?'Continue':(m.type==='fork'?'Keep ':'Turn ')+mod;
-   const label=action+(step.name?' · '+step.name:'');
-   turns.push({at:d*length/route.distance,dir,label,road:step.name,ask:!m.exit&&mod!=='uturn'&&['turn','fork','end of road','on ramp','off ramp','continue','merge'].includes(m.type)&&!!mod});d+=step.distance;
-  }
-  reviewPlan(turns);
-  trip={points,distances,length,turns};city.getSource('practice').setData(route.geometry);markers.forEach((m,i)=>m.setLngLat(data.waypoints[i].location));
-   const snap=data.waypoints.map(w=>round(w.distance));statusText(`${(route.distance/1000).toFixed(2)} km · ${turns.filter(t=>t.ask).length} decisions · start and finish adjusted ${snap[0]} m / ${snap[1]} m to road`);$('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;fitTrip();$('tripPreview').scrollIntoView({block:'nearest'});
+  showCarPlans(data);
  }catch(e){if(!req.signal.aborted||req.signal.reason==='timeout')statusText(e.message?.startsWith('No route')||e.message?.startsWith('Place')?e.message:'Routing unavailable. Check internet and retry.')}finally{
   clearTimeout(timer);
   if(routeRequest===req&&state==='plan'&&!trip){$('rideLoading').hidden=true;$('planner').hidden=false;$('routeMode').scrollIntoView({block:'start'})}
@@ -3074,7 +3121,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
 }
 function ride(memory,explore=false){
  if(!trip||!trip.roam&&(trip.mode||'car')!==practiceMode())return;
- $('rideLoading').hidden=true;$('rides').hidden=true;
+ $('rideLoading').hidden=true;$('rides').hidden=true;$('landmarkQuiz').hidden=true;
  if(gesture)stopGesture('',true);
  trip.history=[];trip.contactUntil=0;recover.hidden=true;
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
@@ -3102,7 +3149,7 @@ function observeTurns(r){
 function finishRoute(r){
  const decisions=r.turns.filter(t=>t.ask);for(const t of decisions)if(!r.results.has(t))r.missed.push(t);
  if(r.id&&r.memory){save.recall??={};save.recall[r.id]=max(save.recall[r.id]||0,r.score)}
- $('arrivedAt').textContent=r.to||fields[1].value;$('anotherRide').hidden=!r.id;routeScreen('arrived');
+ $('arrivedAt').textContent=r.to||fields[1].value;$('anotherRide').hidden=!r.id;reviewLandmarkRecall(r);routeScreen('arrived');
  $('score').textContent=decisions.length?`${r.score} / ${decisions.length} first try`:'Route complete';
  $('recap').textContent=`${round(r.travel)} m travelled. `+(decisions.length?`${r.slowTurns} correct turns approached at 20 km/h or less. `:'')+(r.missed.length?'Review: '+r.missed.map(t=>t.label).join(' → '):'');fitTrip()
 }

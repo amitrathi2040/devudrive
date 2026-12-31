@@ -1,0 +1,139 @@
+// node tools/routes.cjs — requires playwright-core, installed Chrome and the game's JS CDN.
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const { chromium } = require('playwright-core');
+
+const server = http.createServer((req, res) => {
+  const map = req.url === '/kachiguda.json';
+  res.setHeader('Content-Type', map ? 'application/json' : 'text/html;charset=utf-8');
+  fs.createReadStream(map ? 'public/kachiguda.json' : 'public/index.html').pipe(res);
+});
+
+async function test(page) {
+  page.setDefaultTimeout(15000);
+  const errors = [], requests = [];
+  page.on('pageerror', e => errors.push(e.message));
+  // No live tiles, searches or directions. A different return step catches stale previews.
+  await page.route(/^https:\/\//, route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === 'cdn.jsdelivr.net') return route.continue();
+    if (url.hostname === 'tiles.openfreemap.org') return route.fulfill({ json: {
+      version: 8, sources: {openmaptiles: {type: 'vector', tiles: []}}, layers: [{id:'building', type:'background'}]
+    }});
+    return route.abort();
+  });
+  await page.route('https://router.project-osrm.org/route/v1/driving/**', route => {
+    const url = new URL(route.request().url());
+    const coordinates = url.pathname.split('/').pop().split(';').map(p => p.split(',').map(Number));
+    requests.push(coordinates);
+    const name = requests.length === 1 ? 'Outbound' : 'Return';
+    const steps = [{name, maneuver:{type:'depart'}, distance:200}, {name, maneuver:{type:'arrive'}, distance:0}];
+    return route.fulfill({json: {waypoints:coordinates.map(location => ({location, distance:0})),
+      routes:[{distance:200, geometry:{type:'LineString', coordinates}, legs:[{steps}]}]}});
+  });
+  const cards = page.locator('.miniTrip');
+  async function open() {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.evaluate(() => enterMap(0));
+    await cards.first().waitFor();
+  }
+  await open();
+  assert.equal(await cards.count(), 8);
+  const destinations = ['Govt. Junior College','Kachiguda bus stop','Railway Health Unit','Arya Bhatta Primary School',
+    'Sundarayya Park','Kachiguda bus stop','Maheshwari Parmeshwari Mall','Jagdish Market, Abids'];
+  for (const [i, destination] of destinations.entries()) {
+    const card = cards.nth(i);
+    await card.locator('summary').click();
+    const directions = await card.locator('li').allTextContents();
+    assert.ok(directions.at(-1).endsWith('Arrive · ' + destination));
+    assert.equal(directions.length, [3,3,5,7,7,8,8,14][i]);
+    assert.match(await card.locator('details').innerText(), /cannot tell you when a child is ready/);
+    await card.locator('summary').click();
+    await card.locator('.primary').click();
+    assert.deepEqual(await page.evaluate(() => [state, trip.to, trip.memory, trip.explore]), ['ride', destination, false, false]);
+    await page.keyboard.press('Escape');
+    await page.click('#moreRides');
+  }
+  assert.equal(requests.length, 0);
+  console.log('Eight preset reviews and one-tap guided starts passed');
+
+  // Skip travel time, exercising the real junction prompt, answer handling and finish.
+  async function recall(wrong) {
+    await cards.first().getByText('Test my memory').click();
+    await page.waitForFunction(() => trip.loaded);
+    await page.evaluate(() => { trip.d = trip.turns[1].at - 1; driveTrip(0); });
+    assert.equal(await page.innerText('#direction'), 'Choose from memory');
+    if (wrong) {
+      await page.keyboard.press('ArrowLeft');
+      assert.match(await page.innerText('#feedback'), /Try again · Turn right/);
+    }
+    await page.keyboard.press('ArrowRight');
+    await page.evaluate(() => { trip.d = trip.length; driveTrip(0); });
+    assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
+    assert.equal((await page.innerText('#recap')).includes('Review: Turn right'), wrong);
+    await page.click('#anotherRide');
+  }
+  await recall(true);
+  assert.match(await cards.first().innerText(), /Memory best: 0 \/ 1/);
+  await recall(false);
+  await recall(true);
+  await open();
+  assert.match(await cards.first().innerText(), /Memory best: 1 \/ 1/);
+  assert.match(await cards.nth(1).innerText(), /New route/);
+  console.log('Wrong turn, correction, first-try score and persistent best passed');
+
+  await cards.first().locator('.primary').click();
+  await page.keyboard.press('Escape');
+  const endpoints = await page.evaluate(() => pins.map(([p]) => p));
+  await page.click('[aria-label="Save start"]');
+  await page.locator('#saveOptions').getByText('Home').click();
+  await page.click('[aria-label="Save destination"]');
+  await page.locator('#saveOptions').getByText('Home').click();
+  assert.match(await page.innerText('#saveNotice'), /already saved/);
+  await page.locator('#saveOptions').getByText('School').click();
+  await page.click('#moreRides');
+  await cards.nth(3).locator('.primary').click();
+  await page.keyboard.press('Escape');
+  await page.click('[aria-label="Save start"]');
+  await page.locator('#saveOptions').getByText('Grocery').click();
+  await page.click('[aria-label="Save destination"]');
+  await page.fill('#placeName', 'Public landmark');
+  await page.click('#customPlace button');
+  await open();
+  await page.getByText('Plan my own').click();
+  assert.equal(await page.inputValue('#startPlace'), 'Home');
+  await page.locator('#favorites').getByText('Grocery').click();
+  assert.equal(await page.inputValue('#endPlace'), 'Grocery');
+  await page.locator('#favorites').getByText('Public landmark').click();
+  assert.equal(await page.inputValue('#endPlace'), 'Public landmark');
+  await page.click('#schoolTrip');
+  await page.click('#plannerReview summary');
+  assert.deepEqual(requests, [endpoints]);
+  assert.match(await page.innerText('#plannerReview'), /Start · Outbound/);
+  await page.getByText('Plan return drive').click();
+  await page.click('#plannerReview summary');
+  assert.match(await page.innerText('#plannerReview'), /Start · Return/);
+  assert.deepEqual(requests, [endpoints, [...endpoints].reverse()]);
+  assert.equal(await page.inputValue('#startPlace'), 'School');
+  assert.equal(await page.inputValue('#endPlace'), 'Home');
+  await page.click('#manage summary');
+  await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').click();
+  assert.equal(await page.isVisible('#schoolTrip'), false);
+  assert.deepEqual(errors, []);
+  console.log('Four favorites, duplicate protection, reload, mock school/return routing and removal passed');
+}
+
+server.listen(0, '127.0.0.1', async () => {
+  let browser;
+  try {
+    browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']});
+    await test(await browser.newPage());
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});

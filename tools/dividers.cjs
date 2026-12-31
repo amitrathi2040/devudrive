@@ -66,7 +66,9 @@ const server=createServer((req,res)=>{
     overpass:midCount(scan(far,{...side,properties:{layer:'1',bridge:'yes'}})),
     disconnected:midCount(scan(far,{...side,a:[30,11.5]})),
     parallel:scan({...far,a:[0,10],dx:65}).length,
-    differentLevel:scan({...far,properties:{bridge:'yes'}}).length
+    sameWay:scan({...far,id:near.id}).length,
+    differentLevel:scan({...far,properties:{bridge:'yes'}}).length,
+    noFarFallback:medianPieces([near,street(4,[0,8],65,0,{oneway:true}),far],[near],30,5).length
    };
    centre(cx,cz);
    const guidedWay=r.mapStreets.find(s=>s.id===312540653&&s.len>12);
@@ -95,7 +97,9 @@ const server=createServer((req,res)=>{
   assert(j.approachRetained,'the new gap does not remove median pieces along the approaches');
   for(const label of ['restricted','overpass','disconnected'])assert.equal(j[label],j.plain,`${label} side street must not cut an inferred median`);
   assert.equal(j.parallel,0,'same-direction one-ways do not imply a centre divider');
+  assert.equal(j.sameWay,0,'disjoint segments of one OSM way do not imply a centre divider');
   assert.equal(j.differentLevel,0,'a bridge and an at-grade carriageway are not a median pair');
+  assert.equal(j.noFarFallback,0,'an ambiguous closest pair must not be replaced by a farther pair');
   assert.deepEqual(result.guided,{mapped:true,pieces:0},'guided rides retain OSM IDs and respect the DMart correction');
   assert.deepEqual(errors,[]);
   console.log(`#116 DMart Kachiguda X Roads: ${result.inferred} inferred divider pieces → ${result.now}; former spots solid ${result.solid}`);

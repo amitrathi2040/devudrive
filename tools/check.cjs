@@ -5,6 +5,7 @@ const html = fs.readFileSync('public/index.html', 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert(scripts.length && html.includes('Explore Kachiguda'));
 for (const [, code] of scripts) new vm.Script(code);
+require('./traffic-turns.cjs');
 const data = fs.readFileSync('public/kachiguda.json');
 assert(data.length < 25_000_000, 'Map exceeds the 25 MB asset budget');
 const map = JSON.parse(data);

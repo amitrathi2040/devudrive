@@ -30,6 +30,10 @@ Every profile checks the full stationMarket snapshot: 3,500–3,540 m baseline, 
 
 Times include scene rebuild, render and pixel probe, excluding JPEG encoding. These are desktop Chrome viewport samples, not device FPS. Touch input, saved preferences, other engines, standalone packaging, CDN failure handling, hosting configuration and rollback remain untested.
 
+## Ward sampling
+
+The expanded extract also samples one eligible residential way per 500 m cell in the mapped ward. The view count changes with data updates. On the initial Ward 80 build there were 11 such views: 44 laptop frames with `--full` and 20 phone frames without it. Both runs sampled 3,522 route points with no uncovered asphalt. These results establish renderability and geometry continuity only.
+
 ## Independent review still needed
 
 Match dated, rights-cleared public references to the same position, height, heading and framing. Record source, licence, date, pose differences and inferred details. Shuffle anonymous images without the report; ask independent reviewers to identify each location before revealing references. Count correct / attempted including unknowns, separately for station and ordinary lanes. Record mismatches by view ID, expand ward coverage and repeat on physical devices. After first-stretch approval, audit both directions through Sultan Bazar, Tilak Road, Abids, Chirag Ali Lane and Jagdish Market for junction geometry, names, landmarks and shopfront visibility. Keep unnamed lanes unnamed. Post aggregate results only, without personal data or private imagery.

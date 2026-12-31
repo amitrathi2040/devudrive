@@ -43,6 +43,7 @@
 @media(pointer:coarse),(max-width:760px){#local #exploreMap{bottom:24%;right:6px;width:120px}#local.exploring #photoCue{display:none}#local.exploring #rideControls{bottom:24px}}@media(max-height:520px){#local #exploreMap{top:6px;bottom:auto;width:108px}}
 #roamPanel{left:12px;top:12px;max-width:min(355px,94vw)}#roamPanel p{font-size:13px;margin:8px 0}#local #roamPanel .row{gap:5px}#local .pin.here{border-color:#58cfff;box-shadow:0 0 0 6px #239dff42}#local.roaming #direction:empty,#local.roaming #tripInfo,#local.roaming #compareStreet{display:none}#local.roaming #guidance{background:#081820db;width:min(350px,95vw)}#local #freeNeighborhood{padding:14px 20px;margin-top:12px}#local.roaming #photoCue{display:none}#local.roaming #guidance #landmark{margin-top:5px;font-weight:600}#local.roaming #glance button{font-size:12px;padding:7px}#local.roaming #guideView{max-width:108px;padding:7px;font-size:13px}
 #mobility{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}#local #mobility button,#local #mobility select{padding:7px;font:600 13px system-ui;color:#fff;background:#223747;border:1px solid #607789;border-radius:9px}#local #mobility button:hover{color:#dcff7a}#local #mobility select{max-width:145px}#mobility output{width:100%;font-size:13px;color:#ffdc81}#mobility output:empty{display:none}#workshop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,92%);z-index:6}#workshop progress{width:100%;accent-color:#d1ff48}#workshop p{margin:10px 0}
+.routeReview{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.routeReview summary{color:#ceff62;padding:8px 0;font-weight:700}.routeReview ol{padding-left:24px}.routeReview p{margin:8px 0}
 </style></head><body>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
@@ -58,7 +59,7 @@
  <canvas id="exploreMap" width="400" height="400" hidden aria-label="Heading up route map. Yellow is the destination, blue is your planned route."></canvas>
  <section id="rides" hidden aria-label="Kachiguda rides"><div>
   <header><small>Hyderabad · Kachiguda</small><button onclick="backToCities()">← Cities</button><button onclick="customDrive()">Plan my own</button></header>
-  <h2>Pick a short ride</h2><p>Learn the turns with directions. Then try from memory. No typing needed.</p>
+  <h2>Pick a short ride</h2><p>Learn the turns with directions. Then try from memory. All routes use car directions, even if you switch vehicles.</p>
   <button id="freeNeighborhood" class="primary" onclick="startRoam()">Explore Kachiguda · no directions</button>
   <div id="rideReady" role="status"></div><div id="rideGrid"></div>
   <p>Route shapes face north. Green is the start, orange is the finish. Routes end on nearby roads, not necessarily at entrances. These are simulated drives, not child-safe cycling directions.</p>
@@ -86,7 +87,21 @@
   <div id="results"></div>
   <button class="primary" id="plan" onclick="planTrip()">Show route</button>
   <p id="routeStatus" role="status">Loading map…</p>
-  <div id="tripPreview" hidden><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label><div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">Drive in 3D lets you take side streets. Guided and Memory follow the route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p><details><summary>Review directions</summary><ol id="routeList"></ol></details></div>
+  <div id="tripPreview" hidden><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
+   <p>Car directions only, even if you switch vehicles.</p>
+   <div id="plannerReview"></div>
+   <div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">Drive in 3D lets you take side streets. Guided and Memory follow the route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
+   <button onclick="planReturn()">Plan return drive</button>
+  </div>
+  <template id="reviewTemplate">
+   <details class="routeReview">
+    <summary>Parent review · directions</summary>
+    <p>Trace the drive together. Ask: Which landmark will you look for before each turn? Where would you stop and ask for help?</p>
+    <ol></ol>
+    <p>Review both ways in person with an adult. Check entrances, gaps in sidewalks, crossings and whether walking, cycling or skating is allowed. The game doesn’t verify access or safety.</p>
+    <p>A score measures turn recall only. It cannot tell you when a child is ready to travel alone.</p>
+   </details>
+  </template>
   <button id="example" onclick="sampleTrip()">Try Kachiguda → Jagdish Market</button>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
   <p>These are driving routes, not cycling or skating directions. Traffic is simulated and buildings are approximate. Practice with an adult and check the real route together. Searches go to Photon and route pins to OSRM.</p>
@@ -482,11 +497,22 @@ function routeDrawing(r){const xy=r.points.map(([x,y])=>[x*.954,-y]),xs=xy.map(p
  const pts=xy.map(([x,y])=>[140+(x-(min(...xs)+max(...xs))/2)*scale,42+(y-(min(...ys)+max(...ys))/2)*scale]);
  return `<svg viewBox="0 0 280 84" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="#62d4fa" stroke-width="4" stroke-linejoin="round"/>${[0,pts.length-1].map(i=>`<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="${i?'#ff915b':'#cfff57'}" stroke="#091c2a" stroke-width="2"/>`).join('')}</svg>`
 }
+function routeReview(turns){
+ const review=$('reviewTemplate').content.cloneNode(true),list=review.querySelector('ol');
+ for(const t of turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;list.append(li)}
+ return review
+}
+function reviewPlan(turns){
+ const review=routeReview(turns);
+ review.querySelector('ol').id='routeList';
+ $('plannerReview').replaceChildren(review)
+}
 function showRides(){
  if(!cityReady)return;routeRequest?.abort();searchRequest?.abort();routeScreen('plan');$('rides').hidden=false;$('planner').hidden=true;$('rides').scrollTop=0;
  $('rideGrid').replaceChildren();$('rideReady').textContent='';
  for(const spec of localRides){const r=routeSnapshot(spec),card=document.createElement('div'),best=save.recall?.[r.id];card.className='miniTrip';
   card.innerHTML=`<small>${r.id==='stationMarket'?'Long challenge · ':''}${r.length<1000?round(r.length)+' m':(r.length/1000).toFixed(2)+' km'} · ${r.decisions} ${r.decisions===1?'turn':'turns'}</small><p>From ${r.from}</p><h3>To ${r.to}</h3>${routeDrawing(r)}<p class="best">${best==null?'New route':'★ Memory best: '+best+' / '+r.decisions}</p><div class="row"><button class="primary">Learn</button><button>Test my memory</button></div>`;
+  card.querySelector('.row').before(routeReview(r.turns));
   card.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',b.textContent+' · '+r.to);b.onclick=()=>startSnapshot(r,!!i)});const freeRide=document.createElement('button');freeRide.className='explore';freeRide.textContent='Explore · steer freely';freeRide.onclick=()=>startSnapshot(r,false,true);card.querySelector('.row').append(freeRide);$('rideGrid').append(card)
  }
 }
@@ -494,8 +520,7 @@ function customDrive(){$('rides').hidden=true;$('planner').hidden=false;defaultS
 function backToCities(){customDrive();openCity()}
 function startSnapshot(r,memory,explore=false){
  $('rides').hidden=true;selectPin(0);setPin(r.points[0],r.from);setPin(r.points.at(-1),r.to);trip=r;
- city.getSource('practice').setData({type:'LineString',coordinates:r.points});$('routeList').replaceChildren();
- for(const t of r.turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;$('routeList').append(li)}
+ city.getSource('practice').setData({type:'LineString',coordinates:r.points});reviewPlan(r.turns);
  $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(r.from+' → '+r.to);ride(memory,explore)
 }
 let localMap,localRequest,roamRequested=false,positionMarker;
@@ -1349,6 +1374,12 @@ async function searchPlace(){
 };
 function mapOffset(){return innerWidth<=700&&innerHeight>500?[0,innerHeight*.22]:[min(175,innerWidth*.22),0]}
 function fitTrip(){if(!trip)return;const bounds=new maplibregl.LngLatBounds();trip.points.forEach(v=>bounds.extend(v));const [x,y]=mapOffset();city.fitBounds(bounds,{pitch:0,bearing:0,padding:{left:26+2*x,right:26,top:32+2*y,bottom:45},duration:0,maxZoom:17})}
+function planReturn(){
+ if(!pins[0]||!pins[1])return;
+ const [start,end]=pins;
+ selectPin(0);setPin(...end);setPin(...start);
+ planTrip()
+}
 async function planTrip(){
  if(!cityReady)return;if(!pins[0]||!pins[1]){selectPin(pins[0]?1:0);if(fields[activePin].value.trim())return searchPlace();return pickMap(activePin)}routeRequest?.abort();const req=routeRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),18000);statusText('Finding a driving route…');
  try{
@@ -1357,12 +1388,13 @@ async function planTrip(){
   const data=await res.json();if(!res.ok||!data.routes?.length)throw Error('No route nearby. Put both pins on accessible roads.');
   const route=data.routes[0],points=route.geometry.coordinates;if(route.distance<40||points.length<2)throw Error('Place the pins farther apart.');
   const distances=[0];for(let i=1;i<points.length;i++)distances.push(distances[i-1]+maplibregl.LngLat.convert(points[i-1]).distanceTo(maplibregl.LngLat.convert(points[i])));
-  const length=distances.at(-1),turns=[];let d=0;$('routeList').replaceChildren();
+  const length=distances.at(-1),turns=[];let d=0;
   for(const step of route.legs[0].steps){const m=step.maneuver,mod=m.modifier||'',dir=mod.includes('left')?'left':mod.includes('right')?'right':'straight';
    const action=m.type==='depart'?'Start':m.type==='arrive'?'Arrive':m.exit?'Roundabout · exit '+m.exit:mod==='uturn'?'U-turn':dir==='straight'?'Continue':(m.type==='fork'?'Keep ':'Turn ')+mod;
-   const label=action+(step.name?' · '+step.name:'');const li=document.createElement('li');li.textContent=round(d)+' m — '+label;$('routeList').append(li);
+   const label=action+(step.name?' · '+step.name:'');
    turns.push({at:d*length/route.distance,dir,label,road:step.name,ask:!m.exit&&mod!=='uturn'&&['turn','fork','end of road','on ramp','off ramp','continue','merge'].includes(m.type)&&!!mod});d+=step.distance;
   }
+  reviewPlan(turns);
   trip={points,distances,length,turns};city.getSource('practice').setData(route.geometry);markers.forEach((m,i)=>m.setLngLat(data.waypoints[i].location));
    const snap=data.waypoints.map(w=>round(w.distance));statusText(`${(route.distance/1000).toFixed(2)} km · ${turns.filter(t=>t.ask).length} decisions · start and finish adjusted ${snap[0]} m / ${snap[1]} m to road`);$('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;fitTrip();$('tripPreview').scrollIntoView({block:'nearest'});
  }catch(e){if(!req.signal.aborted||req.signal.reason==='timeout')statusText(e.message?.startsWith('No route')||e.message?.startsWith('Place')?e.message:'Routing unavailable. Check internet and retry.')}finally{clearTimeout(timer)}

@@ -2784,26 +2784,45 @@ function planReturn(){
  planTrip()
 }
 // The extract keeps ordered road vertices (including reversed -1 ways), but not
-// crossing or mode permissions. Never infer a connection at intersecting lines.
+// crossing records or OSM node IDs. Never infer a connection at intersecting lines.
+// Ways on different layers or levels join only where one of them ends: a shared
+// coordinate mid-way is a bridge, tunnel or floor passing over or under.
 function localRoute(data,mode,ends){
- const {roads,paths,gates,origin,east}=data,blocked=new Set(gates.map(String)),nodes=new Map();
- function vertex(p){const key=String(p);if(!nodes.has(key))nodes.set(key,{p,edges:[],cost:Infinity});return nodes.get(key)}
- function add(line,name,tags,oneway){
+ const {roads,paths,gates,origin,east}=data,blocked=new Set(gates.map(String)),nodes=new Map(),lines=[],tiers=new Map();
+ const ok=v=>!v||['yes','designated','permissive'].includes(v);
+ const allowed=tags=>[tags.access,...{foot:['foot'],bicycle:['bicycle','vehicle'],skate:['inline_skates','foot']}[mode].map(k=>tags[k])].every(ok);
+ const tier=t=>(t.layer??(t.bridge&&t.bridge!=='no'?'1':t.tunnel&&t.tunnel!=='no'?'-1':'0'))+'/'+(t.level??'');
+ function eligible(line,name,tags,oneway,path){
+  const t=tier(tags);lines.push({line,name,tags,oneway,path,t});
+  line.forEach((p,i)=>{const key=String(p);if(!tiers.has(key))tiers.set(key,new Map());const at=tiers.get(key);at.set(t,at.get(t)||i===0||i===line.length-1)})
+ }
+ for(const [,line,name,,oneway,kind,restricted,speed,,tags={}] of roads){
+  if(restricted||!['residential','living_street','unclassified'].includes(kind)||parseFloat(speed)>40||!allowed(tags))continue;
+  if(tags.tunnel==='yes'||tags.sidewalk==='no'&&mode!=='bicycle')continue;
+  if(mode==='skate'&&!['asphalt','concrete'].includes(tags.surface))continue;
+  eligible(line,name||'Unnamed street',tags,mode!=='foot'&&oneway,false)
+ }
+ // Older packs stored [kind, geometry] only. Without permissions a footway may be private or closed.
+ let untagged=0;
+ if(mode==='foot')for(const [kind,line,tags] of paths){
+  if(!['footway','pedestrian'].includes(kind))continue;
+  if(!tags){untagged++;continue}
+  if(allowed(tags)&&tags.tunnel!=='yes')eligible(line,'Pedestrian way',tags,false,true)
+ }
+ // Tiers meeting at a coordinate merge only if at least one has a way end there.
+ const merged=new Map();
+ for(const [key,at] of tiers){const list=[...at],root=new Map(list.map(([t])=>[t,t])),find=t=>root.get(t)===t?t:find(root.get(t));
+  for(const [a,endA] of list)for(const [b,endB] of list)if(a<b&&(endA||endB))root.set(find(b),find(a));
+  for(const [t] of list)merged.set(key+'@'+t,key+'@'+find(t))}
+ function vertex(p,t){const key=merged.get(p+'@'+t);if(!nodes.has(key))nodes.set(key,{p,edges:[],cost:Infinity});return nodes.get(key)}
+ for(const {line,name,tags,oneway,path,t} of lines){
   for(let i=1;i<line.length;i++){
    const p=line[i-1],q=line[i];if(blocked.has(String(p))||blocked.has(String(q)))continue;
    const length=hypot(p[0]-q[0],p[1]-q[1])/10;if(!length)continue;
-   const a=vertex(p),b=vertex(q),link={name,tags,length};
+   const a=vertex(p,t),b=vertex(q,t),link={name,tags,length,path};
    a.edges.push({...link,to:b});if(!oneway)b.edges.push({...link,to:a})
   }
  }
- for(const [,line,name,,oneway,kind,restricted,speed,,tags={}] of roads){
-  if(restricted||!['residential','living_street','unclassified'].includes(kind)||parseFloat(speed)>40)continue;
-  if([tags.access,tags[mode],mode==='bicycle'?tags.vehicle:tags.foot].some(v=>v&&!['yes','designated','permissive'].includes(v)))continue;
-  if(tags.tunnel==='yes'||tags.sidewalk==='no'&&mode!=='bicycle')continue;
-  if(mode==='skate'&&!['asphalt','concrete'].includes(tags.surface))continue;
-  add(line,name||'Unnamed street',tags,mode!=='foot'&&oneway)
- }
- if(mode==='foot')for(const [kind,line] of paths)if(['footway','pedestrian'].includes(kind))add(line,'Pedestrian way',{},false);
  const snap=[],[start,end]=ends.map(([lon,lat])=>{
   let nearest,gap=Infinity;
   for(const n of nodes.values()){
@@ -2827,8 +2846,8 @@ function localRoute(data,mode,ends){
  const points=chain.map(({p:[x,z]})=>[origin[0]+x/(10*east),origin[1]-z/1111950]),distances=chain.map(n=>n.cost);
  const turns=[],missing=[],unknown=[];
  for(let i=0;i<chain.length-1;i++){
-  const {name:road,tags}=chain[i+1].edge,at=distances[i];
-  if(tags.sidewalk==='no')missing.push(round(at));else if(!tags.sidewalk)unknown.push(round(at));
+  const {name:road,tags,path}=chain[i+1].edge,at=distances[i];
+  if(!path&&tags.sidewalk==='no')missing.push(round(at));else if(!path&&!tags.sidewalk)unknown.push(round(at));
   const [x,z]=chain[i].p,[u,v]=chain[i+1].p,[a,b]=chain[i-1]?.p||[x,z];
   const bend=Math.atan2((x-a)*(v-z)-(z-b)*(u-x),(x-a)*(u-x)+(z-b)*(v-z));
   const dir=abs(bend)<PI/6?'straight':bend>0?'right':'left';
@@ -2839,6 +2858,7 @@ function localRoute(data,mode,ends){
  const notes=`${chain.length-1} links: access and crossings unknown throughout. `+
   (missing.length?`No sidewalk mapped from ${missing.join(', ')} m. `:'')+
   (unknown.length?`Sidewalk unknown on ${unknown.length} links. `:'')+
+  (untagged?`${untagged} pedestrian ways lack permission data and were skipped. `:'')+
   (mode==='skate'?'Check smoothness and slopes. ':'')+`Pin gaps: ${snap.join(' / ')} m; gaps are unrouted.`;
  return {mode,points,distances,length:end.cost,turns,notes}
 }

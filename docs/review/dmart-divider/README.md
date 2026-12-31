@@ -2,6 +2,8 @@
 
 The game infers a centre divider wherever two mapped one-way ways run parallel 5.8–14 m apart. Near DMart at Kachiguda X Roads (OSM node 14489312852), OSM maps the main roads as one-way pairs, but none of the ways is tagged with a divider. The owner confirmed from local knowledge that there is no divider there. `undividedWays` in `public/index.html` records that correction for eight carriageways: 238196322, 312540651, 312540652, 312540653, 312540654, 314807831, 1371970394 and 1536831621. Inference elsewhere is unchanged.
 
+This describes the #116 change in isolation. The later [extract-wide audit](../divider-audit/README.md) adds further checks without replacing the owner's correction.
+
 Run `node tools/dividers.cjs` with Chrome and `playwright-core`. It checks four things:
 - Inference finds over 100 divider pieces near the store with the correction disabled, and none with it.
 - The former divider spots aren't solid.

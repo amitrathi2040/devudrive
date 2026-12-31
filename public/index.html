@@ -1258,8 +1258,113 @@ function nameBoard(name,x,z,rotation){
  const width=clamp(name.length*.19,3.4,6),map=texture(768,144,g=>{g.fillStyle='#00644f';g.fillRect(0,0,768,144);g.strokeStyle='#effff4';g.lineWidth=5;g.strokeRect(6,6,756,132);g.textAlign='center';g.fillStyle='white';g.font='bold 62px system-ui';g.fillText(name,384,94,722)});
  const board=new T.Mesh(new T.PlaneGeometry(width,.84),new T.MeshBasicMaterial({map}));board.position.set(x,3.12,z);board.rotation.y=rotation;board.userData.sign=true;board.name='Street: '+name;district.add(board);mesh(district,0x54636b,x,1.39,z,.09,2.8,.09)
 }
+// © OpenStreetMap contributors (ODbL), see docs/review/transit/README.md.
+// One mapped running rail per corridor; microdegrees from 78.4 E, 17.3 N.
+function buildMetro(cx,cz){
+ const lines=district.userData.metro=[];
+ const project=([x,y])=>worldPoint([78.4+x/1e6,17.3+y/1e6]);
+ function corridor(color,height,points,stations){
+  const spans=[];let length=0,near=false;
+  // Move from the mapped track to the middle of the paired deck.
+  const path=points.map(project).map(([x,z],i,rail)=>{
+   const [a,b]=rail[max(0,i-1)],[u,v]=rail[min(i+1,rail.length-1)];
+   const offset=-1.98/hypot(u-a,v-b);
+   return [x+(v-b)*offset,z-(u-a)*offset]
+  });
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z,len=hypot(dx,dz);
+   const span={x,z,dx:dx/len,dz:dz/len,start:length,end:length+len,angle:Math.atan2(dx,dz)};
+   spans.push(span);length+=len;
+   const count=Math.ceil(len/18);
+   for(let j=0;j<count;j++){
+    const t=(j+.5)/count,mx=x+t*dx,mz=z+t*dz;
+    if(hypot(mx-cx,mz-cz)>270)continue;
+    near=true;
+    const deck=new T.Group();deck.position.set(mx,height,mz);deck.rotation.y=span.angle;district.add(deck);
+    mesh(deck,0xaca99f,0,-1,0,8,1.65,len/count+.35);
+    for(const side of [-1,1]){
+     mesh(deck,0xe2ddd2,side*3.92,.1,0,.32,1.3,len/count+.55);
+     for(const rail of [-.72,.72])mesh(deck,0x51555a,side*1.98+rail,-.08,0,.14,.2,len/count+.2)
+    }
+   }
+  }
+  if(!near)return;
+  for(let d=12;d<length;d+=26){
+   const {x,z,angle}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>270)continue;
+   // Straddle the lower line on the stacked approach to MGBS.
+   if(height===17&&d<310){
+    for(const side of [-7,7])mesh(district,0xbcbab2,x+side*cos(angle),7.5,z-side*sin(angle),1.8,15,2).rotation.y=angle;
+    mesh(district,0x98968f,x,14.65,z,16,1.2,2.5).rotation.y=angle;continue
+   }
+   mesh(district,0xbcbab2,x,(height-2)/2,z,1.8,height-2,2).rotation.y=angle;
+   mesh(district,0x98968f,x,height-2.35,z,7.6,1.2,2.5).rotation.y=angle
+  }
+  for(const [name,lon,lat] of stations){
+   const [x,z]=project([lon,lat]);if(hypot(x-cx,z-cz)>310)continue;
+   const {angle}=spans.reduce((best,s)=>{
+    const t=clamp((x-s.x)*s.dx+(z-s.z)*s.dz,0,s.end-s.start);
+    const gap=hypot(x-s.x-t*s.dx,z-s.z-t*s.dz);
+    return gap<best.gap?{angle:s.angle,gap}:best
+   },{gap:Infinity});
+   const hall=new T.Group();hall.name='Metro: '+name;hall.position.set(x,height,z);hall.rotation.y=angle;district.add(hall);
+   mesh(hall,0xabaeaf,0,-2,0,16,1.3,86);
+   for(const side of [-1,1]){
+    mesh(hall,0xded8c9,side*6,.2,0,4,1.9,86);
+    mesh(hall,color,side*8,.25,0,.24,1.35,86);
+    for(let j=-40;j<=40;j+=10)mesh(hall,0xeeeae1,side*7.4,3.35,j,.45,4.7,.55);
+    const roof=mesh(hall,0x657c8a,side*4.4,6.1,0,9,.38,89);roof.rotation.z=-side*.13;
+    const map=texture(1024,128,g=>{g.fillStyle='#163251';g.fillRect(0,0,1024,128);g.fillStyle='white';g.font='bold 76px system-ui';g.textAlign='center';g.fillText('METRO · '+name,512,91,990)});
+    const sign=new T.Mesh(new T.PlaneGeometry(15,1.9),new T.MeshBasicMaterial({map}));sign.userData.sign=true;
+    sign.position.set(side*8.22,.1,0);sign.rotation.y=side*PI/2;hall.add(sign)
+   }
+  }
+  lines.push({spans,length,height,color,cx,cz})
+ }
+ // Green: 1188677620 → 96587163. No branch to Kacheguda (SCR).
+ corridor(0x00845a,17,[[85465,80268],[85325,80499],[85186,80654],[85054,80761],[84884,80855],[84645,80940],[84075,81100],[83767,81196],[83376,81334],[83195,81413],[83000,81544],[82852,81682],[82702,81895],[82625,82075],[82583,82230],[82566,82384],[82569,82550],[82610,82755],[82679,82929],[82785,83102],[84467,84989],[84588,85201],[84627,85312],[84677,85384],[85466,86280],[86219,87093],[86923,87827],[87662,88521],[88789,90096],[89133,91002],[89572,93198],[90129,94990],[90303,95334],[90553,95670],[90988,96098],[92095,97281],[93146,98097],[93320,98321],[94724,99454],[94978,101040]],
+  [['Sultan Bazar',84024,84447],['Narayanaguda',89958,94366],['Chikkadpally',94896,100363]]);
+ // Red: 611277271, along the Abids side of the district.
+ corridor(0xd33839,10,[[85666,80377],[85545,80501],[85434,80591],[85294,80681],[85161,80745],[84985,80811],[84660,80912],[84104,81067],[83759,81173],[83362,81311],[82957,81472],[82569,81646],[81671,82019],[80341,82686],[80058,82798],[79721,82883],[76871,83230],[76165,83331],[75736,83451],[75341,83616],[75098,83758],[74854,83938],[74487,84279],[74035,84780],[73698,85217],[73279,85789],[72425,87005],[71744,87943],[71047,88978],[70553,89610],[70262,89951],[70120,90242],[70059,90564],[70045,90988],[70064,91685],[70094,92228],[70180,92874]],
+  [['Osmania Medical College',81133,82347],['Gandhi Bhavan',73100,86107],['Nampally',70148,92400]])
+}
+function metroPoint(spans,d){
+ const s=spans.find(s=>s.end>=d),t=d-s.start;
+ return {x:s.x+s.dx*t,z:s.z+s.dz*t,angle:s.angle}
+}
+// Attach after landmark batching so each coach keeps its own transform.
+function metroCoach(color){
+ const parts=[];
+ function part(c,x,y,z,w,h,d){parts.push([c,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)])}
+ part(0x253543,0,.48,0,2.55,.76,17);
+ part(0xe8eced,0,2.16,0,2.96,2.92,18.6);
+ part(0x40576d,0,3.72,0,2.4,.28,15);
+ for(const side of [-1,1]){
+  part(0x13619d,side*1.49,1.25,0,.04,.61,18.6);
+  part(color,side*1.49,3.32,0,.04,.19,18.6);
+  for(let j=-8;j<=8;j+=2)part(0x162f46,side*1.5,2.48,j,.05,1.12,1.57);
+  part(0x143149,0,2.46,side*9.32,2.76,1.68,.08);
+  part(0x1674ae,0,1.25,side*9.32,2.94,.75,.09)
+ }
+ const car=new T.InstancedMesh(cube,mat(0xffffff),parts.length);
+ parts.forEach(([c,m],i)=>{car.setMatrixAt(i,m);car.setColorAt(i,new T.Color(c))});
+ car.castShadow=true;district.add(car);return car
+}
+function animateMetro(){
+ for(const line of district.userData.metro||[]){
+  const {spans,length,height,cx,cz,color}=line;
+  const cars=line.cars??=[];let used=0;
+  for(let lead=(clock*12)%720;lead<length+40;lead+=720)for(let i=0;i<3;i++){
+   const d=lead-i*19.4;if(d<10||d>length-10)continue;
+   const {x,z,angle}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>255)continue;
+   const car=cars[used++]??=metroCoach(color);car.visible=true;
+   car.position.set(x+1.98*cos(angle),height,z-1.98*sin(angle));car.rotation.y=angle
+  }
+  for(;used<cars.length;used++)cars[used].visible=false
+ }
+}
 function buildStreets(cx,cz){
   district.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();else if(obj.geometry&&![cube,ball,cyl].includes(obj.geometry))obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}});district.clear();
+ buildMetro(cx,cz);
  const localData=nearbyData(trip),landmarks=buildLandmarks(cx,cz);trip.walkers=[];trip.solid=landmarks.map(s=>s.ring);trip.paths=[];if(!footTraffic.parent)streetScene.add(footTraffic);
  const batches=new Map(),roads=[],uv=[],walls=[],wallUV=[],colors=[],seen=new Set(),near=new Set(),streets=[],foliage=[];
  function block(material,x,y,z,w,h,d,a=0){const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
@@ -1543,7 +1648,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
    const first=r.camera===1||r.camera===2||r.look,az=h+r.look*1.45+(r.camera===4?PI:0),dist=first?0:r.camera===3?1:3.65;
    eye.position.set(x-sin(az)*dist,first?1.62+.023*sin(r.stride*2):r.camera===3?15:2.15,z+cos(az)*dist);eye.rotation.set(first?-.04:r.camera===3?-1.47:-.24,-az,0);
   }
-  animateFootTraffic(r);renderer.render(streetScene,eye);if(r.walking)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
+  animateFootTraffic(r);animateMetro();renderer.render(streetScene,eye);if(r.walking)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
 }
 const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19.076],[77.209,28.614],[78.5,21]],fields=[$('startPlace'),$('endPlace')];let picking=false;
 const favoritesKey='devu-places-v1';let favorites=[];

@@ -1,0 +1,58 @@
+{
+  "camera": [
+    78.49824312347222,
+    17.38936597868609,
+    133
+  ],
+  "cornersPx": [
+    [
+      74,
+      43
+    ],
+    [
+      900,
+      135
+    ],
+    [
+      870,
+      389
+    ],
+    [
+      104,
+      452
+    ]
+  ],
+  "edge": 3,
+  "edgeDm": [
+    [
+      29987,
+      -10313
+    ],
+    [
+      30072,
+      -10404
+    ]
+  ],
+  "heightBasis": "estimated",
+  "heightM": 5,
+  "packTimestamp": "2026-12-31T08:36:07Z",
+  "source": {
+    "author": "Devu Drive synthetic fixture",
+    "date": "2026-12-31",
+    "item": "tools/facade_demo.py",
+    "kind": "synthetic",
+    "license": "CC0-1.0",
+    "notices": "Fictional artwork only; no field evidence.",
+    "review": {
+      "commercialAdaptation": true,
+      "depictedRights": true,
+      "flatAndUnobstructed": true,
+      "privacy": true,
+      "redistribution": true,
+      "sourceAndLicense": true,
+      "wallMatch": true
+    },
+    "sha256": "a1f708dfdf07e9fd01a60d231bf079acec7859f6d1617c56415317800ef4e66b"
+  },
+  "way": 356505638
+}

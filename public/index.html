@@ -114,7 +114,40 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
 <section id="local" hidden aria-label="Real route practice">
  <div id="cityMap"></div>
  <article id="workshop" hidden><small>Roadside repair</small><h3 id="repairName"></h3><progress id="repairProgress" max="3" value="0"></progress><p id="repairStatus"></p><button class="primary" id="repairDone" onclick="finishRepair()" disabled>Back to street</button></article>
- <article id="roamPanel" hidden><small>Explore · Kachiguda</small><h3 id="hereLabel"></h3><p id="inspectPlace" aria-live="polite">Tap a street to learn its name. The blue pin is where you paused.</p><div class="row"><button class="primary" onclick="resumeRoam()">Resume</button><button onclick="centerRoam()">Find me</button><button onclick="endRoam(true)">Rides</button><button onclick="endRoam(false)">Menu</button></div></article>
+ <article id="roamPanel" hidden><small>Explore · Kachiguda</small><h3 id="hereLabel"></h3><p id="inspectPlace" aria-live="polite">Tap a street to learn its name. The blue pin is where you paused.</p><div class="row"><button class="primary" onclick="resumeRoam()">Resume</button><button onclick="centerRoam()">Find me</button><button onclick="endRoam(true)">Rides</button><button onclick="endRoam(false)">Menu</button></div>
+  <style>
+   #local #streetParents{width:100%;margin-top:9px;color:#a5e4ff;background:#143449;border-color:#376783}
+   #streetReview{width:min(440px,94vw);max-height:92dvh;overflow:auto;background:#0a192a;color:white;color-scheme:dark;border:1px solid #376783;border-radius:18px;padding:20px;overscroll-behavior:contain}
+   #streetReview::backdrop{background:#04132599}#streetReview,#streetReview *{touch-action:pan-y}
+   #streetReview h3{margin:8px 0}#streetReview label{display:block;margin:12px 0;font-weight:600}
+   #local #streetReview :is(input,select){display:block;font:inherit;font-size:16px;width:100%;margin-top:5px;border:1px solid #50657a;background:#162432;border-radius:10px;padding:10px}
+   #local #streetReview input[type=checkbox]{display:inline;width:20px;height:20px;vertical-align:middle;accent-color:#cfff57;margin:0 8px 0 0}
+   #streetDrafts>div{border-top:1px solid #376783;padding:6px 0 12px;overflow-wrap:anywhere}#streetFeedback{color:#ffcb80}
+  </style>
+  <button id="streetParents" onclick="streetSuggestions.open()">Parents · Street suggestions</button>
+  <dialog id="streetReview" aria-labelledby="streetTitle" onkeydown="event.stopPropagation()">
+   <header><small>Parents · On this device</small><button onclick="$('streetReview').close()">Close</button></header>
+   <h3 id="streetTitle">Street suggestions</h3>
+   <p>Drafts stay in this browser. Nothing is sent or added to the map.</p>
+   <p id="streetFeedback" role="status"></p>
+   <form id="streetForm" method="dialog" autocomplete="off" hidden>
+    <h3 id="streetTarget"></h3>
+    <p>Use only a public sign or open public record. Leave out addresses, personal details and private map data.</p>
+    <label>Public street name<input id="streetProposal" required maxlength="80" placeholder="Street name only"></label>
+    <label>Source<select id="streetEvidence" required><option value="">Choose a source</option><option>Public street sign</option><option>Open municipal record</option></select></label>
+    <label>Date checked<input type="date" id="streetChecked" required></label>
+    <div class="row"><button class="primary">Save draft</button><button type="button" onclick="streetSuggestions.list()">View drafts</button></div>
+   </form>
+   <section id="streetQueue">
+    <p id="streetHint">Tap an unnamed, unrestricted road on the map to suggest a name.</p>
+    <div id="streetDrafts"></div>
+    <div id="streetExport" hidden>
+     <p>Tick only names you’ve reviewed for public sharing. The file includes the OpenStreetMap way ID, name, source and date. A moderator still needs to verify each suggestion.</p>
+     <button id="streetDownload" class="primary" disabled>Download selected (JSON)</button>
+    </div>
+   </section>
+  </dialog>
+ </article>
  <canvas id="exploreMap" width="720" height="600" hidden role="button" tabindex="0" aria-expanded="false" aria-label="Enlarge street map" title="Tap to enlarge or return to driving"></canvas>
  <section id="rides" hidden aria-label="Kachiguda rides"><div>
   <header><small>Hyderabad · Kachiguda</small><button onclick="backToCities()">← Cities</button><button onclick="customDrive()">Plan my own</button></header>
@@ -2075,18 +2108,91 @@ async function startRoam(){
   const abids=rideIndex===-2,origin=abids?[78.476217926,17.390675390]:[78.498936,17.38936];
   trip={roam:true,from:abids?'Abids Road':'Kacheguda Railway Station',spawnHeading:abids?3.057899197:undefined,points:[origin],distances:[0],length:0,turns:[]};ride(false,true)
 }
+const streetSuggestions=(()=>{
+ const key='devudrive.streetDrafts.v1',dialog=$('streetReview'),form=$('streetForm'),feedback=$('streetFeedback');
+ const proposal=$('streetProposal'),source=$('streetEvidence'),checked=$('streetChecked'),download=$('streetDownload');
+ let selected=null,editing=null,drafts=[],snapshot;
+ const today=()=>{const now=new Date();return new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+ function select(id){
+  selected=id;
+  $('streetParents').textContent=id?'Parents · Suggest a street name':'Parents · Street suggestions';
+ }
+ // Only accept public, still-unnamed ways in this extract. Rebuild the record
+ // from an allowlist even when reading browser storage, never from a ride or tap.
+ function record({way,name,evidence,date}){
+  if(!localMap.roads.some(r=>r[0]===way&&!r[2]&&!r[6]))return null;
+  if(typeof name!=='string'||name.length>80||!/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(name)||/\b(?:house|flat|apartment|plot|door|phone|email|address)\b/i.test(name))return null;
+  if(!['Public street sign','Open municipal record'].includes(evidence))return null;
+  if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date)||date>today()||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)return null;
+  return {way,name,evidence,date}
+ }
+ function open(){
+  feedback.textContent='';form.hidden=$('streetQueue').hidden=true;dialog.showModal();
+  try{
+   snapshot=localStorage.getItem(key);
+   drafts=JSON.parse(snapshot??'[]').map(record).filter(Boolean);
+  }catch{feedback.textContent='Drafts unavailable. Check browser storage and reopen.';return}
+  if(selected)edit(selected);else list()
+ }
+ function edit(way){
+  editing=way;const draft=drafts.find(d=>d.way===way);
+  $('streetTarget').textContent=(draft?'Edit':'Suggest')+' name · OSM way '+way;
+  proposal.value=draft?.name||'';source.value=draft?.evidence||'';checked.max=today();checked.value=draft?.date||'';
+  feedback.textContent='';$('streetQueue').hidden=true;form.hidden=false;dialog.scrollTop=0;proposal.focus()
+ }
+ function store(next,message){
+  try{
+   if(localStorage.getItem(key)!==snapshot){feedback.textContent='Drafts changed in another tab. Close and reopen to review.';return}
+   const data=JSON.stringify(next);localStorage.setItem(key,data);snapshot=data;drafts=next;
+  }catch{feedback.textContent='Could not save changes. Check browser storage.';return}
+  list();feedback.textContent=message
+ }
+ proposal.oninput=()=>feedback.textContent='';
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const draft=record({way:editing,name:proposal.value.trim(),evidence:source.value,date:checked.value});
+  if(!draft){feedback.textContent='Use letters, spaces, periods, apostrophes or hyphens only. No addresses or contact details.';return}
+  store([draft,...drafts.filter(d=>d.way!==editing)],'Draft saved on this device.')
+ };
+ function list(){
+  form.hidden=true;$('streetQueue').hidden=false;feedback.textContent='';dialog.scrollTop=0;
+  const rows=$('streetDrafts'),reviewed=new Set();rows.replaceChildren();download.disabled=true;
+  $('streetExport').hidden=!drafts.length;$('streetHint').hidden=!!drafts.length;
+  for(const draft of drafts){
+   const row=document.createElement('div'),label=document.createElement('label'),tick=document.createElement('input'),info=document.createElement('p');
+   tick.type='checkbox';tick.onchange=()=>{
+    if(tick.checked)reviewed.add(draft);else reviewed.delete(draft);
+    download.disabled=!reviewed.size
+   };
+   label.append(tick,draft.name);info.textContent=`OSM way ${draft.way} · ${draft.evidence} · ${draft.date}`;
+   const change=document.createElement('button'),remove=document.createElement('button');
+   change.textContent='Edit';change.onclick=()=>edit(draft.way);
+   remove.textContent='Delete';remove.onclick=()=>{if(confirm('Delete this local draft?'))store(drafts.filter(d=>d.way!==draft.way),'Draft deleted.')};
+   row.append(label,info,change,' ',remove);rows.append(row)
+  }
+  download.onclick=()=>{
+   if(!reviewed.size)return;
+   const data={status:'unverified',map:'© OpenStreetMap contributors (ODbL)',suggestions:[...reviewed]};
+   const link=document.createElement('a');link.download='street-suggestions.json';
+   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));link.click();
+   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+ }
+ return {select,open,list}
+})();
 function inspectStreet(pos){
+ streetSuggestions.select(null);
  const out=$('inspectPlace');if(!inNeighborhood(pos)){out.textContent='Outside the detailed street map.';return}
  const [x,z]=worldPoint(pos);let nearest=12,label='Tap closer to a road.';
  const {roads,project}=nearbyData({...trip,position:pos});
- for(const [,line,name,,,kind,restricted] of roads){
+ for(const [way,line,name,,,kind,restricted] of roads){
   const points=line.map(project);for(let i=1;i<points.length;i++){const a=points[i-1],dx=points[i][0]-a[0],dz=points[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
-   const d=closestOn({a,dx,dz,len},x,z).d;if(d<nearest){nearest=d;label=(name||'Unnamed '+kind.replaceAll('_',' ')+' street')+(restricted?' · restricted access':'')+' · '+round(hypot(x-trip.x,z-trip.z))+' m straight line from you'}
+   const d=closestOn({a,dx,dz,len},x,z).d;if(d<nearest){streetSuggestions.select(name||restricted?null:way);nearest=d;label=(name||'Unnamed '+kind.replaceAll('_',' ')+' street')+(restricted?' · restricted access':'')+' · '+round(hypot(x-trip.x,z-trip.z))+' m straight line from you'}
   }
  }
  out.textContent=label
 }
-function centerRoam(){$('inspectPlace').textContent='Tap a street to learn its name. The blue pin is where you paused.';city.jumpTo({center:trip.position,zoom:16.5,pitch:0,bearing:0})}
+function centerRoam(){streetSuggestions.select(null);$('inspectPlace').textContent='Tap a street to learn its name. The blue pin is where you paused.';city.jumpTo({center:trip.position,zoom:16.5,pitch:0,bearing:0})}
 function resumeRoam(){positionMarker?.remove();$('roamPanel').hidden=true;routeScreen('ride');trip.tilePos=null;trip.refresh=0;noise()}
 function endRoam(rides){positionMarker?.remove();$('roamPanel').hidden=true;trip=null;if(rides){defaultStart();showRides()}else leaveCity()}
 function editTrip(){if(!cityReady)return;const r=trip;routeScreen('plan');if(!r?.roam){fitTrip();return}

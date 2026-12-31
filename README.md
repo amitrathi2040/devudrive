@@ -2,7 +2,13 @@
 
 [Play on Azure](https://calm-meadow-00b30ae00.3.azurestaticapps.net/)
 
-`public/index.html` is the complete browser game. Run `node preview.cjs` and open http://127.0.0.1:4387 for a local preview that refreshes on save. No build step is required.
+The local game uses `public/index.html` and `public/kachiguda.json`. Run `node preview.cjs` and open http://127.0.0.1:4387 for a live preview. Keep both files together and serve over HTTP. No JS build step is required.
+
+**Explore Kachiguda** starts beside the railway station without a route. Steer with the arrows or touch controls. M or Map pauses the ride and displays your position. Tap a road to check its name. Use Resume or M to return, or Rides to choose a guided lesson. The separately hosted version does not include these local changes yet.
+
+The local map covers 78.472–78.502° E, 17.3867–17.394° N (station–Abids corridor). To regenerate the extract with Python 3.10+ and Shapely 2.1+, run `python3 tools/kachiguda.py`. The JSON includes OSM identifiers, the source timestamp and coordinate origin. Geometry uses decimetres east and south of that origin. Road width sources are recorded as width, lanes or class; most are estimates. Curb positions and dividers are inferred. Gate locations are mapped but closure is simulated. Building heights without tags, storefronts, voices and traffic are illustrative. The additional data in `kachiguda.json` is © OpenStreetMap contributors, licensed under ODbL 1.0. No verification of real-world child or cycling safety is implied.
+
+Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg); Abids area: [Adbh266](https://commons.wikimedia.org/wiki/File:Abids_MPM_shopping_mall.jpg), both [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The two-wheelers are original approximations inspired by Indian-market vehicles, not manufacturer models.
 
 ## Hosting
 

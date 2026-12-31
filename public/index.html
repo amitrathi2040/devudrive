@@ -233,10 +233,11 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 </section>
 <canvas id="world"></canvas><canvas id="rain"></canvas>
 <div id="hud" hidden><div id="nav" class="badge"><small id="goal"></small><b id="turn"></b><canvas id="map" width="560" height="270"></canvas><span id="eta"></span></div><div id="tools" class="row"></div><div id="speed" class="badge"></div><div id="keys" class="badge">WASD / arrows · Space brake · R reverse · F drive · C view · Esc pause</div><div id="coach" class="badge" hidden></div><div id="touch" hidden></div><div id="rear"></div></div>
-<main id="menu"><h2>Loading Coast Drive…</h2></main><div hidden id="error"></div>
+<main id="menu"><h2>Loading Devu Drive…</h2></main><div hidden id="error"></div>
 <script>function fail(s){const e=document.getElementById('error');e.hidden=false;e.textContent=s}window.onerror=(msg,url,line)=>fail(msg+' • line '+line)</script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="fail('Three.js could not load. Check your internet connection and reload.')"></script>
-<script>
+<style>#menu #error{position:static;background:none;padding:0;color:#c5d1de;line-height:1.55}</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script type="text/plain" id="gameSource">
 'use strict';
 const $=id=>document.getElementById(id), T=window.THREE, V=T.Vector3, PI=Math.PI, {sin,cos,abs,hypot,round,min,max,floor}=Math, clamp=(v,a,b)=>max(a,min(v,b)), mod=(a,b)=>(a%b+b)%b;
 const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true};
@@ -3182,4 +3183,22 @@ function frame(now){let dt=min(.1,(now-last)/1000);last=now;clock+=dt;
   if(audio){const on=state==='drive'&&save.sound;volume.gain.value=on&&!cycling()?.085:0;wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0;horn.gain.value=on&&held('KeyH')?.055:0;if(on)engine.frequency.value=46+abs(player.v)*9/max(1,player.gear)}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);
+</script>
+<script>
+if(typeof window.THREE?.Vector3==='function'){
+ // Run as a classic global script so menu handlers can still call game functions.
+ const source=document.getElementById('gameSource'),game=document.createElement('script');
+ game.textContent=source.textContent;source.replaceWith(game);
+}else{
+ const screen=document.getElementById('menu'),notice=document.getElementById('error');
+ screen.innerHTML=`<section class="card">
+  <small><span class="mark"></span>Devu Drive</small>
+  <h2>Can’t load the 3D engine</h2>
+  <button class="primary" type="button">Try again</button>
+ </section>`;
+ const retry=screen.querySelector('button');
+ retry.before(notice);notice.setAttribute('role','alert');
+ fail('Three.js didn’t load. Check your internet connection and make sure your browser allows scripts from cdn.jsdelivr.net.');
+ retry.onclick=()=>location.reload();retry.focus();
+}
 </script></body></html>

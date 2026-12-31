@@ -6,7 +6,10 @@ const output=[];
 function report(line){console.log(line);output.push(line)}
 
 async function explore(browser,width,height,touch){
- const page=await browser.newPage({viewport:{width,height},hasTouch:touch});
+ const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch});
+ const shot=async name=>{
+  if(process.argv.includes('--capture')&&width!==1024)await page.screenshot({path:`docs/review/explore/${touch?'mobile':'desktop'}-${name}.jpg`,quality:85});
+ };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://localhost/',route=>route.fulfill({path:resolve('public/index.html')}));
  await page.route('http://localhost/kachiguda.json*',route=>route.fulfill({path:resolve('public/kachiguda.json')}));
@@ -23,11 +26,23 @@ async function explore(browser,width,height,touch){
   const {x,z,heading,position,park,walking,camera,look,travel}=trip;
   return {x,z,heading,position,park,walking,camera,look,travel,model:save.model};
  });
- const walk=()=>action('f',page.locator('#dismount'));
+ const dismount=page.locator('#dismount');
+ const walk=()=>action('f',dismount);
  const swap=page.locator('#swap'),map=page.locator('#exploreMap');
- if(touch)await page.locator('#moreControls').tap();
+ assert.equal(await dismount.innerText(),touch?'Walk':'Walk · F');
+ assert.ok(await dismount.isVisible());
+ assert.equal(await page.locator('#moreControls').getAttribute('aria-expanded'),'false');
+ await shot('walk');
  let start=await pose();
+ if(!touch){
+  await dismount.focus();await press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Map');
+  await press('Shift+Tab');await press('Enter');assert.ok((await pose()).walking);
+  await press('Space');assert.deepEqual(await pose(),start);
+ }
  await walk();
+ assert.equal(await dismount.innerText(),touch?'Get in':'Get in · F');
+ assert.match(await page.locator('#vehicleStatus').innerText(),touch?/Hold Walk/:/Hold W or/);
+ const origin=await pose();
  const parked={x:start.x,z:start.z,h:start.heading};
  assert.deepEqual((await pose()).park,parked);
  assert.ok(await swap.isDisabled());
@@ -35,7 +50,7 @@ async function explore(browser,width,height,touch){
  assert.equal((await pose()).model,start.model);
  const session=await page.context().newCDPSession(page);
  async function move(back){
-  const key=back?'ArrowDown':'ArrowUp';
+  const key=back?'ArrowDown':'w';
   if(touch){
    const {x,y,width,height}=await page.locator(back?'#holdBrake':'#holdGas').boundingBox();
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+width/2,y:y+height/2}]});
@@ -48,7 +63,10 @@ async function explore(browser,width,height,touch){
   assert.deepEqual((await pose()).park,parked,`Lost parked vehicle: ${errors[0]||key}`);
  }
  await move(false);
- const far=await pose();await walk();assert.deepEqual(await pose(),far);
+ const far=await pose(),metres=Math.hypot(far.x-origin.x,far.z-origin.z);
+ assert.ok(metres>4,`Only walked ${metres} m`);
+ await walk();assert.deepEqual(await pose(),far);
+ assert.ok(await dismount.evaluate(el=>getComputedStyle(el).color!==getComputedStyle(el).backgroundColor),'Get in must remain readable after a tap');
  assert.match(await page.locator('#vehicleStatus').textContent(),/parked/i);
  async function maps(){
   const before=await pose();
@@ -62,9 +80,16 @@ async function explore(browser,width,height,touch){
   await action('Escape',map);assert.equal(await map.getAttribute('aria-expanded'),'false');
   assert.deepEqual(await pose(),before);
  }
- if(touch&&width===390&&process.argv.includes('--capture'))await page.screenshot({path:'docs/review/explore/mobile.jpg',quality:85});
+ await shot('walking');
  await maps();await move(true);await walk();assert.deepEqual(await pose(),start);
- report(`${width}x${height} ${touch?'touch':'keyboard'} | station, walk, far refusal, return + reentry PASS`);
+ report(`${width}x${height} ${touch?'touch':'keyboard'} | compact Walk ${metres.toFixed(2)} m, far refusal, return + reentry PASS`);
+ if(touch)await page.locator('#moreControls').tap();
+ else{
+  await page.locator('#moreControls').click();
+  await page.locator('#guideView').focus();await press('Shift+F');
+  assert.ok((await pose()).walking);assert.equal(await page.evaluate(()=>document.activeElement.tagName),'BODY');
+  await walk();assert.deepEqual(await pose(),start);
+ }
  const view=page.locator('#guideView');
  for(const index of [1,2,3,4,0]){
   if(touch)await view.selectOption({index});else await press('c');

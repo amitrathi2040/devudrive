@@ -28,16 +28,17 @@ const visible=page=>page.evaluate(()=>[...document.querySelectorAll('#guidance b
 async function check(browser){
  let {page,errors}=await open(browser,desktop);
  const panel=await page.evaluate(()=>{const g=$('guidance').getBoundingClientRect();return {h:g.height,map:$('exploreMap').getAttribute('aria-label')}});
- assert.deepEqual(await visible(page),['Map','moreControls']);
+ const compact=['dismount','Map','moreControls'];
+ assert.deepEqual(await visible(page),compact);
  assert(panel.h<150,`panel ${panel.h}px`);
  const labels=panel.map.split('. ').at(-1).split(', ').filter(Boolean);
  assert(labels.length<=4,`small map labels: ${labels}`);
- console.log(`#95 desktop panel ${round(panel.h)} px with Map and ⋯ only · small map ${labels.length} labels`);
+ console.log(`#95 desktop panel ${round(panel.h)} px with Walk, Map and ⋯ · small map ${labels.length} labels`);
 
  await page.click('#moreControls');
  const expanded=await visible(page);
- for(const id of ['dismount','swap','honk','guideView'])assert(expanded.includes(id),`⋯ should reveal ${id}: ${expanded}`);
- await page.click('#moreControls');assert.deepEqual(await visible(page),['Map','moreControls']);
+ for(const id of ['dismount','swap','honk','guideView'])assert(expanded.includes(id),`expanded controls missing ${id}: ${expanded}`);
+ await page.click('#moreControls');assert.deepEqual(await visible(page),compact);
 
  // Shortcuts keep working while their buttons are hidden.
  const model=await page.evaluate(()=>save.model);await page.keyboard.press('KeyV');
@@ -63,11 +64,11 @@ async function check(browser){
  // Touch: ⋯ is a full-size target and the dashboard never covers the pedals.
  for(const [w,h] of [[412,915],[360,780],[915,412],[1024,768]]){
   ({page,errors}=await open(browser,{viewport:{width:w,height:h},hasTouch:true,isMobile:true}));
-  const hits=await page.evaluate(()=>['moreControls','holdBrake','holdGas','cruise'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=40||id!=='moreControls',top===e||e.contains(top)]}));
+   const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','cruise'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=(id==='dismount'?44:40),top===e||e.contains(top)]}));
   for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
   assert.deepEqual(errors,[]);await page.close();
  }
- console.log('#95 touch: ⋯, Brake, Drive and Cruise reachable at 412×915, 360×780, 915×412 and 1024×768');
+  console.log('#95 touch: Walk, ⋯, Brake, Drive and Cruise reachable at 412×915, 360×780, 915×412 and 1024×768');
 }
 const round=Math.round;
 async function views(browser,base){

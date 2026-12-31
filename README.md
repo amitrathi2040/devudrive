@@ -16,6 +16,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Move and steer | ↑ / ↓ / ← / → | Pedals and steering control |
+| Honk / ring bell | H | Horn / Bell |
 | Check your location | M or Esc | Map |
 | Walk or get back in during exploration | F | Walk / Get in |
 | Switch vehicle at rest | V | Vehicle selector |
@@ -24,6 +25,8 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Roadside repair when damaged | G | Repair |
 
 Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
+
+In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
 ## What is real?
 
@@ -61,7 +64,7 @@ The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APP
 
 ## Map and privacy notes
 
-Choose **Hyderabad** for eight one-tap routes around Kachiguda. Learn gives directions; Test my memory records the best number of correct first choices. Plan my own opens the full map. In the map planner, Road conditions lets you add and remove local pothole reports. Reports expire after 30 days. No current pothole coverage is implied.
+Choose **Hyderabad** for eight one-tap routes around Kachiguda. Learn gives directions; Test my memory records the best number of correct first choices. Plan my own opens the full map. In the map planner, **Road conditions** lets you mark a pothole you have observed, set its severity and remove it after repair. Local pins expire after 30 days. Tyre contact is checked in world coordinates, including while exploring without a route. Public jolt areas never cause a physical bump. Tap a shaded area for the latest report date (India time); only active or confirmed reports from the past seven days are displayed. Missing reports do not establish that a road is clear.
 
 The preset routes use OSRM driving paths, and the six corridor landmarks use OpenStreetMap way outlines (IDs in `corridor`). Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The `localRides` and `corridor` arrays in `public/index.html` contain the derived route and footprint data under ODbL. Routes are snapshots, not live directions; street appearances and heights are approximations.
 

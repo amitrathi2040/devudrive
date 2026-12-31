@@ -56,9 +56,11 @@ async function outage(browser, blockThree) {
     assert(blocked.includes(three));
     await page.locator('#error').waitFor();
     const message = await page.innerText('#error');
-    assert.match(message, /Three.js|Vector3/);
-    assert(errors.every(e => /Vector3/.test(e)));
-    console.log(/Vector3/.test(message) ? 'GAP Three.js blocked:' : 'Three.js blocked:', message);
+    assert.match(message, /Three\.js didn’t load.*internet connection/);
+    assert.equal(await page.getAttribute('#error', 'role'), 'alert');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Try again');
+    assert.deepEqual(errors, []);
+    console.log('Three.js blocked:', message);
   } else {
     await page.getByRole('button', {name:/Start ride/}).click();
     await page.locator('#loadText').filter({hasText:'Map library unavailable'}).waitFor();

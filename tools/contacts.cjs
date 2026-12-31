@@ -70,7 +70,7 @@ async function check(browser, mobile) {
     for(const t of traffic.slice(0,4)){
       spawn(t);check(t.s*(t.vertical?t.x-player.x:player.z-t.z)>0,'grid lane');
     }
-    state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
+    save.repairGame=true;state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
     return models.length;
   });
   const press=async selector=>mobile?page.tap(selector):page.click(selector);
@@ -94,16 +94,44 @@ async function check(browser, mobile) {
   await page.close();
 }
 
+async function quickRepair(browser,mobile){
+  const page=await browser.newPage({hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.getByRole('button',{name:/Start ride/}).click();
+  await page.waitForFunction(()=>trip?.loaded&&trip.mapStreets.length);
+  for(const model of [7,0]){
+    await page.evaluate(id=>{
+      halt(trip);changeVehicle(id);
+      if(save.model!==id)throw Error('vehicle switch failed');
+      save.damage[5]=17;
+      const t=streetFleet[0];t.v=0;trip.impactUntil=0;trip.v=10;mappedImpact(t);
+    },model);
+    await page.waitForFunction(()=>crash?.smoke.some(m=>m.material.opacity>0)&&damageLevel()>0);
+    if(mobile)await page.tap('#repair');else await page.keyboard.press('g');
+    await page.waitForFunction(()=>!$('repairNotice').hidden,null,{timeout:3000});
+    assert.deepEqual(await page.evaluate(()=>{
+      const saved=JSON.parse(localStorage.getItem(storage)).damage;
+      return [state,trip.v,saved[save.model],saved[5],streetCar.userData.scuffs.visible,!!crash,crashGroup.children.length,!!siren,$('workshop').hidden,$('repair').hidden];
+    }),['ride',0,0,17,false,false,0,false,true,true]);
+    await page.waitForFunction(()=>$('repairNotice').hidden);
+    assert.equal(await page.evaluate(()=>crashGroup.children.length),0);
+  }
+  assert.deepEqual(errors,[]);await page.close();
+  console.log(mobile?'Touch':'Keyboard','one-step motorcycle and car repairs cleared crash smoke and persisted');
+}
+
 const server=http.createServer((req,res)=>{
-  if(req.url!=='/')return res.writeHead(404).end();
-  res.setHeader('Content-Type','text/html; charset=utf-8');
-  fs.createReadStream('public/index.html').pipe(res);
+  const map=req.url==='/kachiguda.json';
+  if(!map&&req.url!=='/')return res.writeHead(404).end();
+  res.setHeader('Content-Type',map?'application/json':'text/html; charset=utf-8');
+  fs.createReadStream(map?'public/kachiguda.json':'public/index.html').pipe(res);
 });
 server.listen(0,'127.0.0.1',async()=>{
   let browser;
   try {
     browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
-    for(const mobile of [false,true])await check(browser,mobile);
+    for(const mobile of [false,true]){await check(browser,mobile);await quickRepair(browser,mobile)}
   } catch(e) { console.error(e); process.exitCode=1; }
   finally { await browser?.close(); server.close(); }
 });

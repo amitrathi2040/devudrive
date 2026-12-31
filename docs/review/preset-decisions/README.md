@@ -2,6 +2,15 @@
 
 Four guided car presets, 11 decisions. These are simulated routes, not verified driving instructions. Traced all four polylines against the bundled 2026-12-31 OSM extract and cross-checked the maneuver nodes, adjacent ways, barrier tags and public landmarks in [OpenStreetMap](https://www.openstreetmap.org/#map=16/17.3893/78.4968) on 2027-01-01. Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Screenshots depict the game, not street photographs.
 
+| Driver's-eye sheet | Views |
+| --- | ---: |
+| [Govt. Junior College](college-sheet.jpg) | 1 |
+| [Kachiguda bus stop](bus-sheet.jpg) | 1 |
+| [Railway Health Unit](clinic-sheet.jpg) | 3 |
+| [Return to bus stop](return-sheet.jpg) | 6 |
+
+Captured in desktop Chrome from the guided presets with [the shared #130 renderer](https://github.com/amitrathi2040/devudrive/blob/5f925f3bfabf57e916591b21d3f9af8bf14d14df/tools/route-audit.cjs), switching its route list to these four, using cockpit view and recording the existing guided scene's divider/gate geometry. Each approach is 22 m before the cue except H1 (17 m from the start) and R3 (11 m, after R2). Remote photos, reports and basemap tiles were disabled. The sheets flag simulated dividers within 12 m of H2, H3, R4 and R5; no simulated gate crosses the approach within 12 m of any decision. Recheck divider flags after the train integrates separate fixes such as [#125](https://github.com/amitrathi2040/devudrive/pull/125).
+
 ## Owner checklist
 
 For **each row**, mark **yes / no / unsure** separately for: (1) turn or fork is possible and the cue comes at the right spot, (2) direction agrees with street signs, (3) divider starts, ends and openings are accurate, (4) no missing or false gate/access block, and (5) the listed landmark is visible and recognizable from the approach. Report a "no" or "unsure" against its row ID on [#136](https://github.com/amitrathi2040/devudrive/issues/136); use only public features and omit photos of people, residences and registration plates. A mapped landmark is a **candidate**, not confirmation it can be seen; nameplates and facades can be missing in the game.
@@ -27,6 +36,7 @@ Also verify these endpoint and approach gaps:
 - [ ] **Health Unit:** [OSM health-unit pin](https://www.openstreetmap.org/node/8759707780) is about 11 m from the shared start/finish snap. Confirm the public entrance, any gate, and where to stop; distinguish it from the mapped health post near R2/R3.
 - [ ] **Clinic and return approaches:** the closest private gate pins sit roughly 7 m and 6 m from their respective route centerlines, not on them. Check that they neither block the public carriageway nor appear absent where physically needed. Unmapped gates and timed access are not ruled out.
 - [ ] **Short cues:** H1 is only 17 m from the start, and R3 follows R2 by about 12 m. Check that the initial and follow-on instructions give enough notice in a guided ride.
+- [ ] **In-game landmark differences:** C1 shows the temple on the mini-map but not as an identifiable street feature; B1 cues the bus stop and bus station instead. H1 shows the station facade in the distance, not an obvious bus stop sign. H2 shows the mandir on the map but cues the bus stop/inner road; R5 shows a temple model, but has no landmark cue in the HUD. H3 and R1 show the Health Unit on the map, while the HUD names the separate health post. R2/R3 also cue the health post without a visible sign; R4 only names the neighborhood; R6 shows a bus stop HUD label without an obvious curb sign. Confirm which public cue a driver should actually see in each view.
 
 Every tagged one-way on the four polylines is followed in the mapped direction; none of the matched street segments carries a retained private restriction in the bake. An untagged street is not a field-confirmed two-way. No turn-restriction relation was returned for this corridor, which does not establish legality. Paired one-ways show separation in the mapped geometry, not the height, continuity or material of a physical median. A nearby gate node does not establish current access, and a missing node is not evidence of unrestricted access.
 

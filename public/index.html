@@ -1240,16 +1240,16 @@ function buildStreets(cx,cz){
    const points=triangle.map(project);if(points.every(([x,z])=>hypot(x-cx,z-cz)>235))continue;
    for(const [x,z] of points){if(kind==='edges'){shoulders.push(x,.018,z);edgeUV.push(x/4,z/4)}else{roads.push(x,0,z);uv.push(x/9,z/9)}}
   }
-  for(const [id,line,name,w,oneway,kind,restricted,speed] of localData.roads){
+  for(const [id,line,name,w,oneway,kind,restricted,speed,widthSource,properties={}] of localData.roads){
    const pts=line.map(project);for(let i=1;i<pts.length;i++){
     const a=pts[i-1],dx=pts[i][0]-a[0],dz=pts[i][1]-a[1],len=hypot(dx,dz);if(len<.1||hypot(cx-a[0],cz-a[1])>240+len)continue;
-    streets.push({id,a,dx,dz,len,w,oneway:!!oneway,kind,restricted,name,speed})
+    streets.push({id,a,dx,dz,len,w,oneway:!!oneway,kind,restricted,name,speed,widthSource,properties,telugu:properties['name:te']})
    }
   }
-  for(const [id,ring,height,name,kind] of localData.buildings){
+  for(const [id,ring,height,name,kind,meta={}] of localData.buildings){
    if(corridor.some(site=>site.id===id))continue;
    const points=ring.map(project);if(hypot(points[0][0]-cx,points[0][1]-cz)>220)continue;
-   localBuildings.push({properties:{render_height:height||undefined,name,kind,id},geometry:{type:'Polygon',coordinates:[points]}})
+   localBuildings.push({properties:{render_height:height||undefined,name,kind,id,meta},geometry:{type:'Polygon',coordinates:[points]}})
   }
   for(const [kind,line] of [...localData.rail,...localData.paths]){
    const pts=line.map(project);for(let i=1;i<pts.length;i++){const [ax,az]=pts[i-1],[bx,bz]=pts[i],dx=bx-ax,dz=bz-az,len=hypot(dx,dz),rot=-Math.atan2(dz,dx);
@@ -1327,7 +1327,8 @@ function buildStreets(cx,cz){
   for(const s of sorted){if(s.len<11||distanceFrom(s,cx,cz)>100)continue;const dx=s.dx/s.len,dz=s.dz/s.len,rot=Math.atan2(dx,-dz);
    for(let d=8;d<s.len;d+=58){const x=s.a[0]+dx*d,z=s.a[1]+dz*d;if(hypot(x-cx,z-cz)>120||placed.some(p=>hypot(x-p[0],z-p[1])<24))continue;
     const bx=x+dz*(s.w/2+1.5),bz=z-dx*(s.w/2+1.5);if(onStreet(bx,bz))continue;
-    nameBoard(s.name,bx,bz,-rot);if(!s.oneway)nameBoard(s.name,bx+dx*.04,bz+dz*.04,PI-rot);placed.push([x,z])
+    const label=s.telugu&&s.telugu!==s.name?s.name+' · '+s.telugu:s.name;
+    nameBoard(label,bx,bz,-rot);if(!s.oneway)nameBoard(label,bx+dx*.04,bz+dz*.04,PI-rot);placed.push([x,z])
    }
   }
  }
@@ -1405,14 +1406,15 @@ function buildStreets(cx,cz){
   }
  }
   const sites=photoModels.map(m=>{m.visible=false;return {m,p:worldPoint(m.site.pos),distance:25}});
- const shops=new Map();for(const f of city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'})){
-  const name=f.properties['name:en']||f.properties.name;if(!name||f.geometry.type!=='Point'||['bus','bus_stop','railway','station','parking','place_of_worship'].includes(f.properties.class))continue;
-  const p=worldPoint(f.geometry.coordinates);if(hypot(cx-p[0],cz-p[1])<105)shops.set(name,{p,name,distance:15})
- }
- if(localData)for(const {name,x,z,kind} of trip.placeNodes)if(!['bus_stop','station','bus_station','suburb','neighbourhood','quarter'].includes(kind)&&!localPoints.some(p=>p.name===name))shops.set(name,{name,p:[x,z],distance:10});
+ // Use only the named building itself or a place inside that unique footprint.
+ const shops=new Map();
  for(const f of localData?localBuildings:city.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
   const geom=f.geometry;for(const poly of geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[]){const ring=localData?poly[0]:poly[0].map(worldPoint),[x,z]=ring[0],key=x+':'+z;if(seen.has(key)||hypot(x-cx,z-cz)>215)continue;seen.add(key);
-   const seed=rand(f.properties.id||x+z),height=clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((f.properties.id||x+z)+7)*6)]);
+   const {id,meta={},kind}=f.properties,occupants=meta.occupants||[],use=meta.use||occupants[0]?.[2]||kind;
+   const seed=rand(id||x+z),height=clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
+   const colour=meta['building:colour'];if(colour&&(/^#[a-f\d]{6}$/i.test(colour)||Object.hasOwn(T.Color.NAMES,colour)))tint.set(colour);
+   const titles=[f.properties.name,...occupants.map(o=>o[0])].filter(n=>n&&n!=='Shree Shyam Baba Mandir');
+   const shop=localData&&titles.length?{name:[...new Set(titles)].join(' · '),distance:Infinity,building:id}:null;
    const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),gx=(min(...xs)+max(...xs))/2,gz=(min(...zs)+max(...zs))/2;if(onPath(gx,gz)||landmarks.some(site=>!site.entrance&&(containsPoint(site.ring,gx,gz)||containsPoint(ring,site.mx,site.mz))))continue;
    trip.solid.push(ring);const corners=ring.slice(0,-1).map(([a,b])=>new T.Vector2(a,b));if(corners.length>=3)for(const face of T.ShapeUtils.triangulateShape(corners,[]))for(const index of face)roofs.push(corners[index].x,height,corners[index].y);
    for(let i=1;i<ring.length;i++){const [ax,az]=ring[i-1],[bx,bz]=ring[i],dx=bx-ax,dz=bz-az,l=hypot(dx,dz);if(l<.2)continue;
@@ -1426,12 +1428,14 @@ function buildStreets(cx,cz){
      if((q.x-mx)*nx+(q.z-mz)*nz>q.d*.62)gap=min(gap,q.d-s.w/2)
     }
     if(gap>=16)continue;
+    if(shop&&l>=3&&gap<shop.distance){Object.assign(shop,{distance:gap,mx,mz,rot:facing,w:min(l,10)});shops.set(id,shop)}
     if(distToEye<102){
      const part=(m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing);
      const bays=max(1,round(l/(3+seed*1.8))),bay=l/bays,reach=clamp(gap-.15,.14,1.15),band=0xd6c8af;
      shadeAt(mx,mz,l*1.65,4.2,facing);part(0x786856,0,.16,.055,l,.38,.14);part(band,0,height,.03,l,.33,.31);
      part(0x9d907e,0,2.94,.15,l,.16,.44);
-     const home=['house','apartments','residential'].includes(f.properties.kind)||seed<.26;
+     const home=['house','apartments','residential','dormitory'].includes(use)||(!meta.use&&!occupants.length&&!['commercial','retail','mall'].includes(kind));
+     if(['hospital','clinic','pharmacy'].includes(use)&&l>4&&gap>.5){const c=use==='pharmacy'?0x157948:0xb42028;part(c,0,height+.74,.16,1.35,.36,.2);part(c,0,height+.74,.16,.36,1.35,.2)}
      for(let j=0;j<bays;j++){
       const x=(j+.5-bays/2)*bay,k=rand(seed*500+i*21+j),color=[0x963c2e,0x285570,0xc48022,0x326359,0x813550][floor(k*5)];
       if(home&&j>0)continue;
@@ -1453,7 +1457,6 @@ function buildStreets(cx,cz){
      if(l>4){part(0x837564,l*.47,height*.5,.16,.092,height,.092);for(let y=1;y<height;y+=3.2)part(band,l*.47,y,.15,.14,.08,.15)}
     }
     if(l>=3){
-     for(const shop of shops.values()){const distance=hypot(mx-shop.p[0],mz-shop.p[1]);if(distance<shop.distance)Object.assign(shop,{distance,mx,mz,rot:facing,w:min(l,8)})}
      for(const site of sites){const [px,pz]=site.p,dist=hypot(mx-px,mz-pz);if(dist>=site.distance)continue;site.distance=dist;const wall=site.m,w=min(wall.site.width,l),h=min(height,w*.68);wall.scale.set(w,h,1);wall.rotation.y=facing;wall.position.set(mx+.45*sin(facing),h/2+.05,mz+.45*cos(facing));wall.visible=true}
     }
    }
@@ -1465,10 +1468,10 @@ function buildStreets(cx,cz){
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
  for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||hole.gap>roadAt(hole.at).w/2)continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
- const used=new Set();for(const {name,mx,mz,w,rot} of shops.values()){
+ const used=new Set();for(const {name,mx,mz,w,rot,building} of shops.values()){
    if(mx===undefined||name==='Shree Shyam Baba Mandir'||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
   const map=texture(768,120,g=>{g.fillStyle=['#183446','#902b24','#175846','#58253b'][name.length%4];g.fillRect(0,0,768,120);g.strokeStyle='#ebc68c';g.lineWidth=3;g.strokeRect(5,5,758,110);g.fillStyle='#fff6dc';g.font='bold 62px system-ui';g.textAlign='center';g.fillText(name,384,82,730)});
-  const board=new T.Mesh(new T.PlaneGeometry(w-.12,.63),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.position.set(mx+.48*sin(rot),2.73,mz+.48*cos(rot));board.rotation.y=rot;district.add(board)
+   const board=new T.Mesh(new T.PlaneGeometry(w-.12,.63),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.48*sin(rot),2.73,mz+.48*cos(rot));board.rotation.y=rot;district.add(board)
  }
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}
  trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);if(trip.roam)trafficGraph(trip);trip.lastBuild=clock;dirtyCity=false

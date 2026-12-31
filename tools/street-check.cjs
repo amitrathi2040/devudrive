@@ -76,6 +76,19 @@ async function prepare(full) {
     const a = line[i-1], b = line[i];
     view(`way-${id}`, [points[0][0]+(a[0]+b[0])/2/trip.east, points[0][1]-(a[1]+b[1])/2/111195], a,b);
   }
+  // Sample ordinary streets across the mapped ward, not just the curated route.
+  const sampled = new Set();
+  for (const [id,line,,width,,kind,restricted] of data.roads) {
+    if(kind!=='residential'||restricted||width<3)continue;
+    const i=Math.floor(line.length/2),mid=line[i];
+    if(!data.ward.polygons.some(([shell,...holes])=>containsPoint(shell,...mid)&&!holes.some(h=>containsPoint(h,...mid))))continue;
+    const cell=`${Math.floor(mid[0]/5000)},${Math.floor(mid[1]/5000)}`;
+    if(sampled.has(cell))continue;
+    const a=project(line[i-1]),b=project(mid);if(Math.hypot(b[0]-a[0],b[1]-a[1])<3)continue;
+    sampled.add(cell);
+    view(`ward-${id}`, [data.origin[0]+mid[0]*.1/data.east,data.origin[1]-mid[1]*.1/111195],a,b);
+  }
+  if(sampled.size<4)throw Error('Too few ward street samples');
   if (full) for (const t of decisions) for (const dir of [1,-1]) along(Math.round(t.at)-8*dir, dir);
   return {source: data.source, timestamp: data.timestamp, length, decisions: decisions.map(t => t.at), gaps, views};
 }

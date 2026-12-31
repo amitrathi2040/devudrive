@@ -1,14 +1,15 @@
 """Bake a small local OpenStreetMap extract for Devu Drive. Requires Shapely 2.1+."""
+import argparse
 import json
 import math
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from shapely import LineString, Polygon, box, get_parts, union_all, constrained_delaunay_triangles
+from shapely import LineString, Point, Polygon, STRtree, box, get_parts, union_all, constrained_delaunay_triangles, polygonize
 
 ROOT = Path(__file__).resolve().parents[1]
-BOUNDS = (78.472, 17.3867, 78.502, 17.394)
+CORRIDOR = (78.472, 17.3867, 78.502, 17.394)
 ORIGIN = (78.47, 17.38)
 EAST = 111195 * math.cos(math.radians(17.39))
 NORTH = 111195
@@ -40,20 +41,87 @@ def surfaces(area):
             yield pack(list(triangle.exterior.coords)[:3])
 
 
-def extract():
-    w, s, e, n = BOUNDS
-    query = f'''[out:json][timeout:45][bbox:{s},{w},{n},{e}];
-    (way[building];way[highway];way[railway];way[barrier];way[amenity];
-    node[highway];node[barrier];node[shop];node[amenity];node[name];);out geom;'''
+def request_osm(query):
     request = Request('https://overpass-api.de/api/interpreter?' + urlencode({'data': query}),
                       headers={'User-Agent': 'DevuDrive/1.0 (github.com/amitrathi2040/devudrive)'})
-    with urlopen(request, timeout=70) as response:
+    with urlopen(request, timeout=120) as response:
         data = json.load(response)
-    if data.get('remark') or len(data['elements']) < 3000:
+    if data.get('remark') or not data['elements']:
         raise ValueError('Incomplete Overpass response')
+    return data
+
+
+def boundary(relation):
+    record = request_osm(f'[out:json][timeout:25];rel({relation});out geom;')['elements'][0]
+    def rings(role):
+        lines = [LineString([xy(p) for p in m['geometry']]) for m in record['members']
+                 if m['type'] == 'way' and m['role'] == role]
+        return union_all(list(get_parts(polygonize(lines)))) if lines else Polygon()
+    area = rings('outer').difference(rings('inner'))
+    if not area.is_valid or area.is_empty:
+        raise ValueError('Ward boundary is incomplete')
+    return record['tags']['name'], area
+
+
+def enrich(result, area):
+    # Only attach a POI to an unambiguous containing building. Never guess across a street.
+    shapes = [Polygon([(x/10, z/10) for x, z in row[1]]) for row in result['buildings']]
+    tree = STRtree(shapes)
+    cells = {}
+    def cell(p):
+        key = f'{math.floor(p.x/200)},{math.floor(p.y/200)}'
+        return cells.setdefault(key, dict(buildings=0, named=0, height=0, colour=0, uses=0, places=0, roads=0, widths=0))
+    for place in result['places']:
+        x,z,name,te,kind,meta = place
+        point = Point(x/10,z/10)
+        if area.covers(point):
+            cell(point)['places'] += 1
+        if not meta['business'] or not name:
+            continue
+        hits = tree.query(point, predicate='within')
+        if len(hits) == 1:
+            row = result['buildings'][hits[0]]
+            meta['building'] = row[0]
+            row[5].setdefault('occupants', []).append([name,te,kind,meta['id']])
+    for row, shape in zip(result['buildings'], shapes):
+        p = shape.representative_point()
+        if not area.covers(p):
+            continue
+        c = cell(p)
+        c['buildings'] += 1
+        c['named'] += bool(row[3] or row[5].get('occupants'))
+        c['height'] += bool(row[2])
+        c['colour'] += bool(row[5].get('building:colour'))
+        c['uses'] += bool(row[5].get('use') or row[5].get('occupants') or row[4] != 'yes')
+    for row in result['roads']:
+        line = LineString([(x/10,z/10) for x,z in row[1]]).intersection(area)
+        if line.length <= 0:
+            continue
+        c = cell(line.interpolate(.5, normalized=True))
+        c['roads'] += 1
+        c['widths'] += row[8] == 'width'
+    result['coverage'] = {'cellMetres':200, 'cells':cells,
+                          'totals':{key:sum(c[key] for c in cells.values()) for key in next(iter(cells.values()))}}
+
+
+def extract(relation, output):
+    ward_name, area = boundary(relation)
+    left,top,right,bottom = area.bounds
+    w = min(CORRIDOR[0], ORIGIN[0]+(left-100)/EAST)
+    s = min(CORRIDOR[1], ORIGIN[1]-(bottom+100)/NORTH)
+    e = max(CORRIDOR[2], ORIGIN[0]+(right+100)/EAST)
+    n = max(CORRIDOR[3], ORIGIN[1]-(top-100)/NORTH)
+    query = f'''[out:json][timeout:90][bbox:{s},{w},{n},{e}];
+    (way[building];way[highway];way[railway];way[barrier];way[amenity];way[shop];
+    node[highway];node[barrier];node[shop];node[amenity];node[name];);out geom;'''
+    data = request_osm(query)
+    if len(data['elements']) < 3000:
+        raise ValueError('Incomplete neighborhood data')
     clip = box((w-ORIGIN[0])*EAST, (ORIGIN[1]-n)*NORTH, (e-ORIGIN[0])*EAST, (ORIGIN[1]-s)*NORTH)
     result = dict(source='© OpenStreetMap contributors · ODbL 1.0', timestamp=data['osm3s']['timestamp_osm_base'],
-                  bounds=BOUNDS, east=EAST, origin=ORIGIN, buildings=[], roads=[], paths=[], rail=[], places=[], gates=[])
+                  bounds=[w,s,e,n], east=EAST, origin=ORIGIN, buildings=[], roads=[], paths=[], rail=[], places=[], gates=[],
+                  ward=dict(id=relation, name=ward_name, sqKm=round(area.area/1e6,3),
+                            polygons=[[pack(ring.coords) for ring in [part.exterior,*part.interiors]] for part in get_parts(area)]))
     lanes, edges = [], []
     for v in data['elements']:
         t = v.get('tags', {})
@@ -63,7 +131,8 @@ def extract():
             if t.get('barrier') in ('gate', 'lift_gate'):
                 result['gates'].append(pack([xy(v)])[0])
             if name and (t.get('shop') or t.get('amenity') or kind or t.get('place')) or kind == 'traffic_signals':
-                result['places'].append([*pack([xy(v)])[0], name, t.get('name:te', ''), kind or t.get('shop') or t.get('amenity') or t.get('place')])
+                result['places'].append([*pack([xy(v)])[0], name, t.get('name:te', ''), kind or t.get('shop') or t.get('amenity') or t.get('place'),
+                                         dict(id=v['id'],business=bool(t.get('shop') or t.get('amenity') in ('cafe','restaurant','bank','pharmacy','fast_food','cinema','clinic','hospital','school','college','place_of_worship')))])
             continue
         pts = [xy(p) for p in v.get('geometry', []) if p]
         if len(pts) < 2:
@@ -72,7 +141,10 @@ def extract():
             shape = Polygon(pts)
             if shape.is_valid and shape.area > 2:
                 height = number(t.get('height')) or 3.2 * (number(t.get('building:levels')) or 0)
-                result['buildings'].append([v['id'], pack(pts), round(height, 1), name, t['building']])
+                meta = {k:t[k] for k in ('building:colour','building:material','roof:colour','roof:shape','name:te','religion') if k in t}
+                meta['use'] = t.get('shop') or t.get('amenity') or t.get('building:use') or ''
+                meta['heightSource'] = 'height' if number(t.get('height')) else 'levels' if height else 'unknown'
+                result['buildings'].append([v['id'], pack(pts), round(height, 1), name, t['building'],meta])
             continue
         for line in get_parts(LineString(pts).intersection(clip)):
             if line.geom_type != 'LineString' or line.length < .2:
@@ -89,7 +161,10 @@ def extract():
             width = measured or (count * 3.15 if count else WIDTH[kind.removesuffix('_link')] * (.78 if oneway else 1))
             width = round(max(3.2, min(width, 18)), 2)
             private = t.get('access') in ('private','no') or t.get('motor_vehicle') in ('private','no')
-            result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'class'])
+            if t.get('oneway') == '-1':
+                coords.reverse()
+            attrs = {k:t[k] for k in ('surface','sidewalk','name:te','bridge','tunnel','layer','lit','lanes','access','oneway') if k in t}
+            result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'class',attrs])
             lanes.append(line.buffer(width/2, quad_segs=4))
             if t.get('sidewalk') != 'no':
                 edges.append(line.buffer(width/2 + (.55 if width < 6 else 1.22), quad_segs=4))
@@ -99,9 +174,14 @@ def extract():
     result['asphalt'] = list(surfaces(pavement))
     result['edges'] = list(surfaces(shoulders))
     print(result['timestamp'], {k:len(v) for k,v in result.items() if isinstance(v,list)})
-    output = ROOT / 'public' / 'kachiguda.json'
+    enrich(result,area)
+    print(ward_name, result['ward']['sqKm'], result['coverage']['totals'])
     output.write_text(json.dumps(result, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
 
 
 if __name__ == '__main__':
-    extract()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--relation',type=int,default=7866628,help='OSM ward relation in the Hyderabad area')
+    parser.add_argument('--output',type=Path,default=ROOT / 'public' / 'kachiguda.json')
+    args=parser.parse_args()
+    extract(args.relation,args.output)

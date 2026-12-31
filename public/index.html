@@ -1583,9 +1583,7 @@ function namedStreets(cx,cz){
 function closestOn(s,x,z){const f=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)/(s.len*s.len),0,1),px=s.a[0]+s.dx*f,pz=s.a[1]+s.dz*f;return {x:px,z:pz,d:hypot(x-px,z-pz)}}
 function streetNameAt(d){const routeName=trip.turns.findLast(t=>t.at<=d+.1)?.road;return (routeName&&routeName!==trip.from?routeName:'')||roadAt(d).name||''}
 function streetGuidance(r){
- const [x,z]=worldPoint(r.position),now=streetNameAt(r.d);let close=null,range=105;
- if(!now)for(const segment of r.named||[]){const p=closestOn(segment,x,z);if(p.d<range){close=segment.name;range=p.d}}
- const road=$('road');road.dataset.label=now?'ON THIS STREET':close?'NEARBY STREET':'AREA';road.textContent=now|| (close?`${close} · ${round(range)} m away`:`Near ${r.d<r.length/2?fields[0].value:fields[1].value}`);
+ const now=streetNameAt(r.d);
  const next=r.turns[r.i],previous=r.turns[r.i-1];if(previous?.ask&&r.d<previous.at)return previous.label;if(!next)return 'Approaching destination';
  const upcoming=streetNameAt(min(r.length,next.at+2)),direction=next.label+(next.ask&&!next.road&&upcoming&&upcoming!==now?' · '+upcoming:'');
  return direction
@@ -2183,14 +2181,16 @@ const streetSuggestions=(()=>{
 function inspectStreet(pos){
  streetSuggestions.select(null);
  const out=$('inspectPlace');if(!inNeighborhood(pos)){out.textContent='Outside the detailed street map.';return}
- const [x,z]=worldPoint(pos);let nearest=12,label='Tap closer to a road.';
- const {roads,project}=nearbyData({...trip,position:pos});
- for(const [way,line,name,,,kind,restricted] of roads){
+ const [x,z]=worldPoint(pos),streets=[];let pick=null;
+ const data=nearbyData({...trip,position:pos}),{roads,project}=data;
+ for(const [way,line,name,w,,kind,restricted,,,properties={}] of roads){
   const points=line.map(project);for(let i=1;i<points.length;i++){const a=points[i-1],dx=points[i][0]-a[0],dz=points[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
-   const d=closestOn({a,dx,dz,len},x,z).d;if(d<nearest){streetSuggestions.select(name||restricted?null:way);nearest=d;label=(name||'Unnamed '+kind.replaceAll('_',' ')+' street')+(restricted?' · restricted access':'')+' · '+round(hypot(x-trip.x,z-trip.z))+' m straight line from you'}
+   const s={way,a,dx,dz,len,name,w,kind,restricted,properties,telugu:properties['name:te']},q=closestOn(s,x,z);streets.push(s);
+   if(q.d<(pick?.q.d??12))pick={s,q}
   }
  }
- out.textContent=label
+ if(pick&&!cleanStreetName(pick.s)&&!pick.s.restricted)streetSuggestions.select(pick.s.way);
+ out.textContent=pick?inspectionLabel(trip,pick,roadContext(trip,pick,mappedContext(streets,data))):'Tap closer to a road.'
 }
 function centerRoam(){streetSuggestions.select(null);$('inspectPlace').textContent='Tap a street to learn its name. The blue pin is where you paused.';city.jumpTo({center:trip.position,zoom:16.5,pitch:0,bearing:0})}
 function resumeRoam(){positionMarker?.remove();$('roamPanel').hidden=true;routeScreen('ride');trip.tilePos=null;trip.refresh=0;noise()}
@@ -2273,7 +2273,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
  roamingTraffic(r,dt);streetFrame();r.refresh-=dt;if(r.refresh>0)return;r.refresh=.12;
  const dx=r.park.x-r.x,dz=r.park.z-r.z,bearing=angle(Math.atan2(dx,-dz)-r.heading),dist=hypot(dx,dz);
  $('vehicleStatus').textContent=dist<3.3?'':`${abs(bearing)>2.35?'Behind':bearing<-.65?'Left':bearing>.65?'Right':'Ahead'} · parked ${models[save.model]} · ${round(dist)} m`;
-  const road=nearestSegment(r.driveways,r.x,r.z,r.heading);$('road').dataset.label='ON FOOT';$('road').textContent=road?.s.name||'Side street';$('landmark').textContent='';$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
+  streetHud(r);$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
  if(gesture)stopGesture('',true);
@@ -2320,13 +2320,96 @@ function toggleMapSize(){
  trip.inspected=null;if(large){halt(trip);if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
 }
 function cleanStreetName(s){return (s.name||s.telugu||'').replace(/\s+/g,' ').trim()}
-function roadContext(r,road,x,z){
- if(!road)return 'No street selected';
- const known=cleanStreetName(road);if(known)return known;
- let distance=Infinity,near='';for(const s of r.named){const q=closestOn(s,x,z);if(q.d<distance){near=cleanStreetName(s);distance=q.d}}
- const type=({residential:'Residential lane',service:'Service lane',living_street:'Residential lane',primary:'Main road',secondary:'Main road'})[road.kind]||'Street';
- const place=r.placeNodes.filter(p=>!['suburb','quarter','neighbourhood'].includes(p.kind)).map(p=>({name:p.name,d:hypot(x-p.x,z-p.z)})).sort((a,b)=>a.d-b.d)[0];
- return `${type} · name unknown${near&&distance<180?' · near '+near:place?.d<100?' · near '+place.name:''}`
+// The extract retains 0.1 m coordinates, not node IDs. Join shared vertices only,
+// never line intersections. These are undirected orientation distances, not directions.
+const contextGraphs=new WeakMap();
+function contextGraph(streets,places,rails){
+ const vertices=new Map(),edges=new Map();
+ function vertex(x,z,layer){
+  const key=`${round(x*10)}:${round(z*10)}:${layer}`;
+  if(!vertices.has(key))vertices.set(key,[]);return vertices.get(key)
+ }
+ for(const s of streets){
+  if(s.restricted)continue;
+  const tags=s.properties||{},layer=Number(tags.layer)||(tags.bridge&&tags.bridge!=='no'?1:tags.tunnel&&tags.tunnel!=='no'?-1:0);
+  const a=vertex(...s.a,layer),b=vertex(s.a[0]+s.dx,s.a[1]+s.dz,layer);
+  const edge={s,a,b,layer,marks:[]};edges.set(s,edge);a.push(edge);b.push(edge)
+ }
+ function crossesRail(p,q){
+  const side=(a,b,x,z)=>(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0]);
+  return rails.some(([a,b])=>min(a[0],b[0])<=max(p.x,q.x)&&max(a[0],b[0])>=min(p.x,q.x)&&
+   min(a[1],b[1])<=max(p.z,q.z)&&max(a[1],b[1])>=min(p.z,q.z)&&
+   side(a,b,p.x,p.z)*side(a,b,q.x,q.z)<=0&&side([p.x,p.z],[q.x,q.z],...a)*side([p.x,p.z],[q.x,q.z],...b)<=0)
+ }
+ for(const p of places){
+  if(!p.name||['suburb','quarter','neighbourhood'].includes(p.kind))continue;
+  // Snap once, before searching. A point on an isolated road cannot migrate to a reachable one.
+  let best=null;
+  for(const s of streets){
+   if(abs(p.x-s.a[0])>abs(s.dx)+20||abs(p.z-s.a[1])>abs(s.dz)+20)continue;
+   const q=closestOn(s,p.x,p.z);if(!best||q.d<best.q.d)best={s,q}
+  }
+  if(!best)continue;
+  const {s,q}=best,edge=edges.get(s);
+  if(!edge||edge.layer||q.d>s.w/2+8||crossesRail(p,q))continue;
+  edge.marks.push({name:p.name,at:hypot(q.x-s.a[0],q.z-s.a[1])})
+ }
+ return edges
+}
+function streetCues(edges,s,q){
+ const start=edges.get(s),limit=180,dist=new Map(),queue=[];let cross=null,mark=null;
+ if(!start)return {};
+ function visit(node,d){if(d<=limit&&d<(dist.get(node)??Infinity)){dist.set(node,d);queue.push({node,d})}}
+ function landmarks(edge,at,d){for(const p of edge.marks){const metres=d+abs(at-p.at);if(metres<=limit&&(!mark||metres<mark.d))mark={name:p.name,d:metres}}}
+ const at=hypot(q.x-s.a[0],q.z-s.a[1]),on=cleanStreetName(s);
+ landmarks(start,at,0);visit(start.a,at);visit(start.b,max(0,s.len-at));
+ while(queue.length){
+  queue.sort((a,b)=>b.d-a.d);const {node,d}=queue.pop();if(d>dist.get(node))continue;
+  for(const edge of node){
+   const name=cleanStreetName(edge.s),forward=node===edge.a;
+   if(!cross&&name&&name!==on)cross={name,d};
+   landmarks(edge,forward?0:edge.s.len,d);visit(forward?edge.b:edge.a,d+edge.s.len)
+  }
+ }
+ return {cross,mark}
+}
+function mappedContext(streets,data){
+ const rails=[],places=[];
+ if(data){
+  for(const [kind,line] of data.rail)if(kind==='rail'){
+   const pts=line.map(data.project);for(let i=1;i<pts.length;i++)rails.push([pts[i-1],pts[i]])
+  }
+  for(const record of data.places){const [x,z]=data.project(record);places.push({x,z,name:record[2]||record[3],kind:record[4]})}
+ }
+ return contextGraph(streets,places,rails)
+}
+function roadContext(r,pick,graph){
+ if(r.memory)return {title:'Memory run',detail:'',place:''};
+ if(!pick||pick.gap>(r.walking?4:1))return {title:$('cityName').textContent,detail:'',place:''};
+ if(pick.s.id==null&&pick.gap!=null){
+  const name=!r.roam&&!r.walking&&r.deviation<=9?streetNameAt(r.d):'';
+  return {name,title:name||$('cityName').textContent,detail:'',place:''}
+ }
+ const {s,q}=pick,name=cleanStreetName(s);
+ if(!graph){
+  if(!contextGraphs.has(r.mapStreets))contextGraphs.set(r.mapStreets,mappedContext(r.mapStreets,nearbyData(r)));
+  graph=contextGraphs.get(r.mapStreets)
+ }
+ const {cross,mark}=streetCues(graph,s,q);
+ const type=({residential:'Residential lane',service:'Service lane',living_street:'Residential lane',primary:'Main road',secondary:'Main road'})[s.kind]||'Street';
+ const cue=p=>p?`${p.name} · ~${round(p.d)} m along streets`:'';
+ return {name,title:name||`${type} · name unknown`,detail:cue(cross),place:cue(mark),cross,mark}
+}
+function streetHud(r){
+ const pick=nearestSegment(r.driveways,r.x,r.z,r.heading),info=roadContext(r,pick),road=$('road');
+ road.dataset.label=r.memory?'MEMORY':(r.walking?'ON FOOT · ':'')+(info.name?(pick.gap>0?'BESIDE STREET':'ON THIS STREET'):info.detail?'UNNAMED LANE · CROSS STREET':'AREA');
+ road.textContent=info.name||info.detail||info.title;
+ $('landmark').textContent=[info.name&&info.detail,info.place].filter(Boolean).join(' · ')
+}
+function straightDistance(r,pick){return `${round(hypot(pick.q.x-r.x,pick.q.z-r.z))} m straight line from you`}
+function inspectionLabel(r,pick,info){
+ if(r.memory)return info.title;
+ return [info.title,pick.s.restricted&&'restricted access',info.detail&&'near '+info.detail,info.place,straightDistance(r,pick)].filter(Boolean).join(' · ')
 }
 dashboardMap.onclick=e=>{
  if(!dashboardMap.classList.contains('large')){trip.inspected=null;return toggleMapSize()}
@@ -2347,11 +2430,11 @@ function drawExploreMap(r,x,z){
  const compact=str=>large?str:str.replace(/Kacheguda Railway Station Bus Stop/i,'Station bus stop').replace(/TGSRTC Kacheguda Bus Station Inner Road/i,'Bus Station Inner Rd').replace(/Kacheguda Railway Station/i,'Kacheguda Station').replace(/Kacheguda Bus Station/i,'Bus Station').replace(/ Road\b/g,' Rd').replace(/ Junction\b/g,' Jn');
  c.fillStyle='#0e202e';c.fillRect(0,0,720,600);c.lineJoin=c.lineCap='round';
  for(const ring of r.solid){c.fillStyle='#203848';c.beginPath();for(const p of ring)c.lineTo(...project(...p));c.fill()}
- const here=nearestSegment(r.driveways,x,z,r.heading),on=here&&here.gap<=.7?cleanStreetName(here.s):'';
+ const here=nearestSegment(r.driveways,x,z,r.heading),on=!r.memory&&here&&here.gap<=.7?cleanStreetName(here.s):'';
  const roads=new Map();
  for(const s of r.mapStreets){const a=project(...s.a),b=project(s.a[0]+s.dx,s.a[1]+s.dz),name=cleanStreetName(s);
   line(a,b,s.restricted?'#394354':on&&name===on?'#459c94':'#526b80',max(7,k*s.w));
-  if(!name)continue;
+  if(!name||r.memory)continue;
   const key=name.toLowerCase();if(!roads.has(key))roads.set(key,{name,d:Infinity,points:[]});const road=roads.get(key);
   const q=closestOn(s,x,z);road.d=min(road.d,q.d);
   // Try several anchors per road. Its nearest vertex can be off-screen or under the player.
@@ -2383,22 +2466,32 @@ function drawExploreMap(r,x,z){
  const places=[...r.sites.filter(s=>!s.shops).map(s=>({name:s.name,x:s.mx,z:s.mz})),...r.placeNodes.filter(s=>!['neighbourhood','suburb','quarter'].includes(s.kind)),...localPoints.map(s=>{const [x,z]=worldPoint(s.pos);return {x,z,name:s.name}})].map(p=>({...p,d:hypot(x-p.x,z-p.z)})).sort(byDistance);
  const unique=[];for(const p of places){const tag=n=>n.toLowerCase().replace(/tgsrtc|,|kacheguda|kachiguda|\s/g,'');if(!unique.some(q=>q.name===p.name||hypot(p.x-q.x,p.z-q.z)<(tag(p.name)===tag(q.name)?60:8)))unique.push(p)}
  // Prioritize different named streets, while reserving space for a local landmark.
+ const picked=large?r.inspected:null,info=roadContext(r,picked||here);
+ const connected=roads.get(info.cross?.name.toLowerCase());if(connected)streetLabel(connected);
+ const landmark=unique.find(p=>p.name===info.mark?.name);if(landmark)label(landmark,false);
  const cross=nearRoads.filter(s=>s.name!==on);let placed=0;
  for(const s of cross){if(streetLabel(s))placed++;if(placed>=2)break}
- for(const p of unique)if(label(p,false))break;
+ if(!r.memory)for(const p of unique)if(label(p,false))break;
  for(const s of nearRoads)streetLabel(s);
- for(const p of unique)label(p,false);
- const picked=large&&r.inspected;
+ if(!r.memory)for(const p of unique)label(p,false);
  if(picked){const {s,q}=picked;line(project(...s.a),project(s.a[0]+s.dx,s.a[1]+s.dz),'#ffcd62',5);dot(...project(q.x,q.z),9,'#ffcd62')}
  if(guided){const [u,v]=project(...r.path.at(-1)),dx=u-360,dz=v-295,f=min(1,340/max(1,abs(dx)),(dz>0?154:277)/max(1,abs(dz)));dot(360+dx*f,295+dz*f,14,'#ffca54')}
  dot(360,295,34,'#143348bb');c.fillStyle='#d1ff48';c.beginPath();c.moveTo(360,260);c.lineTo(384,322);c.lineTo(360,311);c.lineTo(336,322);c.fill();
  dot(668,53,40,'#081b2b');c.textAlign='center';c.fillStyle='white';c.font='bold 22px system-ui';c.fillText('N',668,61);dot(668-30*sinH,53-30*cosH,6,'#ff8268');
- c.fillStyle='#071520';c.fillRect(0,476,720,124);c.textAlign='left';c.fillStyle='#b4cbd9';c.font='bold 25px system-ui';c.fillText(`${on?'ON':nearRoads.length?'NEAR':'AREA'}  ·  ${['N','NE','E','SE','S','SW','W','NW'][mod(round(r.heading*4/PI),8)]}`,22,512);
- const caption=picked?roadContext(r,picked.s,picked.q.x,picked.q.z):on||nearRoads[0]?.name||unique[0]?.name||$('cityName').textContent;
- if(large){box(6,481,350,45,'#071520');c.fillStyle='#ffe491';c.font='bold 21px system-ui';c.fillText(picked?'SELECTED STREET':'TAP A STREET FOR ITS NAME',20,512,330)}
- c.font=`bold ${picked&&caption.length>33?22:38}px system-ui`;c.fillStyle='#effffc';c.fillText(compact(caption),20,565,620);c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
- c.font='23px system-ui';c.fillStyle='#e2faff';c.fillText('50 m',365,512);line([436,504],[436+50*k,504],'#defaff',4);
- dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':on?'On':'Near'} ${caption}. ${labels.join(', ')}`)
+ c.fillStyle='#071520';c.fillRect(0,476,720,124);c.textAlign='left';
+ const caption=picked?inspectionLabel(r,picked,info):[info.title,info.detail,info.place].filter(Boolean).join(' · ');
+ const bearing=['N','NE','E','SE','S','SW','W','NW'][mod(round(r.heading*4/PI),8)];
+ c.fillStyle='#ffe491';c.font=`bold ${large?23:31}px system-ui`;
+ const title=!large&&!info.name&&info.title.includes('name unknown')?'Unnamed lane':compact(info.title);
+ c.fillText((picked?'Selected · ':bearing+' · ')+title+(picked?.s.restricted?' · restricted':''),18,508,large?468:393);
+ const scaleX=large?568:515;
+ c.fillStyle='#e2faff';c.font=`bold ${large?21:28}px system-ui`;c.fillText('50 m',large?504:421,508);line([scaleX,501],[scaleX+50*k,501],'#defaff',4);
+ c.fillStyle='#effffc';c.font=`bold ${large?25:34}px system-ui`;
+ c.fillText(compact(info.detail||info.place||(large?'Tap a street to inspect':'')),18,info.detail&&info.place||large?549:568,628);
+ if(info.detail&&info.place){c.font=`bold ${large?21:32}px system-ui`;c.fillStyle='#9ce8ab';c.fillText(compact(info.place),18,588,picked?405:625)}
+ if(picked&&!r.memory){c.font='bold 21px system-ui';c.fillStyle='#e2faff';c.fillText(straightDistance(r,picked),436,588,271)}
+ c.font='bold 38px system-ui';c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
+ dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${labels.join(', ')}`)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
@@ -2435,17 +2528,13 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(!r.roam&&remaining<7&&abs(r.v)<.3&&r.travel>15){if(!r.explore)return finishRoute(r);$('arrivedAt').textContent=r.to||fields[1].value;$('score').textContent='You found it!';$('recap').textContent=`You travelled ${round(r.travel)} m on your own. The suggested route was ${round(r.length)} m.`;$('anotherRide').hidden=!r.id;routeScreen('arrived');fitTrip();return}
  updateDriveSound(r,dt);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;drawExploreMap(r,r.x,r.z);if(!r.roam)showLandmark(r.position);showRoughArea(r.position);
- let nearest=Infinity,street='';for(const seg of r.named){const q=closestOn(seg,r.x,r.z),score=q.d+8*(1-abs((seg.dx*sin(r.heading)-seg.dz*cos(r.heading))/seg.len));if(score<nearest){nearest=score;street=seg.name}}
- $('road').dataset.label=nearest<4?'ON THIS STREET':nearest<85?'NEARBY STREET':'AREA';$('road').textContent=nearest<85?street:$('cityName').textContent;
- if(r.roam){const current=nearestSegment(r.driveways,r.x,r.z,r.heading),street=current?.s.name;
-  const around=[...r.placeNodes,...r.sites.filter(s=>!s.shops).map(s=>({name:s.name,x:s.mx,z:s.mz}))].map(v=>({...v,dist:hypot(v.x-r.x,v.z-r.z)})).sort((a,b)=>a.dist-b.dist);
-  const place=around[0];$('road').dataset.label=street?'ON THIS STREET':'NEARBY';$('road').textContent=street||(place?place.name:'Kachiguda area');
-  $('direction').textContent='';$('landmark').textContent=street&&place?.dist<85?`${place.name}${place.telugu?' · '+place.telugu:''} · ${round(place.dist)} m`:'';
+ streetHud(r);
+ if(r.roam){$('direction').textContent='';
   $('feedback').textContent=clock<r.impactUntil?r.exchange:'';
   $('cruise').textContent=r.auto?'Stop cruise':'Cruise';return}
  if(!r.explore){routeLabels(r,remaining);return}
  $('direction').textContent=remaining<7?'Destination · stop zone':`${r.to||fields[1].value} · ${round(remaining)} m straight line`;
- $('landmark').textContent=r.deviation>9?`Off the suggested route by ${round(r.deviation)} m`:'Blue line: suggested route · yellow dot: destination';
+ if(!$('landmark').textContent&&!r.memory)$('landmark').textContent=r.deviation>9?`Off the suggested route by ${round(r.deviation)} m`:'Blue line: suggested route · yellow dot: destination';
  $('tripInfo').textContent=`Explore · ${models[save.model]} · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
   $('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:''
 }
@@ -2454,17 +2543,13 @@ function moveVehicle(r,x,z,h){const from={x:r.x,z:r.z,h:r.heading};releaseContac
  const hit=fleetHit(streetCar,from,streetFleet,{x,z,h});if(!hit)return true;stopMapped(hit,from);return false
 }
 function routeLabels(r,remaining){
- const pos=r.position,next=r.turns[r.i],off=r.deviation>9,direction=off?'':streetGuidance(r);
+ const next=r.turns[r.i],off=r.deviation>9,direction=off||r.memory?'':streetGuidance(r);
  $('direction').textContent=remaining<7?'Destination · stop zone':r.memory?'Memory run':off?`${round(r.deviation)} m from the suggested route`:direction+' · '+max(0,round(next.at-r.d))+' m';
  $('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:'';
  if(!off&&!r.memory&&next&&r.spoken!==next.at&&next.at-r.d<65){speak(direction);r.spoken=next.at}
  $('tripInfo').textContent=`${models[save.model]} · ${round(off?remaining:r.length-r.d)} m ${off?'straight line':'left'} · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
- if(!city.isStyleLoaded()&&!city.getLayer('poi_r1'))return;
- const labels=city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'});let closest=90,name='';for(const f of labels){if(f.geometry.type!=='Point'||!f.properties.name)continue;const q=f.geometry.coordinates,metres=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(q));if(metres<closest){closest=metres;name=f.properties['name:en']||f.properties.name}}
- const [px,pz]=worldPoint(pos);let cue='',range=105;
-  for(const s of r.sites||[]){if(s.shops)continue;const dx=s.mx-px,dz=s.mz-pz,d=hypot(dx,dz),ahead=dx*sin(r.heading)-dz*cos(r.heading),side=dx*cos(r.heading)+dz*sin(r.heading);if(d<range&&ahead>-12){range=d;cue=`${abs(side)<6?'Ahead':side<0?'On your left':'On your right'} · ${s.name} · ${round(d)} m`}}
-  const junction=!off&&r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
- $('landmark').textContent=junction?`Near ${junction.name} · ${max(0,round(junction.at-r.d))} m along route`:cue||(name?'Nearby · '+name+' · '+round(closest)+' m':'')
+ if(!r.memory&&!off&&!$('landmark').textContent){const junction=r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
+  if(junction)$('landmark').textContent=`Near ${junction.name} · ${max(0,round(junction.at-r.d))} m along route`}
 }
 function pedal(p,down){if(abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
 for(const [id,key] of [['holdGas','gas'],['holdBrake','brake']]){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(trip,key==='brake');trip[key]=true;if(key==='brake')trip.auto=false};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(trip)trip[key]=false}}

@@ -30,7 +30,7 @@ async function check(browser,mobile,before=false){
   const {x,y}=city.project([origin[0]+3051.45/east,origin[1]+1023.35/111195]);return [x,y];
  });
  if(mobile)await page.touchscreen.tap(...point);else await page.mouse.click(...point);
- await page.waitForFunction(()=>document.querySelector('#inspectPlace').textContent.startsWith('Unnamed residential'));
+  await page.waitForFunction(()=>/Residential lane · name unknown/i.test(document.querySelector('#inspectPlace').textContent));
  await shot(before?'before':mobile?'phone-map':'after');
  if(before)return page.close();
  const parents=page.locator('#streetParents'),name=page.locator('#streetProposal'),save=button('Save draft');

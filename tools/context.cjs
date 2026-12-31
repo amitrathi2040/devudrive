@@ -1,0 +1,75 @@
+// node tools/context.cjs [--capture BASE_SHA] with Chrome and playwright-core
+const {chromium}=require('playwright-core');
+const {readFileSync}=require('node:fs');
+const {execFileSync}=require('node:child_process');
+const {createServer}=require('node:http');
+const assert=require('node:assert/strict');
+const capture=process.argv[2]==='--capture';
+const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
+const server=createServer((req,res)=>{
+ const data=req.url==='/kachiguda.json';
+ res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
+ res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
+});
+async function check(browser,mobile,base=false){
+ const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});
+ const errors=[];page.on('pageerror',e=>{if(!errors.length)console.error(e);errors.push(e.message)});
+ await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
+ await page.getByRole('button',{name:/Start ride/}).click();
+ await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length);
+ const road=page.locator('#road'),map=page.locator('#exploreMap');
+ await page.waitForFunction(()=>$('road').textContent==='Kachiguda Station Road');
+ // Public unnamed lane, midway along the first segment west of the bus stop.
+ await page.evaluate(()=>{
+  const s=trip.mapStreets.find(s=>s.id===160458041&&s.len>50);
+  Object.assign(trip,{x:s.a[0]+s.dx/2,z:s.a[1]+s.dz/2,heading:Math.atan2(s.dx,-s.dz),refresh:0});driveTrip(0);
+ });
+ await page.waitForTimeout(600);
+ const shot=async name=>{if(capture)await page.screenshot({path:`docs/review/context/${name}.jpg`,quality:87})};
+ await shot(base?'before':mobile?'mobile':'after');
+ console.log(base?'Before':mobile?'Phone':'Desktop',await road.textContent(),await page.locator('#landmark').textContent(),await map.getAttribute('aria-label'));
+ if(base)return page.close();
+ assert.match(await road.textContent(),/Kachiguda Station Road.*27 m along streets/);
+ assert.match(await page.locator('#landmark').textContent(),/Bus Stop.*along streets/);
+ assert.match(await map.getAttribute('aria-label'),/name unknown.*27 m along streets/);
+ assert.ok((await road.boundingBox()).x+(await road.boundingBox()).width<=(await map.boundingBox()).x);
+ await map.click();
+ const rect=await map.boundingBox();
+ await map.click({position:{x:360*rect.width/720,y:250*rect.height/600}});
+ assert.match(await map.getAttribute('aria-label'),/Selected .*name unknown.*Inner Road.*2[5-8] m along streets.*Bus Stop.*2[12] m straight line/);
+ if(!mobile)await shot('inspection');
+ await map.click();
+ const inspected=await page.evaluate(()=>{inspectStreet(trip.position);return $('inspectPlace').textContent});
+ assert.match(inspected,/name unknown.*Station Road.*27 m along streets.*0 m straight line/);
+ if(!mobile){
+  const cases=await page.evaluate(()=>{
+   const segment=(x,z,dx,dz,name='',properties={})=>({a:[x,z],dx,dz,len:hypot(dx,dz),w:4,name,properties});
+   const lane=segment(0,0,40,0),q={x:10,z:0};
+   const streets=[lane,segment(10,-20,0,40,'Crosses without junction'),segment(0,0,0,20,'Flyover',{bridge:'yes'}),
+    segment(0,0,0,-50,'Private',{access:'private'}),segment(0,0,-35,0),segment(-35,0,0,10,'West'),
+    segment(40,0,0,10),segment(40,10,12,0,'East'),segment(0,5,20,0,'Isolated')];
+   streets[3].restricted=true;
+   const places=[{name:'Across rail',x:15,z:-4},{name:'Disconnected',x:12,z:5},{name:'School',x:42,z:7}];
+   const rails=[[[0,-2],[25,-2]]];
+   return [streets,streets.slice(0,4)].map(list=>streetCues(contextGraph(list,places,rails),lane,q));
+  });
+  assert.deepEqual(cases[0],{cross:{name:'East',d:40},mark:{name:'School',d:37}});
+  assert.equal(cases[1].cross,null);
+ }
+ if(mobile)await page.locator('#dismount').tap();else await page.keyboard.press('f');
+ await page.waitForFunction(()=>trip.walking&&$('road').dataset.label.includes('ON FOOT'));
+ assert.match(await road.textContent(),/along streets/);
+ assert.match(await page.locator('#landmark').textContent(),/Bus Stop/);
+ await page.evaluate(()=>{trip.memory=true;trip.refresh=0;walkFrame(trip,0)});
+ assert.doesNotMatch(await map.getAttribute('aria-label'),/Station|Bus Stop|along streets/);
+ assert.equal(await page.locator('#landmark').textContent(),'');
+ assert.deepEqual(errors,[]);await page.close();
+}
+server.listen(0,'127.0.0.1',async()=>{
+ let browser;
+ try{
+  browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  if(capture)await check(browser,false,true);
+  await check(browser,false);await check(browser,true);
+ }catch(error){console.error(error);process.exitCode=1}finally{await browser?.close();server.close()}
+});

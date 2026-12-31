@@ -1552,6 +1552,16 @@ function mappedImpact(other){
  // A scene belongs to the driver; traffic nudging the parked car while you walk stays a dialogue line.
  collisionDialogue(r,speed);if(!r.walking)startCrash(r,other,speed);
 }
+function pedestrianHit(r,from,to){
+ const personShape={w:.5,d:.5};
+ return (r.walkers||[]).find(p=>{if(p.crowd)return false;const pose=walkerPose(p);
+  return sweptContact(streetCar.userData,from,to,{position:pose,rotation:{y:-pose.h},userData:personShape})});
+}
+function pedestrianImpact(r,p,speed){
+ impactSound(speed);motionKick(r,speed,true);damageVehicle(streetCar,speed);r.v=0;r.gas=false;r.auto=false;r.drag=0;
+ if(clock>=r.impactUntil){r.impactUntil=clock+5;collisionDialogue(r,speed)}
+ startCrash(r,null,speed,p)
+}
 // Crash aftermath (#94): harder impacts draw people over; a big crash brings a 108 ambulance. Nobody is shown hurt.
 let crash=null,siren=null,ambulance=null;
 const crashGroup=new T.Group();crashGroup.name='Crash scene';
@@ -1608,12 +1618,12 @@ function routePose(route,d){const {pts,dist}=route;d=clamp(d,0,route.length);let
  const a=pts[i-1],b=pts[i],f=(d-dist[i-1])/max(1e-6,dist[i]-dist[i-1]);return {x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,h:Math.atan2(b[0]-a[0],-(b[1]-a[1]))}}
 // A person walks from where they are to a spot near the crash and back, never through a building or a prop.
 function walkable2(r,ax,az,bx,bz){const d=hypot(bx-ax,bz-az);for(let t=0;t<=d;t+=.5){const x=ax+(bx-ax)*t/max(d,1e-6),z=az+(bz-az)*t/max(d,1e-6);if(r.solidAt(x,z,.25)||r.propAt(x,z,0,.4,.4,.02)&&t>.6&&t<d-.6)return false}return true}
-function startCrash(r,other,speed){
- const tier=crashTier(speed);if(!tier||!r.loaded)return;
+function startCrash(r,other,speed,pedestrian=null){
+ const tier=pedestrian?2:crashTier(speed);if(!tier||!r.loaded)return;
  if(crash&&crash.trip===r&&clock-crash.at<45&&tier<=crash.tier)return;
  if(crash)endCrash();
- const x=(r.x+other.g.position.x)/2,z=(r.z+other.g.position.z)/2;
- crash={trip:r,tier,at:clock,x,z,cars:[streetCar,other.g],other,walkers:r.walkers,crowd:[],smoke:[],route:null,amb:null,stage:'gather',okayAt:Infinity};
+ const hit=pedestrian?walkerPose(pedestrian):null,x=hit?(r.x+hit.x)/2:(r.x+other.g.position.x)/2,z=hit?(r.z+hit.z)/2:(r.z+other.g.position.z)/2;
+ crash={trip:r,tier,at:clock,x,z,cars:other?[streetCar,other.g]:[streetCar],other,pedestrian,walkers:r.walkers,crowd:[],smoke:[],route:null,amb:null,stage:'gather',okayAt:Infinity};
  if(!crashGroup.parent)streetScene.add(crashGroup);
  if(tier===2){impactFlash.classList.remove('on');void impactFlash.offsetWidth;impactFlash.classList.add('on')}
  // Debris on the road: glass, trim and paint chips.
@@ -1638,9 +1648,9 @@ function startCrash(r,other,speed){
   if(tx===null)continue;
   const p={x:sx,z:sz,dx:1,dz:0,range:0,seed:rand(clock+n),task:'stand',temp:true};p.look=pedestrianLook(p.seed);r.walkers.push(p);gather(p,[sx,sz],[tx,tz],[sx,sz],0,.8+n*.25,tier===2&&n%3===0)}
  // The other driver steps out to check on the player.
- const o=other.g,side=[1,-1].map(s=>[o.position.x+cos(o.rotation.y)*s*(o.userData.w/2+.7),o.position.z-sin(o.rotation.y)*s*(o.userData.w/2+.7)]).find(([px,pz])=>!r.solidAt(px,pz,.3)&&!r.propAt(px,pz,0,.42,.42,.04));
- if(side&&!o.userData.bike){const p={x:side[0],z:side[1],dx:1,dz:0,range:0,seed:rand(clock*7),task:'stand',temp:true};p.look=pedestrianLook(p.seed);r.walkers.push(p);gather(p,side,side,side,0,.3,false)}
- crashNews(tier===2?'Big crash! Hazard lights on · people nearby are calling 108 for an ambulance':'Hard bump! Hazard lights on · people are coming to check');
+ if(other){const o=other.g,side=[1,-1].map(s=>[o.position.x+cos(o.rotation.y)*s*(o.userData.w/2+.7),o.position.z-sin(o.rotation.y)*s*(o.userData.w/2+.7)]).find(([px,pz])=>!r.solidAt(px,pz,.3)&&!r.propAt(px,pz,0,.42,.42,.04));
+  if(side&&!o.userData.bike){const p={x:side[0],z:side[1],dx:1,dz:0,range:0,seed:rand(clock*7),task:'stand',temp:true};p.look=pedestrianLook(p.seed);r.walkers.push(p);gather(p,side,side,side,0,.3,false)}}
+ crashNews(pedestrian?'Pedestrian collision! 108 has been called · give responders space':tier===2?'Big crash! Hazard lights on · people nearby are calling 108 for an ambulance':'Hard bump! Hazard lights on · people are coming to check');
 }
 function gather(p,from,to,home,end,delay,phone){const m={p,from,to,home,end,start:crash.at+delay,leaveAt:Infinity,phone};p.crowd=m;crash.crowd.push(m);return m}
 function crowdPose(p,look,t){
@@ -1668,7 +1678,7 @@ function updateCrash(r,dt){
  for(const g of c.cars)for(const m of g.userData.blink||[])m.color.set(blink);
  // Traffic holds back around the scene.
  for(const t of streetFleet)if(t.g.visible&&t!==c.other&&(hypot(t.g.position.x-c.x,t.g.position.z-c.z)<26||c.amb&&hypot(t.g.position.x-c.amb.position.x,t.g.position.z-c.amb.position.z)<14))t.yieldUntil=clock+.5;
- c.other.yieldUntil=clock+.5;
+ if(c.other)c.other.yieldUntil=clock+.5;
  for(const [i,m] of c.smoke.entries()){const life=2.4,k=mod(age+i*life/c.smoke.length,life)/life,fade=clamp((c.okayAt+6-clock)/6,0,1);
   const h=r.walking?r.park?.h??r.heading:r.heading,bx=(r.walking?r.park?.x:r.x)??r.x,bz=(r.walking?r.park?.z:r.z)??r.z,d=streetCar.userData.d*.4;
   m.position.set(bx+sin(h)*d+sin(i*2.3)*k*.6,.9+k*2.2,bz-cos(h)*d+cos(i*1.7)*k*.6);m.scale.setScalar(.22+k*.75);m.material.opacity=(age<.4?0:.5*(1-k))*fade}
@@ -3318,7 +3328,14 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
    if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
   }
-  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)}else r.v=0;
+  if(!r.blocked){
+   const from={x:r.x,z:r.z,h:r.heading},heading=r.heading+delta;
+   if(moveVehicle(r,x,z,heading)){
+    const person=abs(r.v)>.4&&abs(distance)>.001?pedestrianHit(r,from,{x,z,h:heading}):null;
+    if(person)pedestrianImpact(r,person,abs(r.v));
+    else{const moved=hypot(x-r.x,z-r.z);r.heading=heading;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)}
+   }else r.v=0
+  }else r.v=0;
   if(abs(distance)>.001||r.blocked)surfaceNotice(r);
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
@@ -3352,13 +3369,12 @@ function openGround(r,x,z,h,road){
  if(r.propAt?.(x,z,h,w,d))return 'prop';
  if((r.rails||[]).some(s=>closestOn(s,x,z).d<s.w/2+reach))return 'rail';
  if(r.paths.some(s=>closestOn(s,x,z).d<s.w/2+reach*.6))return 'path';
- if((r.walkers||[]).some(p=>walkerGap(p,x,z)<reach+.5))return 'people';
  return 'open'
 }
 const surfaceNotes={
  prop:'Something in the way · trees, poles and parked bikes are solid',
  open:'Open ground · explore slowly, 15 km/h limit',building:'Building ahead · solid, you can’t drive through',rail:'Railway · keep off the tracks',
- path:'Footpath or steps · for people on foot',people:'People here · find another way',far:'Too far from the street · head back to the road',
+ path:'Footpath or steps · for people on foot',far:'Too far from the street · head back to the road',
  learn:'Guided and memory runs stay on real roads'
 };
 function surfaceNotice(r){

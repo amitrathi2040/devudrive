@@ -662,8 +662,9 @@ function addRegistration(g,id,electric=false,commercial=false){
  m.registration=registration(id);m.electric=electric;
  const width=bike?.33:auto?.45:d>5?.66:.56;
  // Keep the ambulance registration below its loading floor and swinging doors.
- const rear=bike?(type===5?[.398,.899]:type===7?[.59,.933]:[.59,.941]):auto?[.57,1.325]:[id===900?.5:.635,d/2+.038];
- const front=bike?(type===5?[.807,-.657]:type===7?[.804,-.744]:[.88,-.772]):auto?[.81,-1.104]:[id===900?.63:.52,-d/2-.038];
+ const plateZ=d/2+(id===900?.029:.038);
+ const rear=bike?(type===5?[.398,.899]:type===7?[.59,.933]:[.59,.941]):auto?[.57,1.325]:[id===900?.5:.635,plateZ];
+ const front=bike?(type===5?[.807,-.657]:type===7?[.804,-.744]:[.88,-.772]):auto?[.81,-1.104]:[id===900?.63:.52,-plateZ];
  plateFace(batch,m.registration,row,0,...rear,0,width);
  plateFace(batch,m.registration,row,0,...front,PI,width);
  m.plates=plateMesh(batch);g.add(m.plates)

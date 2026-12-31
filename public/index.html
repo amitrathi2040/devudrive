@@ -78,6 +78,8 @@
 }
 @media(max-width:365px){.setup header{justify-content:center}.pick{font-size:12px}.rideBox{padding:10px}}
 #local.keyboard #rideControls{display:none}#local #feedback:empty{display:none}#local #feedback{margin:4px 0 0;text-align:left}#local #guidance #choices{margin-top:6px}#local #guidance #choices button{flex:1;padding:7px 3px}
+#local #exploreMap{top:12px;right:12px;bottom:auto;width:clamp(174px,18vw,260px);height:auto;aspect-ratio:1;box-shadow:0 5px 18px #0006}#local.exploring #photoCue{display:block;top:calc(clamp(174px,18vw,260px) + 25px);right:12px;width:clamp(174px,18vw,260px)}#local.exploring #photoCue[hidden],#local.exploring.roaming #photoCue{display:none}
+@media(max-width:730px),(max-height:540px){#local #exploreMap{top:6px;right:5px;width:min(30vw,145px)}#local.exploring #guidance{width:calc(100% - min(30vw,145px) - 18px);top:6px;left:5px;padding:6px;max-width:365px}#local.exploring #photoCue,#local.exploring #compareStreet,#local.exploring #tripInfo{display:none}#local.exploring #glance button{font-size:11px;padding:5px}#local.exploring #guideView{font-size:12px;width:84px;padding:4px}#local.exploring #road{font-size:13px}#local #guidance #mobility button,#local #guidance #mobility select{font-size:11px;padding:5px;max-width:112px}#local.exploring #direction{font-size:13px}}
 </style></head><body>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
@@ -124,7 +126,7 @@
   <div id="tripPreview" hidden><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
    <p>Car directions only, even if you switch vehicles.</p>
    <div id="plannerReview"></div>
-   <div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">Drive in 3D lets you take side streets. Guided and Memory follow the route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
+   <div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">You steer in every mode. Memory hides the suggested route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
    <button onclick="planReturn()">Plan return drive</button>
   </div>
   <template id="reviewTemplate">
@@ -138,6 +140,7 @@
   </template>
   <button id="example" onclick="sampleTrip()">Try Kachiguda → Jagdish Market</button>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
+  <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
   <p>These are driving routes, not cycling or skating directions. Traffic is simulated and buildings are approximate. Practice with an adult and check the real route together. Searches go to Photon and route pins to OSRM.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
@@ -937,7 +940,7 @@ function roamingTraffic(r,dt){
   }
   const before={x:p.x,z:p.z,h:t.g.rotation.y,edge:t.edge,progress:t.progress,visible:t.g.visible};
   const braking=redLightAhead(r,t,dt);
-  const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<8&&abs(x*t.edge.dz-z*t.edge.dx)<1.6});
+  const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
   t.v=clamp(t.v+(blocked?-9:2)*dt,0,t.speed);t.progress+=dt*t.v;
   while(t.edge&&t.progress>=t.edge.len){const old=t.edge;t.progress-=old.len;
    const options=(r.links.get(old.next)||[]).filter(s=>s.w>t.g.userData.w*2&&s.dx*old.dx+s.dz*old.dz>-.85);
@@ -1019,7 +1022,7 @@ function impactSound(speed){
 }
 function mappedImpact(other){
  const r=trip;
- const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
+ const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);motionKick(r,speed,true);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
  if(clock<r.impactUntil)return;r.impactUntil=clock+5;
  collisionDialogue(r,speed);
 }
@@ -1265,7 +1268,25 @@ function animateFootTraffic(r){
  footTraffic.count=count;footTraffic.instanceMatrix.needsUpdate=true;if(footTraffic.instanceColor)footTraffic.instanceColor.needsUpdate=true
 }
 // Local facade studies based on Commons references. Dimensions other than the footprints are estimates.
+// Rectify the photographed upper floors only. Keep passers-by, vehicles and sky out of the crop.
+const frontageMaps=new Map();
+function photoPanel(group,url,quad,x,y,z,w,h){
+ if(window.omittedText!==undefined)return;
+ if(!frontageMaps.has(url)){
+  const material=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});frontageMaps.set(url,material);
+  const image=new Image();image.crossOrigin='anonymous';image.onload=()=>{
+   const map=texture(1024,256,g=>{const [a,b,c,d]=quad;
+    for(let i=0;i<1024;i++){
+     const t=i/1024,f=t/(1.85-.85*t),sx=a[0]+f*(b[0]-a[0]),sy=a[1]+f*(b[1]-a[1]),ex=d[0]+f*(c[0]-d[0]),ey=d[1]+f*(c[1]-d[1]);
+     for(let j=0;j<32;j++){const v=j/32;g.drawImage(image,sx+v*(ex-sx),sy+v*(ey-sy),1,(ey-sy)/32,i,j*8,1,8)}
+    }
+   });map.anisotropy=8;material.map=map;material.opacity=1;material.needsUpdate=true
+  };image.src=url
+ }
+ const panel=new T.Mesh(new T.PlaneGeometry(w,h),frontageMaps.get(url));panel.position.set(x,y,z);panel.name='Licensed frontage study';group.add(panel)
+}
 function stationApproach(group,w){
+ photoPanel(group,stations[2].url,[[176,608],[850,454],[891,620],[170,660]],0,4.45,1.16,w-.25,3.22);
  const part=(...args)=>mesh(group,...args),stone=0xc4ae91;
  part(0xb78a70,-w*.09,10.5,-9,w*.77,8.8,10);part(0x8399a1,-w*.09,15,-9,w*.8,.6,10.4);
  for(let i=0;i<11;i++){const x=(i-5)*w*.064-w*.08;for(let y of [8.8,11.5,14])part(0x364049,x,y,-3.96,1.42,1.28,.12)}
@@ -1286,6 +1307,7 @@ function stationApproach(group,w){
  for(const x of [-6,-4,7]){part(0x393736,x,16,-8,.9,1.7,.9,cyl);for(const y of [15.5,16.1,16.65])part(0x242322,x,y,-8,.94,.09,.94,cyl)}
 }
 function busFront(group,w){const part=(...args)=>mesh(group,...args);
+ photoPanel(group,stations[1].url,[[216,337],[596,339],[598,412],[217,409]],0,6.38,1.42,w-.5,4.18);
  part(0x9f3749,0,6,.12,w,5.85,.42);part(0x3b718c,0,6,.38,w-1.4,4.1,.18);
  for(let i=-4;i<=4;i++)part(0x273d4e,w*i/10,6,.51,.07,4.1,.08);
  for(const s of [-1,1]){part(0xd2af84,s*w*.41,5,.6,2.1,10,1.4);part(0xf4e6ca,s*w*.41,10.1,.6,2.5,.33,1.8);part(0x325669,s*w*.41,6,1.33,.96,7,.12)}
@@ -1326,7 +1348,8 @@ function buildLandmarks(cx,cz){const nearby=[];
    for(let level=1.7;level<h-.8;level+=3.4){if(!station)mesh(group.parent,0x435d6a,(x+u)/2,level,(z+v)/2,l-.5,1.7,.18).rotation.y=a;
     if(!station)for(let j=2;j<l;j+=3.2)mesh(district,0xede3cf,x+(u-x)*j/l,level,z+(v-z)*j/l,.2,2,.25).rotation.y=a}
   }
-  if(station){stationTower(group,width);mesh(group,stationBoard,0,6.48,3.51,11.5,1.22,.14)}
+  if(station){stationTower(group,width);mesh(group,stationBoard,0,6.48,3.51,11.5,1.22,.14);
+   photoPanel(group,commons+'8/80/Kacheguda_railway_station_front.jpg/960px-Kacheguda_railway_station_front.jpg',[[319,325],[658,326],[659,417],[319,417]],0,8.95,1.05,width-.24,4.03)}
   if(bus)busFront(group,width);
   if(shops)stationApproach(group,width);
   if(market||cinema||site.id===197389646){
@@ -1782,6 +1805,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
    const first=r.camera===1||r.camera===2||r.look,az=h+r.look*1.45+(r.camera===4?PI:0),dist=first?0:r.camera===3?1:3.65;
    eye.position.set(x-sin(az)*dist,first?1.62+.023*sin(r.stride*2):r.camera===3?15:2.15,z+cos(az)*dist);eye.rotation.set(first?-.04:r.camera===3?-1.47:-.24,-az,0);
   }
+  if(!r.walking&&r.kick&&clock-r.kick.time<.7){const {time,strength,collision}=r.kick,t=clock-time,force=strength*Math.exp(-t*7)*sin(t*(collision?37:16));eye.translateZ(-force*.32);eye.rotation.x-=force*.058;eye.rotation.z+=collision?force*.023:0;streetCar.rotation.x=-force*.06}else streetCar.rotation.x=0;
   animateFootTraffic(r);animateMetro();renderer.render(streetScene,eye);if(r.walking)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
 }
 const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19.076],[77.209,28.614],[78.5,21]],fields=[$('startPlace'),$('endPlace')];let picking=false;
@@ -1882,8 +1906,8 @@ async function startRoam(){
  $('rideReady').textContent='Loading Kachiguda streets…';const data=await loadNeighborhood();if(state!=='plan'||$('rides').hidden)return;
  if(!data){$('rideReady').textContent='Local map unavailable. Start the preview with node preview.cjs and try again.';return}
  $('rides').hidden=true;clearRoute();markers.forEach(m=>m.remove());markers=[];pins=[];
- const origin=[78.498936,17.38936];
- trip={roam:true,from:'Kacheguda Railway Station',points:[origin],distances:[0],length:0,turns:[]};ride(false,true)
+  const abids=rideIndex===-2,origin=abids?[78.476217926,17.390675390]:[78.498936,17.38936];
+  trip={roam:true,from:abids?'Abids Road':'Kacheguda Railway Station',spawnHeading:abids?3.057899197:undefined,points:[origin],distances:[0],length:0,turns:[]};ride(false,true)
 }
 function inspectStreet(pos){
  const out=$('inspectPlace');if(!inNeighborhood(pos)){out.textContent='Outside the detailed street map.';return}
@@ -1942,7 +1966,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
  roamingTraffic(r,dt);streetFrame();r.refresh-=dt;if(r.refresh>0)return;r.refresh=.12;
  const dx=r.park.x-r.x,dz=r.park.z-r.z,bearing=angle(Math.atan2(dx,-dz)-r.heading),dist=hypot(dx,dz);
  $('vehicleStatus').textContent=dist<3.3?'':`${abs(bearing)>2.35?'Behind':bearing<-.65?'Left':bearing>.65?'Right':'Ahead'} · parked ${models[save.model]} · ${round(dist)} m`;
- const road=nearestSegment(r.driveways,r.x,r.z,r.heading);$('road').dataset.label='ON FOOT';$('road').textContent=road?.s.name||'Side street';$('landmark').textContent='';$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';if(!r.roam)drawExploreMap(r,r.x,r.z)
+  const road=nearestSegment(r.driveways,r.x,r.z,r.heading);$('road').dataset.label='ON FOOT';$('road').textContent=road?.s.name||'Side street';$('landmark').textContent='';$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
@@ -1974,21 +1998,34 @@ function finishRoute(r){
  $('score').textContent=decisions.length?`${r.score} / ${decisions.length} first try`:'Route complete';
  $('recap').textContent=`${round(r.travel)} m travelled. `+(decisions.length?`${r.slowTurns} correct turns approached at 20 km/h or less. `:'')+(r.missed.length?'Review: '+r.missed.map(t=>t.label).join(' → '):'');fitTrip()
 }
+function motionKick(r,speed,collision=false){
+ if(speed<.7)return;const strength=clamp(speed/(collision?12:21),.14,1);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){r.kick={time:clock,strength,collision};if(coarse()&&navigator.vibrate)navigator.vibrate(round(65*strength))}
+ if(collision||!save.sound||!audio||speed<6)return;
+ const tone=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;tone.type='triangle';tone.frequency.setValueAtTime(960,now);tone.frequency.exponentialRampToValueAtTime(295,now+.23);g.gain.setValueAtTime(.073*strength,now);g.gain.exponentialRampToValueAtTime(.0001,now+.25);tone.connect(g).connect(audio.destination);tone.start();tone.stop(now+.26)
+}
 function drawExploreMap(r,x,z){
  const c=$('exploreMap').getContext('2d');c.fillStyle='#0b1d2df2';c.fillRect(0,0,400,400);c.save();c.translate(200,237);c.rotate(-r.heading);c.scale(2,2);c.translate(-x,-z);c.lineCap='round';
  c.strokeStyle='#516675';for(const s of r.driveways){c.lineWidth=s.w;c.beginPath();c.moveTo(...s.a);c.lineTo(s.a[0]+s.dx,s.a[1]+s.dz);c.stroke()}
- c.strokeStyle='#40d5ff';c.lineWidth=2.7;c.beginPath();for(const p of r.path)c.lineTo(...p);c.stroke();c.restore();
+ for(const t of streetFleet)if(t.g.visible){c.fillStyle='#eef5fc';c.beginPath();c.arc(t.g.position.x,t.g.position.z,2.6,0,2*PI);c.fill()}
+ const guided=!r.roam&&!r.memory;if(guided){c.strokeStyle='#40d5ff';c.lineWidth=2.7;c.beginPath();for(const p of r.path)c.lineTo(...p);c.stroke()}c.restore();
+ const labels=[];c.font='bold 20px system-ui';c.textAlign='center';c.lineWidth=5;
+ for(const s of r.named){if(labels.some(a=>a.name===s.name))continue;const dx=s.a[0]+s.dx/2-x,dz=s.a[1]+s.dz/2-z,px=200+2*(dx*cos(r.heading)+dz*sin(r.heading)),py=237+2*(-dx*sin(r.heading)+dz*cos(r.heading));if(py<45||py>335||px<50||px>350||abs(py-237)<35||labels.some(a=>abs(py-a.py)<31))continue;
+  labels.push({name:s.name,py});const left=clamp(px,125,275);c.strokeStyle='#0b1d2d';c.fillStyle='#fff';c.strokeText(s.name,left,py,241);c.fillText(s.name,left,py,241);if(labels.length===4)break}
  const [tx,tz]=r.path.at(-1),dx=tx-x,dz=tz-z,ex=2*(dx*cos(r.heading)+dz*sin(r.heading)),ez=2*(-dx*sin(r.heading)+dz*cos(r.heading)),scale=min(1,183/max(1,abs(ex)),(ez>0?145:220)/max(1,abs(ez)));
- c.fillStyle='#ffce54';c.beginPath();c.arc(200+ex*scale,237+ez*scale,11,0,PI*2);c.fill();c.fillStyle='white';c.beginPath();c.moveTo(200,212);c.lineTo(218,256);c.lineTo(200,247);c.lineTo(182,256);c.fill();c.font='bold 22px system-ui';c.fillText('●',16,378);c.fillStyle='#ffce54';c.fillText('Destination',45,378)
+ if(guided){c.fillStyle='#ffce54';c.beginPath();c.arc(200+ex*scale,237+ez*scale,11,0,PI*2);c.fill()}c.fillStyle='white';c.beginPath();c.moveTo(200,212);c.lineTo(218,256);c.lineTo(200,247);c.lineTo(182,256);c.fill();c.font='bold 22px system-ui';c.fillText('N',200-167*sin(r.heading),203-167*cos(r.heading));c.textAlign='left';c.fillStyle='#bdecff';c.fillText('50 m',15,382);c.fillRect(80,374,100,4)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(r.walking)return walkFrame(r,dt);
- if(r.heading===null){const [u,v]=r.roam?[-4.24,1.67]:r.path.find(([x,z])=>hypot(x,z)>.2)||r.path[1];r.heading=Math.atan2(u,-v);r.x=cos(r.heading)*r.offset;r.z=sin(r.heading)*r.offset;r.blocked=false;r.edge=false;r.results=new Set();r.deviation=0}
+ if(r.heading===null){const [u,v]=r.roam?[-4.24,1.67]:r.path.find(([x,z])=>hypot(x,z)>.2)||r.path[1];r.heading=r.spawnHeading??Math.atan2(u,-v);r.x=cos(r.heading)*r.offset;r.z=sin(r.heading)*r.offset;r.blocked=false;r.edge=false;r.results=new Set();r.deviation=0;r.kick=null;r.wasBraking=false;r.handbrake=false}
  const input=r.drag||Number(r.right)-Number(r.left);r.steer+=(input-r.steer)*min(1,dt*(input?6:11));roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
  if(r.loaded){
-   const reverse=r.gear<0,gas=reverse?r.brake:r.gas||r.auto,brake=reverse?r.gas:r.brake,cap=cycling()?7.5:reverse?4:manualMode()?gearCaps[r.gear]:16.7;
-  r.v=(reverse?-1:1)*clamp(abs(r.v)+dt*(brake?(cycling()?-4.5:-8):gas?(cycling()?1.55:3.4):cycling()?-.42:-1.45),0,cap*(1-damageLevel()*.008));
+   const reverse=r.gear<0,gas=reverse?r.brake:r.gas||r.auto,brake=(reverse?r.gas:r.brake)||r.handbrake;
+   const top=[120,120,120,120,120,85,90,100,120,120,27][save.model]/3.6,cap=reverse?4:manualMode()?min(top,gearCaps[r.gear]):top;
+   if(brake&&!r.wasBraking&&abs(r.v)>3)motionKick(r,abs(r.v));r.wasBraking=brake;
+   const power=[4.3,4.7,3.9,5.1,7.2,3.2,3.3,4.4,6,5,1.55][save.model]*(1-.52*min(1,abs(r.v)/top));
+   r.v=(reverse?-1:1)*clamp(abs(r.v)+dt*(brake?(cycling()?-4.5:-8):gas?power:cycling()?-.42:-1.15),0,cap*(1-damageLevel()*.005));
   if(cycling()&&reverse)r.v=max(-1.2,r.v);
   const distance=r.v*dt,delta=distance*Math.tan(r.steer*(bike?.49:.61)/(1+.012*r.v*r.v))/(cycling()?1.09:bike?1.28:2.55);
   let x=r.x+sin(r.heading+delta/2)*distance,z=r.z-cos(r.heading+delta/2)*distance;const road=nearestSegment(r.driveways,x,z,r.heading);
@@ -2010,7 +2047,7 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  const [tx,tz]=r.path.at(-1),remaining=hypot(tx-r.x,tz-r.z);
  if(!r.roam&&remaining<7&&abs(r.v)<.3&&r.travel>15){if(!r.explore)return finishRoute(r);$('arrivedAt').textContent=r.to||fields[1].value;$('score').textContent='You found it!';$('recap').textContent=`You travelled ${round(r.travel)} m on your own. The suggested route was ${round(r.length)} m.`;$('anotherRide').hidden=!r.id;routeScreen('arrived');fitTrip();return}
  updateDriveSound(r,dt);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
- r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;if(!r.roam){if(!r.memory)drawExploreMap(r,r.x,r.z);showLandmark(r.position)}showRoughArea(r.position);
+ r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;drawExploreMap(r,r.x,r.z);if(!r.roam)showLandmark(r.position);showRoughArea(r.position);
  let nearest=Infinity,street='';for(const seg of r.named){const q=closestOn(seg,r.x,r.z),score=q.d+8*(1-abs((seg.dx*sin(r.heading)-seg.dz*cos(r.heading))/seg.len));if(score<nearest){nearest=score;street=seg.name}}
  $('road').dataset.label=nearest<4?'ON THIS STREET':nearest<85?'NEARBY STREET':'AREA';$('road').textContent=nearest<85?street:$('cityName').textContent;
  if(r.roam){const current=nearestSegment(r.driveways,r.x,r.z,r.heading),street=current?.s.name;
@@ -2039,11 +2076,10 @@ function routeLabels(r,remaining){
  const labels=city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'});let closest=90,name='';for(const f of labels){if(f.geometry.type!=='Point'||!f.properties.name)continue;const q=f.geometry.coordinates,metres=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(q));if(metres<closest){closest=metres;name=f.properties['name:en']||f.properties.name}}
  const [px,pz]=worldPoint(pos);let cue='',range=105;
   for(const s of r.sites||[]){if(s.shops)continue;const dx=s.mx-px,dz=s.mz-pz,d=hypot(dx,dz),ahead=dx*sin(r.heading)-dz*cos(r.heading),side=dx*cos(r.heading)+dz*sin(r.heading);if(d<range&&ahead>-12){range=d;cue=`${abs(side)<6?'Ahead':side<0?'On your left':'On your right'} · ${s.name} · ${round(d)} m`}}
- const junction=r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
+  const junction=!off&&r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
  $('landmark').textContent=junction?`Near ${junction.name} · ${max(0,round(junction.at-r.d))} m along route`:cue||(name?'Nearby · '+name+' · '+round(closest)+' m':'')
 }
-for(const b of document.querySelectorAll('[data-answer]'))b.onclick=()=>chooseTurn(b.dataset.answer);
-function pedal(p,down){if(abs(p.v)>.03||cycling()&&!p.explore&&state==='ride')return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
+function pedal(p,down){if(abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
 for(const [id,key] of [['holdGas','gas'],['holdBrake','brake']]){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(trip,key==='brake');trip[key]=true;if(key==='brake')trip.auto=false};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(trip)trip[key]=false}}
 $('cruise').onclick=()=>trip.auto=!trip.auto;
 const glance=document.createElement('div');glance.id='glance';$('guideView').before(glance);
@@ -2051,7 +2087,7 @@ function lookSide(side){trip.look=trip.look===side?0:side;[...glance.children].f
 for(const side of [-1,1]){const button=document.createElement('button');button.textContent=side<0?'↶ Left':'Right ↷';button.title=side<0?'Look left (Q)':'Look right (E)';button.onclick=()=>lookSide(side);glance.append(button)}
 const roadWheel=$('roadWheel');let dragStart;
 roadWheel.onpointerdown=e=>{roadWheel.setPointerCapture(e.pointerId);dragStart=e.clientX};
-roadWheel.onpointermove=e=>{if(roadWheel.hasPointerCapture(e.pointerId)){trip.drag=clamp((e.clientX-dragStart)/45,-1,1);if(trip.waiting&&abs(trip.drag)>.55)chooseTurn(trip.drag<0?'left':'right')}};
+roadWheel.onpointermove=e=>{if(roadWheel.hasPointerCapture(e.pointerId))trip.drag=clamp((e.clientX-dragStart)/45,-1,1)};
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
@@ -2061,14 +2097,15 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;if(!$('roam
  if(e.code==='Escape')return editTrip();if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);
  if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(trip,e.code==='ArrowUp'?1:-1);
- const answer={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'straight',KeyW:'straight'}[e.code];if(answer&&trip.waiting){chooseTurn(answer);return}
+ if(e.code==='Space'){trip.handbrake=true;trip.auto=false;return}
+ const answer={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'straight',KeyW:'straight'}[e.code];
  if(answer==='straight'){pedal(trip,false);trip.gas=true}else if(answer)trip[answer]=true;if(['ArrowDown','KeyS','Space'].includes(e.code)){trip.auto=false;if(e.code!=='Space')pedal(trip,true);trip.brake=true}});
-window.addEventListener('keyup',e=>{if(state!=='ride')return;if(['ArrowLeft','KeyA'].includes(e.code))trip.left=false;if(['ArrowRight','KeyD'].includes(e.code))trip.right=false;if(['ArrowUp','KeyW'].includes(e.code))trip.gas=false;if(['ArrowDown','KeyS','Space'].includes(e.code))trip.brake=false});
-window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.left=trip.right=trip.auto=trip.brake=trip.gas=false}});
+window.addEventListener('keyup',e=>{if(trip&&e.code==='Space')trip.handbrake=false;if(state!=='ride')return;if(['ArrowLeft','KeyA'].includes(e.code))trip.left=false;if(['ArrowRight','KeyD'].includes(e.code))trip.right=false;if(['ArrowUp','KeyW'].includes(e.code))trip.gas=false;if(['ArrowDown','KeyS'].includes(e.code))trip.brake=false});
+window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.handbrake=trip.left=trip.right=trip.auto=trip.brake=trip.gas=false}});
 // Keep quiz controls and optional dialogue inside the existing dashboard, never over the road.
 $('guidance').append($('choices'),$('feedback'));
 let rideIndex=-1,rideStyle='learn',pendingRide=null;
-const rideStyles={learn:['Learn','Follow the arrows. We’ll help you steer.'],memory:['Memory','Remember the turns and pick the right way.'],explore:['Explore','Steer yourself and find the yellow marker.']};
+const rideStyles={learn:['Learn','You steer. The map shows the route.'],memory:['Memory','You steer from memory, without directions.'],explore:['Explore','Find the yellow marker your own way.']};
 const rideVehicles=[
  [0,'Car','M4 20V12L10 10L15 4H29L35 11L41 13V20H37M15 20H29M13 11H32M22 5V11'],
  [5,'Activa','M3 17Q4 10 16 11L20 19H26L32 7L28 3H35M32 7L35 19M8 9H17'],
@@ -2081,7 +2118,7 @@ function updateGearChoice(){
 }
 function updateRideChoice(){
  const route=localRides[rideIndex];
- $('rideFrom').textContent=route?'From '+route[1]:'From Kacheguda Railway Station';
+ $('rideFrom').textContent=route?'From '+route[1]:rideIndex===-2?'From Abids Road':'From Kacheguda Railway Station';
  $('stylePicks').closest('fieldset').hidden=!route;
  $('styleHint').textContent=route?rideStyles[rideStyle][1]:'';
 }
@@ -2103,7 +2140,7 @@ function home(){
    <svg aria-hidden="true" viewBox="0 0 44 28"><circle cx="9" cy="19" r="5"/><circle cx="35" cy="19" r="5"/><path d="${path}"/></svg>${label}</label>`).join('')}</div></fieldset>
   <details><summary id="gearLabel"></summary><div id="gearChoice"></div></details>
   <fieldset><legend><b>2</b><label for="rideTo">Where to?</label></legend>
-   <select id="rideTo" aria-describedby="rideFrom">${localRides.map(([,from,to],i)=>`<option value="${i}">${to}${to===stationStart?' · from '+from:''}</option>`).join('')}<option value="-1">Explore Kachiguda · no destination</option></select>
+   <select id="rideTo" aria-describedby="rideFrom">${localRides.map(([,from,to],i)=>`<option value="${i}">${to}${to===stationStart?' · from '+from:''}</option>`).join('')}<option value="-1">Explore Kachiguda · no destination</option><option value="-2">Explore Abids · no destination</option></select>
    <p id="rideFrom" aria-live="polite"></p></fieldset>
   <fieldset><legend><b>3</b>How do you want to play?</legend><div class="picks" id="stylePicks">${Object.entries(rideStyles).map(([key,[label]])=>`<label class="pick"><input type="radio" name="style" value="${key}" ${key===rideStyle?'checked':''}>${label}</label>`).join('')}</div>
    <p id="styleHint" aria-live="polite"></p></fieldset>
@@ -2137,7 +2174,7 @@ function settings(){
 function garage(){state='garage';preview();menu.className='';const spec=commuters[save.model];
  const details=spec?`<p>${round(spec.wheelbase*1000)} mm wheelbase · ${round(spec.seat*1000)} mm seat · ${spec.tyres.map(t=>t[0]).join('″ / ')}″ rims</p>`:'';
  menu.innerHTML=`<header>${brand}${btn('Done ✓','home()')}</header><section class="garage"><small>Garage / Free drive</small><h2>${models[save.model]}</h2>${details}<div class="grid">${models.map((n,i)=>btn(n,`save.model=${i};persist();garage()`,i===save.model?'on':'')).join('')}</div><p>Body paint · all modes</p><div class="row">${paints.map((c,i)=>`<button aria-label="Paint ${i+1}" style="background:${c}" class="swatch ${save.paint===i?'on':''}" onclick="save.paint=${i};persist();garage()"></button>`).join('')}</div></section>${btn('Drive '+models[save.model],'start(-1)','primary')}`}
-function help(){panel('Driver handbook',`<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>Explore: steer onto mapped streets and stop near the yellow destination. Q / E look left or right; press again to face forward. Learn and Memory follow the route with steering assistance. Choose a direction at junctions with ← ↑ →. R restarts the route.</p><p>Free drive and academy: Q / E indicators · H horn · L lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()')}
+function help(){panel('Driver handbook',`<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Q / E look around. Learn shows the route; Memory scores the exits you take. Stop at the destination to finish. R restarts the route.</p><p>Free drive and academy: Q / E indicators · H horn · L lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()')}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep right and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
 function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S+3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}

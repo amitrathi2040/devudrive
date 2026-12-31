@@ -30,17 +30,21 @@ async function check(browser, mobile) {
         t.g.position.set(-1.5,0,-16);t.g.rotation.y=-h;t.v=v;t.contactCar=null;
         clock+=2;r.v=12;save.damage[id]=0;
         const previous=bursts;
-        guidedMove(r,22,1); // Both endpoints clear; the interval crosses the scooter.
+        r.x=-1.5;r.z=-10;
+        check(!moveVehicle(r,-1.5,-22,0),'Both endpoints clear; the interval crosses the scooter.');
         check(r.d===10 && r.v===0 && t.g.visible && t.g.position.z===-16, `${id} ${name} pass-through`);
         const n=damageLevel();
         check(n===round(4+2.4*hypot(v*sin(h),12-v*cos(h))) && streetCar.userData.scuffs.visible, `${id} ${name} damage`);
         check(bursts===previous+1, 'impact source');
-        clock+=6;r.v=12;releaseContacts(streetCar,vehiclePose(streetCar),streetFleet);guidedMove(r,22,1);
+        clock+=6;r.v=12;releaseContacts(streetCar,vehiclePose(streetCar),streetFleet);moveVehicle(r,-1.5,-22,0);
         check(damageLevel()===n && bursts===previous+1, 'repeat impact');
         releaseContacts(streetCar,{x:-1.5,z:-8,h:0},streetFleet);
-        r.v=3;guidedMove(r,22,1);
+        r.v=3;moveVehicle(r,-1.5,-22,0);
         check(damageLevel()===n+11, 'new impact after separation');
       }
+      r.x=1.8;r.z=-10;
+      check(moveVehicle(r,1.8,-22,0),'Clear adjacent lane must allow passing');
+      r.x=-1.5;
       const other={g:vehicle(10,paints[1])};other.g.position.set(2,0,-16);
       streetFleet.push(other);
       t.g.position.set(5,0,-16);

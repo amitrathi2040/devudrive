@@ -1,0 +1,86 @@
+// Run from the repository root with Chrome and playwright-core installed.
+const { chromium } = require('playwright-core');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+
+async function check(browser, mobile) {
+  const page = await browser.newPage({isMobile: mobile, hasTouch: mobile,
+    viewport: mobile ? {width: 844, height: 390} : {width: 1280, height: 800}});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  assert.deepEqual(errors, []);
+  const count = await page.evaluate(() => {
+    const check = (ok, label) => { if (!ok) throw Error(label); };
+    save.dialogue = 'off';
+    noise();
+    let bursts = 0;
+    const source = audio.createBufferSource.bind(audio);
+    audio.createBufferSource = () => { bursts++; return source(); };
+    const t = {g:vehicle(5, paints[0]), v:0, flow:1, speed:6, span:180, placed:true};
+    streetFleet = [t];
+    for (let id=0; id<models.length; id++) {
+      save.model=id;
+      streetCar=selectedVehicle();
+      const r=trip={points:[[0,0],[0,100/111195]],distances:[0,100],roadInfo:[null,{w:6}],east:111195,
+        length:100,d:10,position:[-1.5/111195,10/111195],heading:0,offset:-1.5,steer:0,left:false,right:false,v:12};
+      streetCar.position.set(-1.5,0,-10);
+      for (const [name,h,v] of [['head-on',PI,6],['crossing',PI/2,4],['rear-end',0,3],['parked',0,0]]) {
+        t.g.position.set(-1.5,0,-16);t.g.rotation.y=-h;t.v=v;t.contactCar=null;
+        clock+=2;r.v=12;save.damage[id]=0;
+        const previous=bursts;
+        guidedMove(r,22,1); // Both endpoints clear; the interval crosses the scooter.
+        check(r.d===10 && r.v===0 && t.g.visible && t.g.position.z===-16, `${id} ${name} pass-through`);
+        const n=damageLevel();
+        check(n===round(4+2.4*hypot(v*sin(h),12-v*cos(h))) && streetCar.userData.scuffs.visible, `${id} ${name} damage`);
+        check(bursts===previous+1, 'impact source');
+        clock+=6;r.v=12;releaseContacts(streetCar,vehiclePose(streetCar),streetFleet);guidedMove(r,22,1);
+        check(damageLevel()===n && bursts===previous+1, 'repeat impact');
+        releaseContacts(streetCar,{x:-1.5,z:-8,h:0},streetFleet);
+        r.v=3;guidedMove(r,22,1);
+        check(damageLevel()===n+11, 'new impact after separation');
+      }
+      const other={g:vehicle(10,paints[1])};other.g.position.set(2,0,-16);
+      streetFleet.push(other);
+      t.g.position.set(5,0,-16);
+      check(trafficBlocked(t,r,{visible:true,x:-4,z:-16,h:0}), 'AI crossed bus');
+      streetFleet.pop();removeCar(other.g);
+      t.g.position.set(-1.5,0,-16);t.d=16;t.v=3;
+      streetTraffic(.05);check(t.g.position.x<0,'forward keeps left');
+      t.flow=-1;streetTraffic(.05);check(t.g.position.x>0,'opposing keeps left');
+      r.roadInfo[1].oneway=true;streetTraffic(.05);check(!t.g.visible,'one-way');
+      t.g.visible=true;t.flow=1;
+      if(id<models.length-1)removeCar(streetCar);
+    }
+    player={x:S*2,z:S*2};
+    for(const t of traffic.slice(0,4)){
+      spawn(t);check(t.s*(t.vertical?t.x-player.x:player.z-t.z)>0,'grid lane');
+    }
+    state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
+    return models.length;
+  });
+  await page.waitForFunction(() => !$('repairDone').disabled);
+  assert.equal(await page.evaluate(() => {
+    const stored=JSON.parse(localStorage.getItem(storage)).damage;
+    const ok=stored[0]>0 && stored[save.model]===0 && !streetCar.userData.scuffs.visible;
+    finishRepair();const resumed=state==='ride' && trip.v===0;state='home';return ok && resumed;
+  }),true);
+  assert.deepEqual(errors, []);
+  console.log(`${mobile?'Mobile emulation':'Desktop'}: ${count} models, contacts, lanes, audio source, scuffs and saved repair passed`);
+  await page.close();
+}
+
+const server=http.createServer((req,res)=>{
+  if(req.url!=='/')return res.writeHead(404).end();
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  fs.createReadStream('public/index.html').pipe(res);
+});
+server.listen(0,'127.0.0.1',async()=>{
+  let browser;
+  try {
+    browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+    for(const mobile of [false,true])await check(browser,mobile);
+  } catch(e) { console.error(e); process.exitCode=1; }
+  finally { await browser?.close(); server.close(); }
+});

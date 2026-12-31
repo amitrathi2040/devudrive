@@ -60,7 +60,8 @@ async function audit(){
       if(i===119)held=car.progress;
     }
     const gap=edge.len-car.progress;
-    check(car.v===0&&car.progress===held&&gap>=Math.min(2.9,distance)&&gap<=3.5,'red stop gap '+gap);
+    const stopLine=Math.min(distance,car.plan?.signal?Math.max(3,car.plan.radius):3);
+    check(car.v===0&&car.progress===held&&gap>=stopLine-.1&&gap<=stopLine+.5,'red stop gap '+gap);
     clock=47-shift;
     for(let i=0;i<15;i++){clock+=1/30;roamingTraffic(r,1/30)}
     check(car.edge===edge&&car.v>0&&edge.len-car.progress<gap,'no green restart');

@@ -19,6 +19,22 @@ POINTS = [(0, 0), (10, -5), (30, 0)]
 A, B, C = (0, 0), (100, -50), (300, 0)  # packed decimetres
 
 
+def gates(*tagged):
+    lon, lat = kachiguda.ORIGIN
+    nodes = [dict(type='node', id=i, lon=lon + i / kachiguda.EAST, lat=lat, tags=dict(barrier='gate', **tags))
+             for i, tags in enumerate(tagged, 1)]
+    road = dict(type='way', id=99, tags=dict(highway='service'),
+                geometry=[dict(lon=lon + x / kachiguda.EAST, lat=lat - y / kachiguda.NORTH) for x, y in POINTS])
+    ward = ('Fixture', box(-10, -10, 40, 10), 'fixture')
+    with TemporaryDirectory() as directory, \
+            patch.object(kachiguda, 'boundary', return_value=ward), \
+            patch.object(kachiguda, 'neighborhood', return_value=[*nodes, road]):
+        output = Path(directory) / 'gates.json'
+        kachiguda.extract(1, output)
+        data = json.loads(output.read_text(encoding='utf-8'))
+    return [[x for x, _ in data[key]] for key in ('gates', 'openGates')]
+
+
 def bake(**tags):
     lon, lat = kachiguda.ORIGIN
     geometry = [dict(lon=lon + x / kachiguda.EAST, lat=lat - y / kachiguda.NORTH)
@@ -69,6 +85,13 @@ class RoadBakeTest(unittest.TestCase):
                     road = bake(**{key: value})
                     self.assertEqual(road[6], 1)
                     self.assertEqual(network([road], set(), B), ([], {B}, {B}))
+
+
+class GateBakeTest(unittest.TestCase):
+    def test_public_gates_stay_open(self):
+        closed, open_ = gates({}, dict(access='private'), dict(access='no'), dict(access='permissive'), dict(access='yes'))
+        self.assertEqual(closed, [10, 20, 30])
+        self.assertEqual(open_, [40, 50])
 
 
 if __name__ == '__main__':

@@ -1,0 +1,122 @@
+[
+ {
+  "route": "clinic",
+  "at": 169,
+  "caption": "DMart, Kachiguda X Roads: gate n11038483960 (access=private) on service way 1188776663 (access=private)",
+  "game": "Closed: lane not drivable; gate bar"
+ },
+ {
+  "route": "school",
+  "at": 24,
+  "caption": "Fever Hospital campus road, way 696324103 (service, access=private) — the preset turns into it",
+  "game": "Car stops at the kerb: preset can't be driven"
+ },
+ {
+  "route": "school",
+  "at": 275,
+  "caption": "Campus exit to Barkhatpura Road: gate n11909524739 (access=private), ways 1283575220/1283575221 (access=private)",
+  "game": "Route passes the gate; road closed"
+ },
+ {
+  "route": "parks",
+  "at": 44,
+  "caption": "Municipal Park lift gate n11142873787 (access=permissive) on way 281764071 (access=permissive)",
+  "game": "Open after #138 (posts only); was a closed bar"
+ },
+ {
+  "route": "parks",
+  "at": 549,
+  "caption": "Gate n11219505288 (access=private), residential way 1210941250 (access=private)",
+  "game": "Closed: lane not drivable; gate bar"
+ },
+ {
+  "route": "return",
+  "at": 317,
+  "caption": "Opposite DMart: gates n12045548778, n12045548779 (access=private) on ways 1300458984, 1300458985 (access=private)",
+  "game": "Closed: lane not drivable; gate bars"
+ },
+ {
+  "route": "mall",
+  "at": 297,
+  "caption": "Opposite DMart: residential ways 1322058132, 1322058133, 1322058134 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "mall",
+  "at": 770,
+  "caption": "Service way 1201010109 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "mall",
+  "at": 1581,
+  "caption": "Service way 1455379506 (access=private, oneway)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 1593,
+  "caption": "Residential way 1424752125 (motor_vehicle=no)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 1810,
+  "caption": "Gates n11041706050, n11041706049 (access=private), service way 1189090467 (access=private)",
+  "game": "Closed: lane not drivable; gate bars"
+ },
+ {
+  "route": "stationMarket",
+  "at": 1920,
+  "caption": "Wesely Church Road, way 355709734 (service, access=private), gate n12046034171 (access=private)",
+  "game": "Closed: lane not drivable; gate bar"
+ },
+ {
+  "route": "stationMarket",
+  "at": 2155,
+  "caption": "Service way 1201686076 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 2203,
+  "caption": "Service way 1483260564 (access=private), gate n13601408268 (access=private)",
+  "game": "Closed: lane not drivable; gate bar"
+ },
+ {
+  "route": "stationMarket",
+  "at": 2355,
+  "caption": "Gates n11041772587, n11041772586 (access=private), ways 1283517670, 1283517671, 280684267 (access=private)",
+  "game": "Closed: lane not drivable; gate bars"
+ },
+ {
+  "route": "stationMarket",
+  "at": 2541,
+  "caption": "Service way 1274050598 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 2626,
+  "caption": "Meena bazar Lane, way 416957553 (residential, access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 3138,
+  "caption": "Service way 1189113754 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 3326,
+  "caption": "Residential way 419169701 (access=private)",
+  "game": "Closed: lane not drivable"
+ },
+ {
+  "route": "stationMarket",
+  "at": 3402,
+  "caption": "Gate n12203620293 (access=private)",
+  "game": "Closed: lane not drivable; gate bar"
+ }
+]

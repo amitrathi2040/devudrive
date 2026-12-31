@@ -1046,13 +1046,19 @@ async function loadFacades(pack,ids){
  }
 }
 let localMap,localRequest,roamRequested=false,positionMarker;
+// OSM tags these gates access=yes or permissive, so they stay open: posts only, no bar (#138).
+// [node, packed position in the 2026-12-31 extract]. Newer bakes list them in data.openGates.
+const openGates=[[3612570052,[31144,-24872]],[7010429439,[-923,-18271]],[7010429454,[-409,-20833]],[11036696003,[17888,-6675]],[11142873787,[25577,-18920]],
+ [11173414055,[5885,-4942]],[12025515859,[36933,-10891]],[12048730960,[25819,-19213]],[12084721405,[37312,-21393]],[12872529619,[28627,-17469]]];
 async function loadNeighborhood(){
  if(localMap)return localMap;
  if(!localRequest)localRequest=fetch('./kachiguda.json').then(res=>{if(!res.ok)throw Error('Map data unavailable');return res.json()}).then(data=>{
   const cells=new Map();
+  const open=new Set([...openGates.map(([,at])=>String(at)),...(data.openGates||[]).map(String)]);
+  const kept=[],openAt=new Map();for(const g of [...data.gates,...(data.openGates||[])])open.has(String(g))?openAt.set(String(g),g):kept.push(g);data.gates=kept;data.openGates=[...openAt.values()];
   // Index the local extract in 128 m tiles, projecting only nearby geometry at runtime.
-  for(const key of ['asphalt','edges','buildings','roads','rail','paths','places','gates'])for(const item of data[key]){
-   const pts=['asphalt','edges'].includes(key)?item:['gates','places'].includes(key)?[item]:item[1];
+  for(const key of ['asphalt','edges','buildings','roads','rail','paths','places','gates','openGates'])for(const item of data[key]){
+   const pts=['asphalt','edges'].includes(key)?item:['gates','openGates','places'].includes(key)?[item]:item[1];
    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
    for(const [x,z] of pts){l=min(l,x);t=min(t,z);r=max(r,x);b=max(b,z)}
    for(let i=floor(l/1280);i<=floor(r/1280);i++)for(let j=floor(t/1280);j<=floor(b/1280);j++){
@@ -1069,7 +1075,7 @@ function nearbyData(r){
  if(!inNeighborhood(r.position))return null;
  const {east,origin,cells}=localMap,dx=(origin[0]-r.points[0][0])*r.east,dz=(r.points[0][1]-origin[1])*111195;
  const project=([x,z])=>[dx+x*.1*r.east/east,dz+z*.1];const ix=floor((r.position[0]-origin[0])*east/128),iz=floor((origin[1]-r.position[1])*111195/128);
- const set={roads:new Set(),buildings:new Set(),rail:new Set(),paths:new Set(),asphalt:new Set(),edges:new Set(),places:new Set(),gates:new Set()};
+ const set={roads:new Set(),buildings:new Set(),rail:new Set(),paths:new Set(),asphalt:new Set(),edges:new Set(),places:new Set(),gates:new Set(),openGates:new Set()};
  for(let x=ix-2;x<=ix+2;x++)for(let z=iz-2;z<=iz+2;z++)for(const {key,item} of cells.get(x+','+z)||[])set[key].add(item);
  return {...set,project}
 }
@@ -2369,6 +2375,10 @@ function buildStreets(cx,cz){
    for(const side of [-1,1])block(0x675343,x-side*s.dz/s.len*w/2,.95,z+side*s.dx/s.len*w/2,.26,1.9,.26,rot);
    for(let j=0;j<=12;j++){const k=(j/12-.5)*w;block(0x4e6566,x-k*s.dz/s.len,.83,z+k*s.dx/s.len,.06,1.53,.07,rot)}
    for(const h of [.28,1.45])block(0x3c565a,x,h,z,.08,.1,w,rot)
+  }
+  for(const record of localData.openGates){const [x,z]=project(record);if(hypot(cx-x,cz-z)>120)continue;const gate=nearestSegment(streets,x,z,0);if(!gate||gate.gap>1||gate.s.w>6)continue;
+   const {s}=gate,rot=-Math.atan2(s.dz,s.dx),w=s.w*.89;
+   for(const side of [-1,1])block(0x675343,x-side*s.dz/s.len*w/2,.95,z+side*s.dx/s.len*w/2,.26,1.9,.26,rot)
   }
   for(const record of localData.places){const [x,z]=project(record);if(hypot(cx-x,cz-z)>170)continue;
    const [,,name,telugu,kind]=record;if(name)trip.placeNodes.push({x,z,name,telugu,kind});if(tradeOf[kind]||kind==='marketplace')retail.push({x,z,kind});

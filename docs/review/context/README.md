@@ -1,0 +1,9 @@
+# #65 · Reading an unnamed Kachiguda lane
+
+Run `node tools/context.cjs` with Chrome and `playwright-core`. To regenerate the four public views, append `--capture caecdf764f1b37699604b67291e822eb640ddd75`. The test serves that revision's HTML and the working copy on one ephemeral loopback port. Both use the same bundled map. Traffic and road-report availability can vary.
+
+The desktop pair and phone view use the midpoint of the first segment of [OSM way 160458041](https://www.openstreetmap.org/way/160458041). The original HUD picked a nearby bus stop. Look for the unnamed-lane heading, Kachiguda Station Road at about 27 m and the station bus stop at about 32 m. In `inspection.jpg` the selected point is about 21 m straight from the player. From **that point**, the bus station inner road is the closest connected named street. The test also inspects the paused map and walks on the same lane.
+
+Source: `public/kachiguda.json`, © OpenStreetMap contributors, ODbL 1.0, extract timestamp 2026-12-31T08:36:07Z. No new map data. Distances are estimates along street centrelines. The search starts at the projected position, checks both ends of its segment and follows the shortest connected lengths up to 180 m. A place point must be within 8 m of the estimated road edge; distance ends at its street projection, not an entrance. No building centroids or area names are used as cues.
+
+The synthetic test includes a road crossing without a vertex, a bridge sharing a coordinate, a restricted road, a disconnected parallel street and a point across a rail line. The extract has decimetre coordinates rather than node IDs. Layer separation can miss real bridge approaches. Missing links, incomplete rail tags, uncertain widths and entrances can affect results. This is orientation in either direction, not one-way routing or evidence of pedestrian access. Check local recognition separately (#13, #22).

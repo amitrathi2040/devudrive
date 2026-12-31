@@ -1,0 +1,23 @@
+# Hyderabad Metro street review · #41
+
+Geometry and station positions © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Overpass, 2026-12-31. The inline coordinate extract in `public/index.html` is available under the same licence. The game displays its existing OpenStreetMap credit.
+
+Recheck with `out geom` for the following `railway=subway` ways and `railway=station` nodes. Operator: Hyderabad Metro Rail Limited.
+
+* Green: [1188677620](https://www.openstreetmap.org/way/1188677620) joins [96587163](https://www.openstreetmap.org/way/96587163). Sultan Bazar 7358663499, Narayanaguda 7358663501, Chikkadpally 7358663502.
+* Red: [611277271](https://www.openstreetmap.org/way/611277271). Osmania Medical College 11738179187, Gandhi Bhavan 11738179194, Nampally 11738179188. Gandhi Bhavan is the Abids review point.
+* [Kacheguda 307023348](https://www.openstreetmap.org/node/307023348) is South Central Railway (Indian Railways), next to `railway=rail` ways including [27951959](https://www.openstreetmap.org/way/27951959). No Metro branch here. Likewise Hyderabad Deccan Nampally 289656763 is distinct from the Metro node.
+
+Each polyline follows selected vertices on one track, rounded to microdegrees relative to (78.4, 17.3), in longitude/latitude order. The deck is offset 1.98 m from that track; the parallel track is inferred. Segments end at sample boundaries, not termini. Nampally and Chikkadpally are outside the current baked street bounds. Station centres use the mapped nodes. Heights, pier positions, roofs, colours, train appearance and one-way 12 m/s passes are illustrative. No stops, collision geometry or surveyed clearances; existing generated buildings can overlap the deck, especially at Gandhi Bhavan.
+
+## Matching Chrome captures
+
+Before: `0ffdb7d`. Headless Chrome via Playwright Core, 1200 × 700, local extract, seeded scene, parked traffic fleet hidden. Render the street scene with an elevated review camera 45 m right and 38 m behind each target relative to the heading, looking at the target. Heights are camera/target metres; time is game seconds. These are inspection views, not the driving HUD.
+
+| File prefix | Longitude, latitude | Heading (rad) | Heights | Time |
+| --- | --- | ---: | --- | ---: |
+| sultan | 78.484024, 17.384447 | 0.72 | 27/14 | 60 |
+| narayan | 78.489958, 17.394366 | 0.29 | 27/14 | 48 |
+| abids | 78.473100, 17.386107 | -0.62 | 19/9 | 10 |
+
+At all three sites the three coaches moved 3 m each over 0.25 simulated seconds. At the public Kacheguda start (78.498936, 17.389360) no Metro corridor loaded. These checks establish placement and motion in the build, not independent landmark recognition.

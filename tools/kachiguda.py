@@ -2,14 +2,17 @@
 import argparse
 import json
 import math
+import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from shapely import LineString, Point, Polygon, STRtree, box, get_parts, union_all, constrained_delaunay_triangles, polygonize
 
 ROOT = Path(__file__).resolve().parents[1]
-CORRIDOR = (78.472, 17.3867, 78.502, 17.394)
+# Buffered local extent, not a suburb boundary. See docs/abids.md.
+BOUNDS = (78.465, 17.376, 78.509, 17.403)
 ORIGIN = (78.47, 17.38)
 EAST = 111195 * math.cos(math.radians(17.39))
 NORTH = 111195
@@ -44,15 +47,22 @@ def surfaces(area):
 def request_osm(query):
     request = Request('https://overpass-api.de/api/interpreter?' + urlencode({'data': query}),
                       headers={'User-Agent': 'DevuDrive/1.0 (github.com/amitrathi2040/devudrive)'})
-    with urlopen(request, timeout=120) as response:
-        data = json.load(response)
-    if data.get('remark') or not data['elements']:
-        raise ValueError('Incomplete Overpass response')
-    return data
+    for attempt in range(5):
+        try:
+            with urlopen(request, timeout=120) as response:
+                data = json.load(response)
+            if data.get('remark') or not data.get('elements'):
+                raise ValueError(data.get('remark') or 'Empty Overpass response')
+            return data
+        except (URLError, TimeoutError, ValueError) as error:
+            if attempt == 4 or (isinstance(error, HTTPError) and error.code < 500 and error.code != 429):
+                raise
+            time.sleep(5 * 2**attempt)
 
 
 def boundary(relation):
-    record = request_osm(f'[out:json][timeout:25];rel({relation});out geom;')['elements'][0]
+    data = request_osm(f'[out:json][timeout:25];rel({relation});out geom;')
+    record = data['elements'][0]
     def rings(role):
         lines = [LineString([xy(p) for p in m['geometry']]) for m in record['members']
                  if m['type'] == 'way' and m['role'] == role]
@@ -60,7 +70,7 @@ def boundary(relation):
     area = rings('outer').difference(rings('inner'))
     if not area.is_valid or area.is_empty:
         raise ValueError('Ward boundary is incomplete')
-    return record['tags']['name'], area
+    return record['tags']['name'], area, data['osm3s']['timestamp_osm_base']
 
 
 def enrich(result, area):
@@ -104,26 +114,37 @@ def enrich(result, area):
                           'totals':{key:sum(c[key] for c in cells.values()) for key in next(iter(cells.values()))}}
 
 
-def extract(relation, output):
-    ward_name, area = boundary(relation)
-    left,top,right,bottom = area.bounds
-    w = min(CORRIDOR[0], ORIGIN[0]+(left-100)/EAST)
-    s = min(CORRIDOR[1], ORIGIN[1]-(bottom+100)/NORTH)
-    e = max(CORRIDOR[2], ORIGIN[0]+(right+100)/EAST)
-    n = max(CORRIDOR[3], ORIGIN[1]-(top-100)/NORTH)
-    query = f'''[out:json][timeout:90][bbox:{s},{w},{n},{e}];
-    (way[building];way[highway];way[railway];way[barrier];way[amenity];way[shop];
-    node[highway];node[barrier];node[shop];node[amenity];node[name];);out geom;'''
-    data = request_osm(query)
-    if len(data['elements']) < 3000:
+def neighborhood(timestamp):
+    # Full ways can occur in multiple tiles. Deduplicate before clipping and meshing.
+    elements = {}
+    w,s,e,n = BOUNDS
+    for j in range(3):
+        for i in range(5):
+            bbox = (s+j*(n-s)/3, w+i*(e-w)/5, s+(j+1)*(n-s)/3, w+(i+1)*(e-w)/5)
+            bounds = ','.join(f'{v:.6f}' for v in bbox)
+            query = f'''[out:json][date:"{timestamp}"][timeout:60][bbox:{bounds}];
+            (way[building];way[highway];way[railway];way[barrier];way[amenity];way[shop];
+            node[highway];node[barrier];node[shop];node[amenity];node[name];);out geom;'''
+            for v in request_osm(query)['elements']:
+                elements[v['type'], v['id']] = v
+            print(bounds, len(elements), flush=True)
+    if len(elements) < 3000:
         raise ValueError('Incomplete neighborhood data')
+    return [elements[key] for key in sorted(elements)]
+
+
+def extract(relation, output):
+    ward_name, area, timestamp = boundary(relation)
+    w,s,e,n = BOUNDS
     clip = box((w-ORIGIN[0])*EAST, (ORIGIN[1]-n)*NORTH, (e-ORIGIN[0])*EAST, (ORIGIN[1]-s)*NORTH)
-    result = dict(source='© OpenStreetMap contributors · ODbL 1.0', timestamp=data['osm3s']['timestamp_osm_base'],
+    if not clip.covers(area):
+        raise ValueError('Ward outside local extent')
+    result = dict(source='© OpenStreetMap contributors · ODbL 1.0', timestamp=timestamp,
                   bounds=[w,s,e,n], east=EAST, origin=ORIGIN, buildings=[], roads=[], paths=[], rail=[], places=[], gates=[],
                   ward=dict(id=relation, name=ward_name, sqKm=round(area.area/1e6,3),
                             polygons=[[pack(ring.coords) for ring in [part.exterior,*part.interiors]] for part in get_parts(area)]))
     lanes, edges = [], []
-    for v in data['elements']:
+    for v in neighborhood(timestamp):
         t = v.get('tags', {})
         name = t.get('name:en') or t.get('name') or ''
         kind = t.get('highway', '')

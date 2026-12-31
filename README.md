@@ -35,7 +35,18 @@ The local game uses `public/index.html` and `public/kachiguda.json`. Run `node p
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
 
-The local map covers 78.472–78.502° E, 17.3867–17.394° N (station–Abids corridor). To regenerate the extract with Python 3.10+ and Shapely 2.1+, run `python3 tools/kachiguda.py`. The JSON includes OSM identifiers, the source timestamp and coordinate origin. Geometry uses decimetres east and south of that origin. Road width sources are recorded as width, lanes or class; most are estimates. Curb positions and dividers are inferred. Gate locations are mapped but closure is simulated. Building heights without tags, storefronts, voices and traffic are illustrative. The additional data in `kachiguda.json` is © OpenStreetMap contributors, licensed under ODbL 1.0. No verification of real-world child or cycling safety is implied.
+## Neighborhood coverage
+
+The map is built from [OpenStreetMap relation 7866628](https://www.openstreetmap.org/relation/7866628), the mapped Ward 80 Kachiguda boundary. The extract includes a margin and extends west to Abids. These counts describe the snapshot, not the number of real buildings in the area.
+
+| Scope | Building outlines | Road records | Places |
+| --- | ---: | ---: | ---: |
+| Inside or intersecting Ward 80¹ | 2,707 | 421 | 49 |
+| Entire playable extract | 11,812 | 1,893 | 303 |
+
+¹ Buildings use an interior point, roads use their intersection with the ward and places use their mapped coordinates. Inside the ward only 1 building has height or floor data, none have a mapped façade colour and only 2 road records give width. Street-facing signs use the name on the building or a place uniquely contained in its footprint. Entrance position, colours, missing heights, kerbs and dividers are estimates. Gate locations are mapped; closure is simulated.
+
+Run `python3 tools/kachiguda.py` with Python 3.11 and Shapely 2.1+ to rebuild. `--relation` and `--output` allow a separate Hyderabad-area candidate. The JSON uses decimetres east and south of `origin`, with OSM IDs, timestamp, road width sources, ward polygons and `coverage.cells` (200 m grid). See [street checks](docs/street-check.md) for repeatable comparisons. Data © OpenStreetMap contributors, ODbL 1.0.
 
 Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg); Abids area: [Adbh266](https://commons.wikimedia.org/wiki/File:Abids_MPM_shopping_mall.jpg), both [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The two-wheelers are original approximations inspired by Indian-market vehicles, not manufacturer models.
 

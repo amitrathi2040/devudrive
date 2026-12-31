@@ -10,7 +10,46 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(map ? 'public/kachiguda.json' : 'public/index.html').pipe(res);
 });
 
-async function test(page) {
+async function setupRide(page, touch) {
+  const key = code => page.keyboard.press(code);
+  const start = page.getByRole('button', {name:/Start ride/});
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await start.waitFor();
+  assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth));
+  if (touch) {
+    await page.getByLabel('Bicycle', {exact:true}).tap();
+    await page.selectOption('#rideTo', '2');
+    await page.getByLabel('Explore', {exact:true}).tap();
+    await start.tap();
+  } else {
+    for (const title of ['Controls', 'Settings']) {
+      await page.getByRole('button', {name:title, exact:true}).press('Enter');
+      await page.getByRole('button', {name:'← Back'}).press('Enter');
+    }
+    await page.getByLabel('Car', {exact:true}).focus();
+    for (const code of ['ArrowRight','Tab','Tab','k','Tab','ArrowRight','Tab']) await key(code);
+    assert.ok(await start.evaluate(el => el === document.activeElement));
+    await key('Enter');
+  }
+  await page.waitForFunction(() => state === 'ride');
+  assert.deepEqual(await page.evaluate(() => [save.model, trip.id, trip.memory, trip.explore]),
+    touch ? [10,'clinic',false,true] : [5,'bus',true,false]);
+  const session = touch && await page.context().newCDPSession(page);
+  if (touch) {
+    const box = await page.locator('#holdGas').boundingBox();
+    await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
+  } else await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => trip.v > 0);
+  if (touch) await session.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]}); else await page.keyboard.up('ArrowUp');
+  await page.getByRole('button', {name:'Map', exact:true}).click();
+  await page.getByRole('button', {name:'Menu', exact:true}).click();
+  await page.selectOption('#rideTo', '-1');
+  await start.click();
+  await page.waitForFunction(() => state === 'ride' && trip.roam);
+  console.log('Setup, movement and return to free exploration passed', page.viewportSize());
+}
+
+async function test(page, touch = false) {
   page.setDefaultTimeout(15000);
   const errors = [], requests = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -32,6 +71,9 @@ async function test(page) {
     return route.fulfill({json: {waypoints:coordinates.map(location => ({location, distance:0})),
       routes:[{distance:200, geometry:{type:'LineString', coordinates}, legs:[{steps}]}]}});
   });
+  await setupRide(page, touch);
+  assert.deepEqual(errors, []);
+  if (touch) return;
   const cards = page.locator('.miniTrip');
   async function open() {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -129,6 +171,11 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']});
     await test(await browser.newPage());
+    for (const viewport of [{width:390,height:844},{width:768,height:1024}]) {
+      const page = await browser.newPage({viewport,isMobile:true,hasTouch:true});
+      await test(page, true);
+      await page.close();
+    }
   } catch (error) {
     console.error(error);
     process.exitCode = 1;

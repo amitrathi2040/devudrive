@@ -19,18 +19,20 @@ POINTS = [(0, 0), (10, -5), (30, 0)]
 A, B, C = (0, 0), (100, -50), (300, 0)  # packed decimetres
 
 
-def bake(**tags):
+def bake(highway='service', key='roads', **tags):
     lon, lat = kachiguda.ORIGIN
     geometry = [dict(lon=lon + x / kachiguda.EAST, lat=lat - y / kachiguda.NORTH)
                 for x, y in POINTS]
-    way = dict(type='way', id=1, geometry=geometry, tags=dict(highway='service', **tags))
+    way = dict(type='way', id=1, geometry=geometry, tags=dict(highway=highway, **tags))
+    # Coverage needs at least one road beside a baked path.
+    ways = [way] if key == 'roads' else [way, {**way, 'id': 2, 'tags': dict(highway='service')}]
     ward = ('Fixture', box(-10, -10, 40, 10), 'fixture')
     with TemporaryDirectory() as directory, \
             patch.object(kachiguda, 'boundary', return_value=ward), \
-            patch.object(kachiguda, 'neighborhood', return_value=[way]):
+            patch.object(kachiguda, 'neighborhood', return_value=ways):
         output = Path(directory) / 'roads.json'
         kachiguda.extract(1, output)
-        road, = json.loads(output.read_text(encoding='utf-8'))['roads']
+        road, = json.loads(output.read_text(encoding='utf-8'))[key]
     road[1] = list(map(tuple, road[1]))
     return road
 
@@ -69,6 +71,15 @@ class RoadBakeTest(unittest.TestCase):
                     road = bake(**{key: value})
                     self.assertEqual(road[6], 1)
                     self.assertEqual(network([road], set(), B), ([], {B}, {B}))
+
+    def test_mode_permissions_and_layers_kept(self):
+        tags = dict(access='private', foot='no', bicycle='no', layer='1', level='2', bridge='yes', note='x')
+        kind, coords, kept = bake('footway', 'paths', **tags)
+        self.assertEqual((kind, list(map(tuple, coords))), ('footway', [A, B, C]))
+        self.assertEqual(kept, {k: v for k, v in tags.items() if k != 'note'})
+        road = bake('residential', foot='no', inline_skates='no', level='1')
+        self.assertEqual({k: road[-1][k] for k in ('foot', 'inline_skates', 'level')},
+                         dict(foot='no', inline_skates='no', level='1'))
 
 
 if __name__ == '__main__':

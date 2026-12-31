@@ -104,7 +104,7 @@ async function test(page, touch = false) {
     await page.getByText('Plan my own').click();
     // Isolate policy from sparse real tags. The short link competes with a longer detour.
     const policies=await page.evaluate(()=>{
-      const a=[0,0],b=[1000,0],via=[500,500],ends=[[0,0],[1,0]];
+      const a=[0,0],b=[1000,0],via=[500,500],m=[500,0],c=[500,-500],d=[500,800],ends=[[0,0],[1,0]];
       const road=(line,tags={},kind='residential')=>[1,line,'Test',4,1,kind,0,'','',tags];
       const run=(mode,link,extra={})=>localRoute({origin:[0,0],east:100,roads:[link,road([a,via,b],{surface:'concrete'})],paths:[],gates:[],...extra},mode,ends);
       return {
@@ -117,11 +117,25 @@ async function test(page, touch = false) {
         walking:run('foot',road([b,a])).points.length,
         reverse:run('bicycle',road([b,a])).points.length,
         gated:run('foot',road([a,via,b]),{gates:[via]}),
-        footway:run('foot',road([a,via,b]),{paths:[['footway',[a,b]]]}).points.length
+        footway:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{}]]}).points.length,
+        // Pedestrian ways keep permissions; packs without them fail closed.
+        privateWay:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{access:'private'}]]}).points.length,
+        noFoot:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{foot:'no'}]]}).points.length,
+        untagged:run('foot',road([a,via,b]),{paths:[['footway',[a,b]]]}),
+        noSkates:run('skate',road([a,b],{surface:'asphalt',inline_skates:'no'})).points.length,
+        // Two ways share m mid-way. Only the same layer and level form a junction there.
+        ...Object.fromEntries(Object.entries({
+          sameLayer:[{},{}],overpass:[{},{layer:'1',bridge:'yes'}],levels:[{level:'0'},{level:'1'}],bridgeEnd:[{},{layer:'1'},true]
+        }).map(([key,[low,high,end]])=>[key,Math.round(localRoute({origin:[0,0],east:100,gates:[],
+          roads:[road([a,via,b],{surface:'concrete'})],
+          paths:[['footway',[a,m,c],low],['footway',end?[m,b]:[d,m,b],high]]},'foot',ends).length)]))
       }
     });
     assert.match(policies.missing,/No sidewalk mapped from 0 m/);
-    assert.deepEqual({...policies,missing:null},{excluded:[3,3,3,3,3],private:3,banned:3,rough:3,unknown:3,missing:null,walking:2,reverse:3,gated:null,footway:2});
+    assert.equal(policies.untagged.points.length,3);
+    assert.match(policies.untagged.notes,/1 pedestrian ways lack permission data and were skipped/);
+    assert.deepEqual({...policies,missing:null,untagged:null},{excluded:[3,3,3,3,3],private:3,banned:3,rough:3,unknown:3,missing:null,walking:2,reverse:3,gated:null,footway:2,
+      privateWay:3,noFoot:3,untagged:null,noSkates:3,sameLayer:100,overpass:141,levels:141,bridgeEnd:100});
     await page.evaluate(async()=>{
       const data=await loadNeighborhood(),line=data.roads.find(r=>r[0]===355687998)[1];
       selectPin(0);

@@ -16,6 +16,8 @@ BOUNDS = (78.465, 17.376, 78.509, 17.403)
 ORIGIN = (78.47, 17.38)
 EAST = 111195 * math.cos(math.radians(17.39))
 NORTH = 111195
+# Mode permissions and vertical identity. A shared coordinate is not a junction across layers.
+ACCESS = ('access', 'foot', 'bicycle', 'inline_skates', 'vehicle', 'layer', 'level', 'bridge', 'tunnel')
 WIDTH = {'trunk': 12, 'primary': 10, 'secondary': 8, 'tertiary': 6.8,
          'residential': 5.4, 'living_street': 4.2, 'service': 4.2, 'unclassified': 5, 'road': 5}
 
@@ -174,7 +176,8 @@ def extract(relation, output):
             if t.get('railway') in ('rail', 'platform'):
                 result['rail'].append([t['railway'], coords]); continue
             if kind in ('footway','steps','path','pedestrian','cycleway'):
-                result['paths'].append([kind, coords]); continue
+                keep = ACCESS + ('surface', 'footway', 'crossing', 'indoor')
+                result['paths'].append([kind, coords, {k:t[k] for k in keep if k in t}]); continue
             if kind.removesuffix('_link') not in WIDTH:
                 continue
             oneway = t.get('oneway') in ('yes','1','-1') or t.get('junction') == 'roundabout'
@@ -184,7 +187,7 @@ def extract(relation, output):
             private = t.get('access') in ('private','no') or t.get('motor_vehicle') in ('private','no')
             if t.get('oneway') == '-1':
                 coords.reverse()
-            attrs = {k:t[k] for k in ('surface','sidewalk','name:te','bridge','tunnel','layer','lit','lanes','access','oneway') if k in t}
+            attrs = {k:t[k] for k in ('surface','sidewalk','name:te','lit','lanes','oneway')+ACCESS if k in t}
             result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'class',attrs])
             lanes.append(line.buffer(width/2, quad_segs=4))
             if t.get('sidewalk') != 'no':

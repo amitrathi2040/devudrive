@@ -112,6 +112,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 @media(max-width:700px){#local #guidance:has(#gestureStop:not([hidden])) :is(#rough,#landmark,#mobility){display:none}}
 #gestureBar{pointer-events:auto}#gestureBar button[aria-pressed=true]{background:#d1ff48;color:#0a1929}#gestureBar #gestureStop{background:#a32e32;color:white}#gestureBar:has(#gestureStop:not([hidden])) #gestureOptions{display:none}
 @media(max-width:700px),(max-height:530px){#local #gestureBar{gap:3px}#local #gestureBar button{font-size:12px;padding:7px 5px}#local #gestureBar #gestureStatus{max-width:100%}}
+#repairNotice{position:fixed;top:32%;left:50%;transform:translateX(-50%);background:#102a34;color:#ceff54;border-radius:24px;padding:10px 18px;font:bold 18px system-ui;pointer-events:none;z-index:100}
 #local:has(#workshop:not([hidden])){background:#06111cea;backdrop-filter:blur(7px)}#local:has(#workshop:not([hidden]))> :not(#workshop){display:none!important}
 #local #workshop{width:min(520px,96vw);max-height:95vh;overflow:auto;padding:20px;border-radius:24px;background:linear-gradient(155deg,#1b3344,#091826 58%);box-shadow:0 18px 80px #0009;touch-action:pan-y}#workshop h3{margin:8px 0;font-size:21px}#repairTasks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}#repairTasks span{background:#182d3b;padding:9px 4px;text-align:center;border-radius:9px;font-weight:700;font-size:13px}#repairTasks .current{background:#ceff54;color:#102030}#repairTasks .done{color:#68e0c6}#bench{background:radial-gradient(ellipse at 50% 55%,#24455a,#07141f);border-radius:18px;display:grid;justify-items:center;align-items:center;min-height:200px;padding:10px;touch-action:pan-y}#workshop #hub{width:198px;height:198px;border-radius:50%;border:22px solid #10171d;background:radial-gradient(circle,#283743 12%,#acc2ce 13%,#425161 21%,#121f2c 22%,#40556a 60%,#bac9ce 62%,#111d25 68%);box-shadow:0 5px 14px #0008,inset 0 0 0 5px #62717c;position:relative}#local #hub button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;font-size:17px;padding:0;border:3px solid #bbc9d2}#local #hub button:disabled{opacity:1;background:#55dbaf;color:#092736;border-color:#d5fff5}#workshop #pumpTrack{position:relative;width:92%;height:40px;border-radius:10px;background:#b44938;box-shadow:inset 0 2px 6px #0006}#pumpTrack b{display:block;position:absolute;height:100%;background:#9ee345;color:#172a1b;text-align:center;line-height:40px}#pumpTrack i{position:absolute;top:-8px;height:56px;width:5px;background:white;box-shadow:0 0 5px #000}#local #bench button{min-height:42px}#local #patches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:94%;border:8px solid #273844;border-radius:22px;overflow:hidden;padding:6px}#local #patches button{font-size:24px;touch-action:none;min-height:50px;background:#07111e75;color:#ffe8bc}#local #patches button.clean{opacity:1;color:#fff;background:#ffffff17;border-color:transparent}#local #workshop button:focus-visible{outline:3px solid #92daff;outline-offset:3px}#workshop #repairDone{width:100%;margin-top:10px}#workshop .fixed{font-size:48px;color:#d1ff48;font-weight:900}#workshop #repairStatus{min-height:42px}#workshop .row{justify-content:center}
 @media(max-height:520px){#local #workshop{padding:10px;max-height:98vh}#workshop h3{font-size:17px;margin:2px 0}#repairTasks{margin:4px 0}#workshop #repairStatus{min-height:0;margin:4px 0}#bench{padding:3px;min-height:150px}#workshop #hub{width:162px;height:162px;border-width:9px}}
@@ -1476,10 +1477,20 @@ function applyDamage(g){if(!g)return;const n=damageLevel(),m=g.userData;
  const repair=$('repair');repair.hidden=n===0;repair.textContent=`${n}% damage · Repair`;
 }
 function damageVehicle(g,speed){if(speed<.55||damageLevel()>=100)return;save.damage[save.model]=min(100,damageLevel()+round(4+speed*2.4));applyDamage(g);persist()}
-let job=null;
+let job=null,repairTimer;
+const repairNotice=document.createElement('output');repairNotice.id='repairNotice';repairNotice.hidden=true;document.body.append(repairNotice);
+function restoreVehicle(mode){
+ if(mode==='ride'&&crash?.trip===trip&&crash.cars[0]===streetCar)endCrash();
+ save.damage[save.model]=0;applyDamage(mode==='ride'?streetCar:car);persist()
+}
 function serviceVehicle(){
  if(!damageLevel()||!['drive','ride'].includes(state))return;
  repairState=state;stopGesture('',true);releaseHorn();if(state==='ride')halt(trip);else{player.v=0;keys={};wheel=0}
+ if(!save.repairGame){
+  restoreVehicle(state);toolChime(790);
+  repairNotice.textContent='✓ All fixed!';repairNotice.hidden=false;
+  clearTimeout(repairTimer);repairTimer=setTimeout(()=>repairNotice.hidden=true,1400);return
+ }
  state='repair';$('workshop').hidden=false;$('local').hidden=false;$('repairDone').hidden=$('repairDone').disabled=true;
  const model=save.model,damage=damageLevel(),two=model>=5;
  job={model,damage,stage:0,errors:0,bolts:cycling()?3:two?4:5,patches:min(12,3+Math.ceil(damage/12)),target:cycling()?70:two?60:50};
@@ -1513,7 +1524,7 @@ function drawShop(){
   for(let i=0;i<12;i++){const b=action(surface,'╱╱',polish);b.setAttribute('aria-label','Polish scratch '+(i+1));if((i*5+3)%12>=left){b.disabled=true;b.className='clean';b.textContent=''}}
   surface.onpointermove=e=>{if(e.buttons!==1)return;const b=document.elementFromPoint(e.clientX,e.clientY);if(b?.tagName==='BUTTON'&&surface.contains(b))polish(b)};update()
  }else{
-  save.damage[j.model]=0;applyDamage(repairState==='ride'?streetCar:car);persist();$('repairName').textContent=models[j.model]+' · Ready to ride';bench.innerHTML='<div class="fixed">✓ 100%</div><strong>Vehicle condition restored</strong>';
+  restoreVehicle(repairState);$('repairName').textContent=models[j.model]+' · Ready to ride';bench.innerHTML='<div class="fixed">✓ 100%</div><strong>Vehicle condition restored</strong>';
   status.textContent=`${j.damage}% damage repaired · ${j.errors?'Job complete':'Perfect pit stop!'}`;$('repairDone').disabled=$('repairDone').hidden=false;$('repairDone').focus();return
  }
  bench.querySelector('button:enabled').focus({preventScroll:true})
@@ -3483,7 +3494,7 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',repairGame:'Three-step repair game'};
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');

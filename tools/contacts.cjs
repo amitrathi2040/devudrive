@@ -14,6 +14,8 @@ async function check(browser, mobile) {
   const count = await page.evaluate(() => {
     const check = (ok, label) => { if (!ok) throw Error(label); };
     save.dialogue = 'off';
+    // This synthetic trip has no route. Don't tick it between leaving and reopening the workshop.
+    frame=()=>{};
     noise();
     let bursts = 0;
     const source = audio.createBufferSource.bind(audio);
@@ -64,12 +66,14 @@ async function check(browser, mobile) {
       check(!moveVehicle(r,r.x,r.z-10,0),'no pass-through from overlap');
       t.g.position.set(r.x,0,r.z+clearance-.05);
       check(moveVehicle(r,r.x,r.z-.01,0),'pull forward after rear impact');
-      if(id<models.length-1)removeCar(streetCar);
+      removeCar(streetCar);
     }
     player={x:S*2,z:S*2};
     for(const t of traffic.slice(0,4)){
       spawn(t);check(t.s*(t.vertical?t.x-player.x:player.z-t.z)>0,'grid lane');
     }
+    // Exercise the three-spoke bicycle repair independently of garage order.
+    save.model=10;streetCar=selectedVehicle();applyDamage(streetCar);
     save.repairGame=true;state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
     return models.length;
   });

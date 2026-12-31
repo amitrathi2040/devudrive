@@ -1398,7 +1398,8 @@ function mappedImpact(other){
  const r=trip;
  const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);motionKick(r,speed,true);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
  if(clock<r.impactUntil)return;r.impactUntil=clock+5;
- collisionDialogue(r,speed);startCrash(r,other,speed);
+ // A scene belongs to the driver; traffic nudging the parked car while you walk stays a dialogue line.
+ collisionDialogue(r,speed);if(!r.walking)startCrash(r,other,speed);
 }
 // Crash aftermath (#94): harder impacts draw people over; a big crash brings a 108 ambulance. Nobody is shown hurt.
 let crash=null,siren=null,ambulance=null;

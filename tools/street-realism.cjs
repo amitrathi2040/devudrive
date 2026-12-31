@@ -1,4 +1,4 @@
-// node tools/street-realism.cjs [--capture BASE_SHA] with Chrome and playwright-core.
+// node tools/street-realism.cjs [--capture BASE_SHA [OUT_DIR]] with Chrome and playwright-core.
 // Regression cases for crowd variety (#74), building footprints (#75), explore-only open ground (#76) and street life (#93).
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync}=require('node:fs');
@@ -7,7 +7,7 @@ const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const out='docs/review/street-realism';
+const out=capture&&process.argv[4]||'docs/review/street-realism';
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
@@ -142,6 +142,13 @@ async function views(browser,base,spots={}){
    Object.assign(r,{park:{x:r.x,z:r.z,h:r.heading},walking:true,x:spot.x,z:spot.z,heading:spot.h,v:0,stride:0,camera:1,look:0,refresh:0});
    r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];driveTrip(0);return spot},spots[name]);
   await shot(page,`${tag}-${name}-footpath`);
+  // #93: stand across the street from the busiest estimated shopfront; the old build is shown from the same spot.
+  spots[name+'-shops']=await page.evaluate(spot=>{const r=trip;
+   if(!spot&&r.fronts){let best=-1;for(const f of r.fronts){const n=r.walkers.filter(p=>/keeper|browse|errand/.test(p.task)&&hypot(p.x-f.x,p.z-f.z)<9).length+r.fronts.filter(o=>hypot(o.x-f.x,o.z-f.z)<12).length*.5;
+     const x=f.x+f.nx*8,z=f.z+f.nz*8;if(n>best&&!r.solidAt(x,z,.4)){best=n;spot={x,z,h:Math.atan2(-f.nx,f.nz)}}}}
+   if(!spot)return null;if(typeof crash!=='undefined'&&crash)endCrash();Object.assign(r,{walking:true,x:spot.x,z:spot.z,heading:spot.h,v:0,stride:0,camera:1,look:0,refresh:0});
+   r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];driveTrip(0);return spot},spots[name+'-shops']);
+  if(spots[name+'-shops'])await shot(page,`${tag}-${name}-shops`);
   await page.evaluate(()=>{Object.assign(trip,{walking:false,camera:0,x:trip.park.x,z:trip.park.z,heading:trip.park.h,park:null})});
  }
  if(!base){

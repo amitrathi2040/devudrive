@@ -122,6 +122,7 @@
 const $=id=>document.getElementById(id), T=window.THREE, V=T.Vector3, PI=Math.PI, {sin,cos,abs,hypot,round,min,max,floor}=Math, clamp=(v,a,b)=>max(a,min(v,b)), mod=(a,b)=>(a%b+b)%b;
 const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(storage)))}catch{fail('Storage unavailable. Progress is session-only.')}
+if(!['captions','voice'].includes(save.dialogue))save.dialogue='off';
 function persist(){try{localStorage.setItem(storage,JSON.stringify(save))}catch{fail('Could not save progress. Allow local storage.')}}
 const chapters=['Beginner','City','Advanced','Professional'];
 const places=`Harbour Driving School|Lime Supermarket|Cedar City Park|Mercy Hospital|Union Railway Station|Vista Mall|Pacific Airport|Sunset Beach|Alpine Resort|Juniper Village
@@ -409,7 +410,33 @@ const red=new T.MeshBasicMaterial({color:0xff3024}),green=new T.MeshBasicMateria
 let state='home',player,car,mission,time=0,clock=0,keys={},view=0,routeNow=[],faults=0,travel=0,fuel=100,lastHint=0,lastNav='',lastFault={},target=0,free=false,challenge={},audio,engine,volume,horn,wind;
 const coarse=()=>save.touch;
 function noise(){if(audio){audio.resume();return}try{audio=new AudioContext();function tone(t,h){let o=audio.createOscillator(),g=audio.createGain();o.type=t;o.frequency.value=h;g.gain.value=0;o.connect(g).connect(audio.destination);o.start();return [o,g]}[engine,volume]=tone('triangle',60);horn=tone('square',345)[1];const src=audio.createBufferSource(),buffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;src.buffer=buffer;src.loop=true;wind=audio.createGain();wind.gain.value=0;src.connect(wind).connect(audio.destination);src.start()}catch{audio=null}}
-function speak(text){if(!save.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text))}catch{}}
+// Only use voices the browser identifies as installed locally. Never request a default voice.
+function localVoices(language){
+ const quality=v=>/natural|enhanced|premium|neural/i.test(v.name)?1:0;
+ return speechSynthesis.getVoices().filter(v=>v.localService===true&&language.test(v.lang.replace('_','-')))
+  .sort((a,b)=>quality(b)-quality(a));
+}
+let talking=null;
+function stopDialogue(clear=true){
+ const current=talking;talking=null;
+ if(current){clearTimeout(current.timeout);try{speechSynthesis.cancel()}catch{}}
+ const r=current?.ride||trip;
+ if(!r?.exchange)return;
+ const visible=$('feedback').textContent===r.exchange;
+ r.exchange=clear?'':current?.full||r.exchange;
+ if(visible)$('feedback').textContent=r.exchange;
+}
+function stopSpeech(){stopDialogue();try{window.speechSynthesis?.cancel()}catch{}}
+function speak(text){
+ if(!save.voice)return;
+ try{
+  const voices=localVoices(/^en(-|$)/i),voice=voices.find(v=>/^en[-_]IN$/i.test(v.lang))||voices[0];
+  if(!voice)return;
+  const cue=new SpeechSynthesisUtterance(text);cue.voice=voice;cue.lang=voice.lang;
+  if(talking)stopDialogue(false);else speechSynthesis.cancel();
+  speechSynthesis.speak(cue);
+ }catch{}
+}
 function hint(){}
 function fault(){}
 const light=(x,z)=>mod(time+round(x/S)*3+round(z/S)*5,18);
@@ -687,7 +714,7 @@ function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>1
  const msg=count?'Amber edges · jolts reported in this area':roughAreas===null?'Road reports unavailable':'';
  if(rough.dataset.msg===msg)return;rough.dataset.msg=msg;rough.replaceChildren();if(msg){const a=document.createElement('a');a.href='https://deargormint.com/map';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Dear Gormint ↗';rough.append(msg+' · ',a)}
 }
-function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();window.speechSynthesis?.cancel();$('local').hidden=true;home()}
+function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();stopSpeech();$('local').hidden=true;home()}
 const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
 try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(v=>Array.isArray(v.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&Date.now()-v.date<expiry)}catch{}
 function stopMarking(){markingHole=false;$('addHole').textContent='Mark pothole';if(city)city.getCanvas().style.cursor=''}
@@ -902,7 +929,7 @@ function applyDamage(g){if(!g)return;const n=damageLevel(),m=g.userData;
 function damageVehicle(g,speed){if(speed<.55||damageLevel()>=100)return;save.damage[save.model]=min(100,damageLevel()+round(4+speed*2.4));applyDamage(g);persist()}
 function serviceVehicle(){if(!damageLevel()||!['drive','ride'].includes(state))return;
  repairState=state;if(state==='ride')halt(trip);else{player.v=0;keys={};wheel=0}state='repair';$('workshop').hidden=false;$('local').hidden=false;$('repairDone').disabled=true;
- $('repairName').textContent=models[save.model]+' · '+damageLevel()+'% damaged';if(audio){volume.gain.value=0;wind.gain.value=0;horn.gain.value=0}window.speechSynthesis?.cancel();
+ $('repairName').textContent=models[save.model]+' · '+damageLevel()+'% damaged';if(audio){volume.gain.value=0;wind.gain.value=0;horn.gain.value=0}stopSpeech();
  const start=performance.now(),model=save.model;function tick(){if(state!=='repair')return;
  const elapsed=(performance.now()-start)/1000;$('repairProgress').value=elapsed;$('repairStatus').textContent=['Inspecting wheels and brakes…','Repairing damaged parts…','Checking roadworthiness…','Repairs complete.'][min(3,floor(elapsed))];
  if(elapsed<3)return requestAnimationFrame(tick);save.damage[model]=0;applyDamage(repairState==='ride'?streetCar:car);persist();$('repairDone').disabled=false}tick()
@@ -918,14 +945,70 @@ function impactSound(speed){
 }
 function mappedImpact(other){
  const r=trip;
-  const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
+ const speed=hypot(r.v*sin(r.heading)+other.v*sin(other.g.rotation.y),r.v*cos(r.heading)-other.v*cos(other.g.rotation.y));impactSound(speed);damageVehicle(streetCar,speed);r.v=0;r.auto=false;r.drag=0;
  if(clock<r.impactUntil)return;r.impactUntil=clock+5;
- r.exchange='';if(!['captions','voice'].includes(save.dialogue))return;
- const hyderabad=hypot(r.position[0]-78.49,r.position[1]-17.4)<.43;
- const lines=hyderabad?['Arre miyaan, kidhar dekh ke chala re?','Hau bhai, galti ho gayi. Sab theek?']:['Hey, watch the road!','Sorry! Is everyone okay?'];
- r.exchange=lines.join('\n');$('feedback').textContent=r.exchange;
- if(save.dialogue==='voice'&&save.sound&&window.speechSynthesis){speechSynthesis.cancel();const words=hyderabad?['अरे मियाँ, किधर देख के चला रे?','हौ भाई, गलती हो गई। सब ठीक?']:lines;
-  words.forEach((line,i)=>{const speech=new SpeechSynthesisUtterance(line);speech.lang=hyderabad?'hi-IN':'en-IN';speech.pitch=i?1.15:.85;speechSynthesis.speak(speech)})}
+ collisionDialogue(r,speed);
+}
+// Caption pair followed by the same exchange in the voice's script.
+const dakhniLines=[
+ [
+  ['Arre, zara haule!','Hau miyaan, aahista.','अरे, ज़रा हौले!','हौ मियाँ, आहिस्ता।'],
+  ['Halki si lagi kya?','Hau, fikar nakko.','हल्की सी लगी क्या?','हौ, फ़िकर नक्को।'],
+  ['Miyaan, thodi jagah do na.','Hau, abhi detaun.','मियाँ, थोड़ी जगह दो ना।','हौ, अभी देताऊँ।']
+ ],[
+  ['Arre, ekdum ruk gaye?','Hau, aage traffic tha.','अरे, एकदम रुक गए?','हौ, आगे ट्रैफ़िक था।'],
+  ['Brake lagaana pada miyaan!','Achha, faasla rakhtaun.','ब्रेक लगाना पड़ा मियाँ!','अच्छा, फ़ासला रखताऊँ।'],
+  ['Jaldi nakko bhai!','Hau, aaram se chalte.','जल्दी नक्को भाई!','हौ, आराम से चलते।']
+ ],[
+  ['Arre miyaan, chot lagi kya?','Nakko, main theek hoon.','अरे मियाँ, चोट लगी क्या?','नक्को, मैं ठीक हूँ।'],
+  ['Zor se lagi! Sab khairiyat?','Hau, tum theek ho?','ज़ोर से लगी! सब ख़ैरियत?','हौ, तुम ठीक हो?'],
+  ['Bhai, madad chahiye kya?','Hau, zara rukna.','भाई, मदद चाहिए क्या?','हौ, ज़रा रुकना।']
+ ]
+];
+const otherLines=[
+ [['Just a tap!','Sorry, I’ll slow down.'],['A little space, please.','Of course!']],
+ [['Sudden stop!','I’ll leave more room.'],['Easy on the brakes!','Sorry about that.']],
+ [['Is everyone okay?','Yes, are you?'],['Do you need help?','Yes, please stay.']]
+];
+const rotations=new Map();
+function collisionDialogue(r,speed){
+ stopDialogue();r.exchange='';
+ if(save.dialogue==='off')return;
+ const local=hypot(r.position[0]-78.49,r.position[1]-17.4)<.43;
+ const group=(local?dakhniLines:otherLines)[speed<2?0:speed<7?1:2];
+ const index=rotations.get(group)??floor(Math.random()*group.length);
+ rotations.set(group,(index+1)%group.length);
+ const lines=group[index],full=lines.slice(0,2).join('\n');
+ $('feedback').textContent=r.exchange=full;
+ if(save.dialogue!=='voice'||!save.sound)return;
+ try{
+  if(speechSynthesis.speaking||speechSynthesis.pending)return;
+  const voices=localVoices(local?/^hi-IN$/i:/^en-IN$/i);
+  const pair=[voices[0],voices.find(v=>v.name!==voices[0].name&&v.voiceURI!==voices[0].voiceURI)];
+  if(!pair[1])return;
+  const turn=talking={ride:r,full};
+  // A stalled browser must not start a late reply over the next incident.
+  turn.timeout=setTimeout(()=>{if(talking===turn)stopDialogue(false)},5000);
+  function say(i){
+   try{
+    const line=new SpeechSynthesisUtterance(lines[i+(local?2:0)]);
+    line.voice=pair[i];line.lang=pair[i].lang;
+    line.onstart=()=>{
+     if(talking!==turn)return;
+     if($('feedback').textContent===r.exchange)$('feedback').textContent=lines[i];
+     r.exchange=lines[i];
+    };
+    line.onerror=()=>{if(talking===turn)stopDialogue(false)};
+    line.onend=()=>{
+     if(talking!==turn)return;
+     if(!i&&clock<r.impactUntil){say(1);return}
+     clearTimeout(turn.timeout);talking=null;
+    };
+    speechSynthesis.speak(line);
+   }catch{if(talking===turn)stopDialogue(false)}
+  }
+  say(0);
+ }catch{/* Captions remain available without Web Speech. */}
 }
 function roadAt(d){let i=1,j=trip.distances.length-1;while(i<j){const k=(i+j)>>1;if(trip.distances[k]<d)i=k+1;else j=k}return trip.roadInfo[i]||{w:6.4,oneway:false}}
 function streetTraffic(dt){const r=trip;let gap=Infinity;
@@ -1515,7 +1598,7 @@ function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planne
  $('local').classList.toggle('riding',mode==='ride');$('local').classList.toggle('keyboard',!coarse());$('cockpit').hidden=$('sourceNote').hidden=mode!=='ride';persist();
  for(const k of ['dragPan','scrollZoom','doubleClickZoom','touchZoomRotate','dragRotate','keyboard','boxZoom'])city[k][mode==='plan'?'enable':'disable']();
  for(const id of ['outline','guide'])city.setLayoutProperty(id,'visibility',mode==='ride'&&trip.memory?'none':'visible');
- if(volume){volume.gain.value=0;wind.gain.value=0}city.setPadding({top:0,bottom:0,left:0,right:0});placing=false;activePhoto=null;$('photoCue').hidden=true;$('roadWheel').hidden=mode!=='ride';[...markers,...photoPins].forEach(m=>m.getElement().hidden=mode==='ride');window.speechSynthesis?.cancel()
+ if(volume){volume.gain.value=0;wind.gain.value=0}city.setPadding({top:0,bottom:0,left:0,right:0});placing=false;activePhoto=null;$('photoCue').hidden=true;$('roadWheel').hidden=mode!=='ride';[...markers,...photoPins].forEach(m=>m.getElement().hidden=mode==='ride');stopSpeech()
 }
 async function startRoam(){
  $('rideReady').textContent='Loading Kachiguda streets…';const data=await loadNeighborhood();if(state!=='plan'||$('rides').hidden)return;
@@ -1638,7 +1721,7 @@ function exploreTrip(dt){const r=trip,bike=streetCar.userData.bike;
  $('direction').textContent=remaining<7?'Brake to finish':`${r.to||fields[1].value} · ${round(remaining)} m straight line`;
  $('landmark').textContent=r.deviation>9?`Off the suggested route by ${round(r.deviation)} m`:'Blue line: suggested route · yellow dot: destination';
  $('tripInfo').textContent=`Explore · ${models[save.model]} · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
- $('feedback').textContent=clock<r.impactUntil?r.exchange:r.blocked?'Road edge · back up or turn':r.holeAhead<32?'Reported pothole nearby':''
+  $('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:r.blocked?'Road edge · back up or turn':r.holeAhead<32?'Reported pothole nearby':''
 }
 function updateDriveSound(r,dt){if(cycling())pedalling(streetCar,r,dt,r.gas&&!r.brake);if(!audio)return;volume.gain.value=save.sound&&!cycling()?.055:0;wind.gain.value=save.sound?abs(r.v)*.0008:0;engine.frequency.value=42+abs(r.v)*9/max(1,r.gear)}
 function guidedMove(r,d,dt){
@@ -1671,8 +1754,8 @@ function driveTrip(dt){
  roadBumps(r);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.2;
  const previous=r.turns[r.i-1],next=previous?.ask&&r.d<previous.at?previous:r.turns[r.i],direction=streetGuidance(r);showRoughArea(pos);$('direction').textContent=!next?'Approaching destination':r.memory?(r.waiting?'Choose from memory':'Memory run'):direction+' · '+max(0,round(next.at-r.d))+' m';
- if(!r.waiting)$('feedback').textContent=clock<r.impactUntil?r.exchange:r.holeAhead<32?`Reported pothole · ${Math.ceil(r.holeAhead)} m · slow down`:r.offset>=-.45?'Keep to the left':next?.ask&&next.at-r.d<55&&r.v>5.56?'Ease off · approach at 20 km/h or less':r.following?'Leave space · brake assist':'';
- if((save.dialogue!=='voice'||clock>=r.impactUntil)&&!r.memory&&next&&r.spoken!==next.at&&next.at-r.d<65){speak(direction);r.spoken=next.at}
+ if(!r.waiting)$('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:r.holeAhead<32?`Reported pothole · ${Math.ceil(r.holeAhead)} m · slow down`:r.offset>=-.45?'Keep to the left':next?.ask&&next.at-r.d<55&&r.v>5.56?'Ease off · approach at 20 km/h or less':r.following?'Leave space · brake assist':'';
+ if(!r.memory&&next&&r.spoken!==next.at&&next.at-r.d<65){speak(direction);r.spoken=next.at}
  $('tripInfo').textContent=`${models[save.model]} · ${round(r.length-r.d)} m left · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
  showLandmark(pos);if(!city.isStyleLoaded()&&!city.getLayer('poi_r1'))return;
  const labels=city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'});let closest=90,name='';for(const f of labels){if(f.geometry.type!=='Point'||!f.properties.name)continue;const q=f.geometry.coordinates,metres=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(q));if(metres<closest){closest=metres;name=f.properties['name:en']||f.properties.name}}
@@ -1707,15 +1790,28 @@ window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.l
 function home(){state='home';hud.hidden=true;menu.hidden=false;menu.className='';preview();let i=missions.findIndex(m=>!save.best[m.i]);if(i<0)i=159;const m=missions[i];menu.innerHTML=`<header>${brand}<div class="row">${btn('★ '+total()+'　·　'+rank(),'profile()')}${btn('Settings','settings()')}</div></header><section class="hero"><small>Kachiguda　 /　 Hyderabad</small><h1>DEVU<br><em>DRIVE</em></h1><p>Start by the railway station. Take any turn.<br>Press M or tap Map when you need it.</p><div class="row">${btn('Explore Kachiguda','enterMap(0,false,true)','primary')}${btn('Choose map ➜','openCity()')}</div></section><section class="garage"><small>Choose your vehicle · ${models[save.model]}</small><div class="row">${[[0,'Car'],[5,'Activa'],[7,'Shine 125'],[10,'Bicycle']].map(([id,name])=>btn(name,`save.model=${id};persist();home()`,save.model===id?'on':'')).join('')}</div>${gearPanel()}</section><footer><div class="row">${btn('160 missions','levels('+m.chapter+')')}${btn('Free drive','start(-1)')}${btn('Garage','garage()')}${btn('Profile','profile()')}${btn('Controls','help()')}</div><span class="tag">Next　 /　${i+1} · ${m.name}</span></footer>`}
 function levels(c){state='levels';panel('Driving Academy',`<div class="row">${chapters.map((v,i)=>btn('0'+(i+1)+'　'+v,`levels(${i})`,c===i?'on':'')).join('')}</div><p>${chapters[c]} Driving Academy · Levels ${c*40+1}–${c*40+40}</p><div class="grid">${missions.slice(40*c,40*c+40).map(m=>btn(`<small>${String(m.i+1).padStart(3,'0')}　<span class="stars">${stars(save.best[m.i]||0)}</span></small>${m.name}<p>${tasks[m.task][0]}</p>`,`brief(${m.i})`)).join('')}</div>`)}
 function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`);$('name').value=save.name}
+function changeSetting(key,value){
+ save[key]=value;
+ if(key==='dialogue')stopDialogue(value==='off');
+ if(key==='sound'&&!value)stopDialogue(false);
+ if(key==='voice'&&!value&&!talking){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch{}}
+ persist();resize();settings();
+}
+function settings(){
+ const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)'};
+ panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
+ <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
+ <small>Driving</small>${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');
+}
 function garage(){state='garage';preview();menu.className='';const spec=commuters[save.model];
  const details=spec?`<p>${round(spec.wheelbase*1000)} mm wheelbase · ${round(spec.seat*1000)} mm seat · ${spec.tyres.map(t=>t[0]).join('″ / ')}″ rims</p>`:'';
  menu.innerHTML=`<header>${brand}${btn('Done ✓','home()')}</header><section class="garage"><small>Garage / Free drive</small><h2>${models[save.model]}</h2>${details}<div class="grid">${models.map((n,i)=>btn(n,`save.model=${i};persist();garage()`,i===save.model?'on':'')).join('')}</div><p>Body paint · all modes</p><div class="row">${paints.map((c,i)=>`<button aria-label="Paint ${i+1}" style="background:${c}" class="swatch ${save.paint===i?'on':''}" onclick="save.paint=${i};persist();garage()"></button>`).join('')}</div></section>${btn('Drive '+models[save.model],'start(-1)','primary')}`}
-function settings(){panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row">${[['off','Off'],['captions','Captions only'],['voice','Voice + captions']].map(([key,title])=>btn(title,`save.dialogue='${key}';window.speechSynthesis?.cancel();persist();settings()`,(save.dialogue||'off')===key?'on':'')).join('')}</div><small>Driving</small>${Object.entries({voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)'}).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`save.${k}=!save.${k};persist();resize();settings()`)).join('')}</section>`,state==='pause'?'pause()':'home()')}
 function help(){panel('Driver handbook',`<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>Explore: steer onto mapped streets and stop near the yellow destination. Q / E look left or right; press again to face forward. Learn and Memory follow the route with steering assistance. Choose a direction at junctions with ← ↑ →. R restarts the route.</p><p>Free drive and academy: Q / E indicators · H horn · L lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()')}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep right and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
 function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S+3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}
-function pause(){state='pause';keys={};wheel=0;hud.hidden=true;window.speechSynthesis?.cancel();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
+function pause(){state='pause';keys={};wheel=0;hud.hidden=true;stopSpeech();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
 function resume(){state='drive';menu.hidden=true;hud.hidden=false;controls();applyDamage(car);noise()}
 function finish(){state='finish';hud.hidden=true;let i=mission.i,n=3,gain=max(0,n-(save.best[i]||0));save.best[i]=n;persist();speak('You have reached your destination!');panel('Destination reached',`<section class="card"><small>Mission ${i+1} · ${mission.name}</small><h2 class="stars">${stars(n)}</h2><p>${round(travel)} m　 ·　 ${round(time)} seconds</p><p>+${gain*50} coins　 /　 +${gain*100} XP</p>${i<159?btn('Next mission　➜',`brief(${i+1})`,'primary'):btn('Driver profile','profile()','primary')}${btn('Retry',`start(${i})`)}${btn('All missions',`levels(${mission.chapter})`)}</section>`)}
 function press(code){const p=player;if(state!=='drive')return;if(code==='Escape')return pause();if(code==='KeyC'){view=(view+1)%5;hint(['Chase','Cockpit','Bonnet','Dashboard','Overhead'][view],1)}if(code==='KeyL')p.lights=!p.lights;

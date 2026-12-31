@@ -5,6 +5,55 @@ const html = fs.readFileSync('public/index.html', 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert(scripts.length && html.includes('Explore Kachiguda'));
 for (const [, code] of scripts) new vm.Script(code);
+const game=scripts.find(([,code])=>code.includes('function reactToHorn'))[1];
+const section=(start,end)=>game.slice(game.indexOf(start),game.indexOf(end,game.indexOf(start)));
+const hornTest=vm.createContext({Math});
+vm.runInContext(`
+ const hornInputs=new Set();
+ let clock=10,state='ride',save={sound:false},audio=null,horn={gain:{value:0}},streetFleet=[];
+ let trip={x:0,z:0,loaded:true,walking:false,walkers:[]};
+ const honk={setAttribute(k,v){this[k]=v}};
+ const $=()=>({classList:{contains:()=>false}});
+ const noise=()=>{throw Error('Muted horn should not start audio')},cycling=()=>false;
+ ${section('function reactToHorn(', 'honk.onpointerdown=')}
+`,hornTest);
+vm.runInContext(`
+ const near={g:{visible:true,position:{x:10,z:0}}};
+ const far={g:{visible:true,position:{x:23,z:0}}};
+ const hidden={g:{visible:false,position:{x:2,z:0}}};
+ streetFleet=[near,far,hidden];
+ trip.walkers=[{x:0,z:5,dx:1,dz:0,seed:0,range:1},{x:30,z:0,dx:1,dz:0,seed:0,range:1}];
+ soundHorn('KeyH');
+`,hornTest);
+assert.equal(vm.runInContext('near.hornUntil',hornTest),12.5);
+assert.equal(vm.runInContext('far.hornUntil',hornTest),undefined);
+assert.equal(vm.runInContext('hidden.hornUntil',hornTest),undefined);
+assert.equal(vm.runInContext('trip.walkers[0].hornUntil',hornTest),12.5);
+assert.equal(vm.runInContext('trip.walkers[1].hornUntil',hornTest),undefined);
+assert.equal(vm.runInContext('honk["aria-pressed"]',hornTest),'true');
+vm.runInContext('clock=11; soundHorn("KeyH")',hornTest);
+assert.equal(vm.runInContext('near.hornUntil',hornTest),12.5,'Holding must not continually extend the reaction');
+vm.runInContext('releaseHorn("KeyH"); soundHorn("KeyH")',hornTest);
+assert.equal(vm.runInContext('near.hornUntil',hornTest),13.5);
+vm.runInContext('releaseHorn("KeyH"); trip.walking=true; clock=12; soundHorn("KeyH")',hornTest);
+assert.equal(vm.runInContext('near.hornUntil',hornTest),13.5,'Walking must not trigger the horn');
+const trafficTest=vm.createContext({Math});
+vm.runInContext(`
+ const {hypot,abs,min,max}=Math,clamp=(n,a,b)=>max(a,min(b,n));
+ let clock=10;
+ const redLightAhead=()=>false,trafficBlocked=()=>false;
+ const streetCar={position:{x:-100,z:0},userData:{w:2,d:4}};
+ const edge={start:[0,0],dx:1,dz:0,len:100,w:10};
+ const pos={x:10,z:-1.65,set(x,y,z){this.x=x;this.z=z}};
+ const t={edge,progress:10,v:4,speed:6,hornUntil:12.5,
+  g:{position:pos,visible:true,rotation:{y:0},userData:{w:2,d:4,wheels:[],brake:{color:{set(v){this.value=v}}}}}};
+ const streetFleet=[t],r={x:0,z:0,links:new Map(),edges:[edge]};
+ ${section('function roamingTraffic(', '// Minimum separating vector')}
+ roamingTraffic(r,.1);
+`,trafficTest);
+assert(vm.runInContext('t.v<4 && t.g.userData.brake.color.value===0xff1717',trafficTest),'Nearby traffic must brake');
+vm.runInContext('clock=13; const slowed=t.v; roamingTraffic(r,.1)',trafficTest);
+assert(vm.runInContext('t.v>slowed',trafficTest),'Traffic must resume after the reaction');
 const data = fs.readFileSync('public/kachiguda.json');
 assert(data.length < 25_000_000, 'Map exceeds the 25 MB asset budget');
 const map = JSON.parse(data);

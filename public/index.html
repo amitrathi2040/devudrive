@@ -1129,7 +1129,7 @@ function roamingTraffic(r,dt){
    if(!t.edge)continue
   }
   const before={x:p.x,z:p.z,h:t.g.rotation.y,edge:t.edge,progress:t.progress,visible:t.g.visible};
-  const braking=redLightAhead(r,t,dt);
+  const braking=clock<t.hornUntil||redLightAhead(r,t,dt);
   const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
   t.v=clamp(t.v+(blocked?-9:2)*dt,0,t.speed);t.progress+=dt*t.v;
   while(t.edge&&t.progress>=t.edge.len){const old=t.edge;t.progress-=old.len;
@@ -1457,8 +1457,8 @@ function animateFootTraffic(r){
    if(player)part(s*.135,1.336+bob,.086,.027,.132,.055,0x122a37)
   }
  }
- for(const p of r.walkers||[]){const t=clock*1.24+p.seed*50,shift=sin(t)*p.range,swing=sin(t*5)*abs(cos(t))*p.range;
-  human(p.x+shift*p.dx,p.z+shift*p.dz,Math.atan2(p.dx,-p.dz)+(cos(t)<0?PI:0),p.seed,swing,abs(swing)*.026)
+ for(const p of r.walkers||[]){const t=clock*1.24+p.seed*50,reacting=clock<p.hornUntil,shift=reacting?p.hornShift:sin(t)*p.range,swing=reacting?0:sin(t*5)*abs(cos(t))*p.range;
+  human(p.x+shift*p.dx,p.z+shift*p.dz,reacting?p.hornHeading:Math.atan2(p.dx,-p.dz)+(cos(t)<0?PI:0),p.seed,swing,abs(swing)*.026)
  }
  if(r.walking&&r.camera!==1&&r.camera!==2&&!r.look)human(r.x,r.z,r.heading,.47,r.v?sin(r.stride):0,r.v?.031*abs(sin(r.stride)):0,true);
  count=animateStreetLife(r,count,shade);
@@ -2203,14 +2203,25 @@ const mobility=document.createElement('div');mobility.id='mobility';$('guidance'
 mobility.innerHTML='<button id="dismount" onclick="onFoot()">Walk · F</button><select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
 const honk=document.createElement('button');honk.id='honk';honk.title='Hold to honk (H)';honk.setAttribute('aria-pressed','false');$('repair').before(honk);
 const hornInputs=new Set();
+function reactToHorn(r,fleet,now){
+ for(const t of fleet)if(t.g.visible&&Math.hypot(t.g.position.x-r.x,t.g.position.z-r.z)<=22)t.hornUntil=now+2.5;
+ for(const p of r.walkers||[]){
+  const shift=now<p.hornUntil?p.hornShift:Math.sin(now*1.24+p.seed*50)*p.range;
+  const x=p.x+shift*p.dx,z=p.z+shift*p.dz;
+  if(Math.hypot(x-r.x,z-r.z)>18)continue;
+  p.hornShift=shift;p.hornHeading=Math.atan2(r.x-x,z-r.z);p.hornUntil=now+2.5
+ }
+}
 function releaseHorn(input){if(input===undefined)hornInputs.clear();else hornInputs.delete(input);if(hornInputs.size)return;if(audio)horn.gain.value=0;honk.setAttribute('aria-pressed','false')}
 function soundHorn(input){
- if(state!=='ride'||trip.walking||!save.sound||$('exploreMap').classList.contains('large'))return;
+ if(state!=='ride'||trip.walking||!trip.loaded||$('exploreMap').classList.contains('large')||hornInputs.has(input))return;
+ hornInputs.add(input);honk.setAttribute('aria-pressed','true');reactToHorn(trip,streetFleet,clock);
+ if(!save.sound)return;
  noise();if(!audio)return;
  if(cycling()){
   const t=audio.currentTime;for(const hz of [1360,2020]){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=hz;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g).connect(audio.destination);o.start();o.stop(t+.72)}return
  }
- hornInputs.add(input);horn.gain.value=.055;honk.setAttribute('aria-pressed','true')
+ horn.gain.value=.055
 }
 honk.onpointerdown=e=>{e.preventDefault();honk.setPointerCapture(e.pointerId);soundHorn(e.pointerId)};
 honk.onpointerup=honk.onpointercancel=honk.onlostpointercapture=e=>releaseHorn(e.pointerId);
@@ -2238,7 +2249,7 @@ function recoverVehicle(){
 recover.onclick=recoverVehicle;
 $('swap').onchange=()=>{changeVehicle(+$('swap').value);$('swap').blur()};
 function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hidden=!r.explore;$('dismount').textContent=r.walking?'Get in · F':'Walk · F';$('swap').disabled=r.walking;
- releaseHorn();honk.hidden=r.walking;honk.disabled=!save.sound;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
+ releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
  $('rideControls').querySelectorAll('.shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);$('holdBrake').before(b)}
 }

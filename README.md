@@ -16,6 +16,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Move and steer | ↑ / ↓ / ← / → | Pedals and steering control |
+| Honk / ring bell | H | Horn / Bell |
 | Check your location | M or Esc | Map |
 | Walk or get back in during exploration | F | Walk / Get in |
 | Switch vehicle at rest | V | Vehicle selector |
@@ -24,6 +25,8 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Roadside repair when damaged | G | Repair |
 
 Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
+
+In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
 ## What is real?
 

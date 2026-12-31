@@ -91,11 +91,22 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
 #gestureBar button,#guidance #gestureBar button{font-size:12px;padding:8px}#gestureStatus:not(:empty){background:#09192aeb;border-radius:8px;padding:6px}
 #hud #gestureBar{position:absolute;top:10px;right:10px;max-width:45%;justify-content:flex-end}#hud.mobile #gestureBar{top:18%}
 #gestureStop{background:#892f30;color:white}#gestureStatus{order:1}#gestureBar button{color:white}#gestureBar button:hover{color:#101915;background:#d1ff48}
+#drivePad{position:fixed;z-index:8;bottom:24px;left:16px;width:clamp(160px,20vw,225px);height:clamp(128px,25vh,178px);touch-action:none;cursor:crosshair;border:1px solid #b0daeeaa;border-radius:25px;box-shadow:0 5px 24px #0004;background:linear-gradient(#1c633cd9 0 36%,#0b1d31dd 36% 64%,#732e32dd 64%);color:white;text-align:center;font:bold 13px system-ui;user-select:none;pointer-events:auto}
+#drivePad span{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);white-space:nowrap}#drivePad .go{top:8%}#drivePad .slow{bottom:8%}#drivePad .sides{top:44%;width:90%;display:flex;justify-content:space-between}#drivePad i,#dragOrigin i{display:block;width:23px;height:23px;border-radius:50%;background:#d1ff48;box-shadow:0 0 0 3px #172837,0 0 0 5px #fffa;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#dragOrigin{pointer-events:none;position:fixed;z-index:9;width:104px;height:104px;transform:translate(-50%,-50%);border:2px dashed #fff9;border-radius:50%;background:#0a21365e}
+#gestureMeter{width:100%;min-width:105px;display:flex;flex-direction:column;gap:5px;padding:6px 8px;background:#0b1927ee;border-radius:9px;color:white}#gestureMeter div{position:relative;height:7px;border-radius:8px;background:linear-gradient(90deg,#588eaa,#588eaa 49%,#fff 49% 51%,#588eaa 51%)}#gestureMeter i{position:absolute;left:50%;top:-2px;width:11px;height:11px;background:#d1ff48;transform:translateX(-50%);border-radius:50%}#gestureMeter strong{color:#cfff57}#gestureStatus{order:0}#gestureBar{max-width:100%}#gestureMeter progress{width:100%;height:8px;accent-color:#cfff57}
+body:has(#drivePad:not([hidden])) :is(#touch,#roadWheel,#rideControls:has(#feedback:empty)){visibility:hidden}body:has(#drivePad:not([hidden])) #cluster{pointer-events:none}#drivePad[hidden],#gestureMeter[hidden],#dragOrigin[hidden]{display:none!important}
+@media(max-width:700px),(max-height:530px){#drivePad{bottom:20px;left:50%;transform:translateX(-50%);width:min(245px,82vw);height:clamp(114px,18vh,150px)}#gestureMeter{font-size:11px}#gestureStatus:not(:empty){font-size:11px;padding:3px}body:has(#drivePad:not([hidden])) #cluster{display:none}#local #gestureBar button{padding:6px}}
+body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:has(#drivePad:not([hidden])) #local #rideControls button{visibility:visible}body:has(#drivePad:not([hidden])) #local #rideControls :is(#cruise,button[onclick]){display:none}body:has(#drivePad:not([hidden])) #local #rideControls{width:auto;right:8px;bottom:22px;padding:4px}body:has(#drivePad:not([hidden])) #local #rideControls .row{flex-direction:column}body:has(#drivePad:not([hidden])) #local #rideControls button{min-height:40px}
+@media(max-width:700px){#drivePad{left:10px;transform:none;width:min(245px,calc(100vw - 110px))}}
+@media(max-height:530px){#drivePad{left:50%;transform:translateX(-50%);width:185px;bottom:10px}#local.exploring #guidance:has(#gestureStop:not([hidden])) :is(#tripInfo,#rough,#compareStreet,#mobility,#glance){display:none}}
+@media(max-height:530px){#local #gestureBar{position:fixed;top:5px;left:50%;transform:translateX(-50%);width:175px;justify-content:center;margin:0;z-index:9}#local #guidance{max-width:calc(50vw - 100px)}#local #guidance #landmark{max-height:38px;overflow:hidden}#gesturePanel{max-height:94vh;overflow:auto}}
+@media(max-width:700px){#local #guidance:has(#gestureStop:not([hidden])) :is(#rough,#landmark,#mobility){display:none}}
 </style></head><body>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
- <p><b>Drag on the road</b> to steer. Up to drive, down to brake, release to coast. No camera needed.</p>
- <p><b>Camera:</b> hold one open palm still at centre until ready. Move either hand sideways to steer. Hold a fist to drive, relax to coast, open to brake.</p>
+ <p><b>Drag:</b> hold the green area to move. Slide left or right while holding it to turn. Slide down to red to brake. You can also drag upward from the road.</p>
+ <p><b>Camera:</b> hold one open palm still until calibrated. Close your fist or show a thumbs-up to drive. Move that hand sideways to steer. Open your palm to brake.</p>
  <label>Steering<select id="handDirection"><option value="-1">Mirrored</option><option value="1">Unmirrored</option></select></label>
  <label>Sensitivity<select id="handGain"><option value="3">Low</option><option value="5" selected>Medium</option><option value="8">High</option></select></label>
  <label>Dead zone<select id="handZone"><option value="0.02">Small</option><option value="0.045" selected>Medium</option><option value="0.08">Large</option></select></label>
@@ -103,7 +114,8 @@ body:has(#exploreMap.large) #cluster{display:none}#local:has(#exploreMap.large) 
  <div class="row" id="gestureActions"><button id="startDrag" class="primary">Use drag</button><button id="startCamera">Start camera</button></div>
  <p id="gestureHint">Choose Gestures during a drive to start.</p>
 </dialog>
-<div id="gestureBar" hidden><button onclick="gestureOptions()">Gestures</button><span id="gestureStatus" role="status"></span><button id="gestureStop" hidden>Stop</button></div>
+<div id="gestureBar" hidden><button onclick="gestureOptions()">Gestures</button><button id="gestureStop" hidden>Stop</button><span id="gestureStatus" role="status"></span><div id="gestureMeter" hidden><strong id="gestureAction"></strong><div><i id="gestureNeedle"></i></div><progress id="gestureHold" max="1" value="0" hidden></progress></div></div>
+<div id="drivePad" hidden aria-label="Driving pad: hold green to drive, slide sideways to steer, red to brake"><span class="go">↑ Hold to drive</span><span class="sides"><b>◀ Left</b><b>Right ▶</b></span><span class="slow">Brake ↓</span><i></i></div><div hidden id="dragOrigin"><i></i></div>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
  <h2>Where are we driving?</h2><p>Pick a city, then choose your starting point and destination.</p>
@@ -242,18 +254,24 @@ function stopGesture(message='',brake=false){
   g.model?.close();
   if(brake){g.vehicle.v=0;g.vehicle.auto=false}
  }
- $('gestureStop').hidden=true;gestureStatus(message)
+ $('gestureStop').hidden=$('drivePad').hidden=$('dragOrigin').hidden=$('gestureMeter').hidden=true;gestureStatus(message)
 }
 function beginGesture(mode){
  gesturePanel.close();const vehicle=gestureVehicle();if(!vehicle||document.hidden)return;
  stopGesture();keys={};wheel=0;
  Object.assign(vehicle,{gas:false,brake:false,auto:false,left:false,right:false,drag:0,handbrake:false});
  if(vehicle.gear<1||vehicle.park){vehicle.v=0;pedal(vehicle,false)}
- $('gestureStop').hidden=false;
+ $('gestureStop').hidden=$('gestureMeter').hidden=false;$('gestureHold').hidden=true;$('drivePad').hidden=mode!=='drag';
+ $('drivePad').querySelector('i').style.cssText='';$('gestureAction').textContent='';$('gestureNeedle').style.left='50%';
  return gesture={mode,vehicle,steer:0,gas:false,brake:mode==='camera'}
 }
 $('gestureStop').onclick=()=>stopGesture('',true);
-$('startDrag').onclick=()=>{if(beginGesture('drag'))gestureStatus('Drag ↔ steer · ↑ drive · ↓ brake')};
+$('startDrag').onclick=()=>{if(beginGesture('drag'))gestureStatus('Hold green and slide sideways')};
+function showInput(g){
+ const steer=round(abs(g.steer)*100),speed=round(abs(g.vehicle.v)*3.6);
+ $('gestureAction').textContent=`${g.brake?'Brake':g.gas?'Drive':speed?'Coast':'Stopped'} · ${steer<5?'Straight':(g.steer<0?'← Left ':'Right → ')+steer+'%'} · ${speed} km/h`;
+ $('gestureNeedle').style.left=(50+46*g.steer)+'%';
+}
 function gestureFrame(){
  const vehicle=gestureVehicle();
  if(gesture&&gesture.vehicle!==vehicle)stopGesture('',true);
@@ -262,6 +280,7 @@ function gestureFrame(){
  const parent=state==='ride'?$('guidance'):hud;
  if(gestureBar.parentNode!==parent)parent.append(gestureBar);
  if(gesture?.armed&&performance.now()-gesture.last>400)stopGesture('Tracking stale · stopped',true)
+ if(gesture)showInput(gesture)
 }
 window.addEventListener('keydown',e=>{
  if(gesturePanel.open&&(state==='drive'||state==='ride')){e.stopImmediatePropagation();return}
@@ -271,17 +290,26 @@ window.addEventListener('pointerdown',e=>{
  const g=gesture;if(!g||gestureBar.contains(e.target))return;
  if(e.target.closest('#touch,#roadWheel,#rideControls,#mobility,[data-key="Escape"]'))return stopGesture();
  if(g.mode==='camera'&&['world','local'].includes(e.target.id))return stopGesture('Camera stopped',true);
- if(g.mode!=='drag'||!e.isPrimary||e.button!==0||!['world','local'].includes(e.target.id))return;
- e.target.setPointerCapture(e.pointerId);g.pointer=e.pointerId;g.x=e.clientX;g.y=e.clientY
+ if(g.mode!=='drag'||!e.isPrimary||e.button!==0||!['world','local','drivePad','rain','cockpit'].includes(e.target.id))return;
+ e.preventDefault();e.target.setPointerCapture(e.pointerId);g.pointer=e.pointerId;g.pad=e.target.id==='drivePad';
+ const box=$('drivePad').getBoundingClientRect();g.x=g.pad?box.left+box.width/2:e.clientX;g.y=g.pad?box.top+box.height/2:e.clientY;
+ g.width=g.pad?box.width/2:min(90,innerWidth*.18);g.height=g.pad?box.height/2:52;
+ if(!g.pad){$('dragOrigin').hidden=false;$('dragOrigin').style.left=g.x+'px';$('dragOrigin').style.top=g.y+'px'}
+ dragInput(g,e)
 },true);
+function dragInput(g,e){
+ const x=clamp((e.clientX-g.x)/g.width,-1,1),y=clamp((e.clientY-g.y)/g.height,-1,1);
+ g.steer=clamp(Math.sign(x)*max(0,abs(x)-.07)/.81,-1,1);
+ g.gas=y<-.28;g.brake=y>.28;
+ const stick=$(g.pad?'drivePad':'dragOrigin').querySelector('i');stick.style.left=(50+42*x)+'%';stick.style.top=(50+42*y)+'%';
+ gestureStatus(g.brake?'Red · braking':g.gas?'Slide sideways to steer':'Move up to drive');showInput(g)
+}
 window.addEventListener('pointermove',e=>{
  const g=gesture;if(g?.pointer!==e.pointerId)return;
- const dx=e.clientX-g.x,dy=e.clientY-g.y;
- g.steer=clamp(Math.sign(dx)*max(0,abs(dx)-6)/min(95,innerWidth*.2),-1,1);
- g.gas=dy< -24;g.brake=dy>24
+ dragInput(g,e)
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{
- if(gesture?.pointer===e.pointerId)Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false})
+ if(gesture?.pointer===e.pointerId){Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false});$('dragOrigin').hidden=true;$('drivePad').querySelector('i').style.cssText='';gestureStatus('Hold green and slide sideways')}
 });
 for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,()=>{
  if(event==='blur'&&gesture?.mode==='camera'&&!gesture.stream)return;
@@ -305,10 +333,16 @@ function handSignal(g,result,now){
  const dx=(x-g.centre)*Number($('handDirection').value);
  const target=clamp(Math.sign(dx)*max(0,abs(dx)-Number($('handZone').value))*Number($('handGain').value),-1,1);
  g.steer+=(target-g.steer)*.45;
- const fist=pose?.categoryName==='Closed_Fist'&&pose.score>=.75;
- g.fistSince=fist?(g.fistSince??now):null;
- g.brake=open;g.gas=!open&&fist&&now-g.fistSince>=240;
- gestureStatus(`Camera ready · ${open?'Brake':g.gas?'Drive':'Coast'} ${abs(g.steer)<.08?'·':g.steer<0?'←':'→'}`)
+ // Some cameras return None for a curled hand. Require a full set of folded fingers,
+ // normalized to palm size, and a sustained pose before allowing any throttle.
+ const hand=hands[0],length=(a,b)=>hypot(hand[a]?.x-hand[b]?.x,hand[a]?.y-hand[b]?.y),span=length(0,9);
+ const folded=span>.025&&[8,12,16,20].every(i=>length(i,0)<length(i-2,0)*.97&&length(i,9)<span*.91);
+ const intent=!open&&((['Closed_Fist','Thumb_Up'].includes(pose?.categoryName)&&pose.score>=.58)||folded);
+ g.fistSince=intent?(g.fistSince??now):null;
+ const progress=intent?min(1,(now-g.fistSince)/240):0;
+ g.brake=open;g.gas=intent&&progress===1;
+ $('gestureHold').hidden=!intent||g.gas;$('gestureHold').value=progress;
+ gestureStatus(g.gas?'Move your hand left or right':intent?'Hold steady…':'Fist or thumbs-up to drive');showInput(g)
 }
 async function cameraModel(){
  const cdn='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304';

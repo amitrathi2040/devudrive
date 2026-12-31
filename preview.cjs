@@ -4,6 +4,11 @@ const fs = require('node:fs');
 const file = require('node:path').join(__dirname, 'public', 'index.html');
 const extract = require('node:path').join(__dirname, 'public', 'kachiguda.json');
 http.createServer((req, res) => {
+  if (/^\/facades\/\d+-\d+\/(manifest\.json|wall\.jpg)$/.test(req.url)) {
+    res.setHeader('Content-Type', req.url.endsWith('.jpg') ? 'image/jpeg' : 'application/json');
+    return fs.createReadStream(require('node:path').join(__dirname, 'public', req.url))
+      .on('error', () => {res.statusCode=404;res.end()}).pipe(res);
+  }
   if (req.url === '/kachiguda.json') {
     res.setHeader('Content-Type', 'application/json');
     return fs.createReadStream(extract).on('error', () => {res.statusCode=404;res.end()}).pipe(res);

@@ -56,7 +56,8 @@ async function check(browser,mobile,base=false){
   assert.deepEqual(cases[0],{cross:{name:'East',d:40},mark:{name:'School',d:37}});
   assert.equal(cases[1].cross,null);
  }
- if(mobile)await page.locator('#dismount').tap();else await page.keyboard.press('f');
+ // Walk, horn and gesture controls live behind the ⋯ button (#95).
+ if(mobile){await page.locator('#moreControls').tap();await page.locator('#dismount').tap()}else await page.keyboard.press('f');
  await page.waitForFunction(()=>trip.walking&&$('road').dataset.label.includes('ON FOOT'));
  assert.match(await road.textContent(),/along streets/);
  assert.match(await page.locator('#landmark').textContent(),/Bus Stop/);

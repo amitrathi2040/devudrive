@@ -1,0 +1,26 @@
+name: Devu Drive work item
+description: Track a feature, defect, map correction or validation task.
+labels: ["priority: next"]
+body:
+  - type: markdown
+    attributes:
+      value: "Link to #2 and apply the relevant area label. Please use public landmarks only."
+  - type: textarea
+    id: problem
+    attributes:
+      label: What should change?
+      description: Include the current experience, desired outcome and relevant route or device.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Acceptance criteria
+      description: What would demonstrate that this problem is solved?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: References and dependencies
+      description: List sources, dates, reuse rights and unresolved assumptions where applicable.

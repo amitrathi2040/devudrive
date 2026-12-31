@@ -43,6 +43,10 @@ async function check(browser){
  const model=await page.evaluate(()=>save.model);await page.keyboard.press('KeyV');
  assert.notEqual(await page.evaluate(()=>save.model),model,'V switches vehicle');
  await page.keyboard.press('KeyF');assert(await page.evaluate(()=>trip.walking),'F walks');
+ // #1: opted-in captions for traffic nudging the parked car survive walking HUD refreshes.
+ const walkCaption=await page.evaluate(()=>{const mode=save.dialogue;save.dialogue='captions';trip.impactUntil=-1;
+  mappedImpact({v:1,g:{rotation:{y:0}}});trip.refresh=0;walkFrame(trip,0);save.dialogue=mode;return [trip.exchange,$('feedback').textContent]});
+ assert(walkCaption[0]&&walkCaption[1]===walkCaption[0],`walking caption ${JSON.stringify(walkCaption)}`);
  await page.keyboard.press('KeyF');assert(!(await page.evaluate(()=>trip.walking)),'F gets back in');
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.

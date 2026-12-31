@@ -3061,7 +3061,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
  roamingTraffic(r,dt);streetFrame();r.refresh-=dt;if(r.refresh>0)return;r.refresh=.12;
  const dx=r.park.x-r.x,dz=r.park.z-r.z,bearing=angle(Math.atan2(dx,-dz)-r.heading),dist=hypot(dx,dz);
  $('vehicleStatus').textContent=dist<3.3?'':`${abs(bearing)>2.35?'Behind':bearing<-.65?'Left':bearing>.65?'Right':'Ahead'} · parked ${models[save.model]} · ${round(dist)} m`;
-  streetHud(r);$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
+  streetHud(r);$('direction').textContent='';$('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:'';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
  if(!trip||!trip.roam&&(trip.mode||'car')!==practiceMode())return;

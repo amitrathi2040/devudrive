@@ -2137,25 +2137,7 @@ function busFront(group,w){const part=(...args)=>mesh(group,...args);
  part(0xded6b9,0,3.55,1,w,.28,2.3);part(0x18282f,0,1.6,.25,w*.72,3.2,.26);
  for(let j=-2;j<=2;j++){part(0xc5ab84,j*w*.16,1.69,1.83,.24,3.38,.25);part(0x864234,j*w*.16,.42,1.83,.3,.84,.31);part(0x93afaf,j*w*.16,1.88,.41,w*.145,1.49,.06)}
 }
-// OSM worship node 2447311750 lies in a shared block. Architectural features are an interpretation.
-function mandirEntrance(cx,cz,nearby){
- const [mx,mz]=worldPoint([78.497363,17.389566]);if(hypot(mx-cx,mz-cz)>155)return;
- const g=new T.Group();g.name='Shree Shyam Baba Mandir';g.position.set(mx,0,mz+5.91);g.rotation.y=.011;district.add(g);
- const ivory=0xffedcc,rose=0xc37651,gold=0xdf9a21,red=0x972c16,part=(...args)=>mesh(g,...args);
- part(ivory,0,4,.34,7.6,8,.7);part(red,0,2,.78,3.5,4,.17);part(0x452419,0,2.05,.9,2.8,3.6,.1);
- for(let k=0;k<4;k++)part(0xc7a992,0,.12+k*.16,2.6-k*.3,6.8-k*.24,.21,1.9-k*.2);
- for(const side of [-1,1]){for(const a of [1.88,3.19]){part(rose,a*side,2.4,1.87,.38,4.3,.38);for(const y of [1,3.61,4.04])part(ivory,a*side,y,1.87,.68,.23,.66)}
-  part(gold,.14*side,2.05,1,.055,.65,.067);part(rose,side*2.53,6.5,1.04,1.35,1.6,.6);part(ivory,side*2.53,7.39,1.04,.74,.74,.74,ball);part(gold,side*2.53,8.18,1.04,.1,.47,.1,cyl)
- }
- for(const y of [4.26,5.48,7.85])part(rose,0,y,1.1,8.15,.24,2.67);
- part(sign('Shree Shyam Baba Mandir'),0,4.88,2.35,7.5,1.04,.14);
- part(0xc34a20,0,6.52,1.21,2.5,1.88,.36);part(sign('ॐ'),0,6.52,1.44,1.7,1.19,.08);
- for(let k=0;k<11;k++){const radius=2.33*(1-k/13)**.77;part(k%2?ivory:rose,0,8.23+k*.48,.45,radius,.55,radius,cyl)}
- part(gold,0,13.55,.45,.55,.59,.55,ball);part(gold,0,14.77,.45,.046,2.5,.046,cyl);part(0xff6214,.83,15.45,.45,1.65,.78,.048).rotation.z=-.09;
- nearby.push({id:2447311750,name:g.name,mx,mz,ring:[[mx-3.8,mz+6],[mx+3.8,mz+6],[mx+3.8,mz+9],[mx-3.8,mz+9]],entrance:true})
-}
 function buildLandmarks(cx,cz){const nearby=[];
- mandirEntrance(cx,cz,nearby);
  for(const site of corridor){const ring=site.outline.map(worldPoint),[ax,az]=ring[site.front],[bx,bz]=ring[(site.front+1)%ring.length],mx=(ax+bx)/2,mz=(az+bz)/2;
   if(hypot(cx-mx,cz-mz)>235)continue;
   const width=hypot(bx-ax,bz-az),station=site.id===238196320,pump=site.id===353782654,hospital=site.id===357184145,cinema=site.id===357130502;
@@ -2548,10 +2530,12 @@ function buildStreets(cx,cz){
    const seed=rand(id||x+z),height=reviewed?.height??clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
    const colour=meta['building:colour'];if(colour&&(/^#[a-f\d]{6}$/i.test(colour)||Object.hasOwn(T.Color.NAMES,colour)))tint.set(colour);
    const style=frontageStyle(use),ink=style?.ink||'#423e38';
+   // The two worship pins share this outline; neither identifies a street entrance.
+   const sharedWorship=id===351125336;
    const titles=new Map();
-   for(const name of [f.properties.name,...occupants.map(o=>o[0])])if(name&&name!=='Shree Shyam Baba Mandir'&&!titles.has(name.toLowerCase()))titles.set(name.toLowerCase(),name);
-   const shop=localData&&titles.size?{name:[...titles.values()].join(' · '),ink,distance:Infinity,building:id}:null;
-   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),gx=(min(...xs)+max(...xs))/2,gz=(min(...zs)+max(...zs))/2;if(onPath(gx,gz)||landmarks.some(site=>!site.entrance&&(containsPoint(site.ring,gx,gz)||containsPoint(ring,site.mx,site.mz))))continue;
+   for(const name of [f.properties.name,...occupants.map(o=>o[0])])if(name&&!titles.has(name.toLowerCase()))titles.set(name.toLowerCase(),name);
+   const shop=localData&&!sharedWorship&&titles.size?{name:[...titles.values()].join(' · '),ink,distance:Infinity,building:id}:null;
+   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),gx=(min(...xs)+max(...xs))/2,gz=(min(...zs)+max(...zs))/2;if(onPath(gx,gz)||landmarks.some(site=>containsPoint(site.ring,gx,gz)||containsPoint(ring,site.mx,site.mz)))continue;
    trip.solid.push(ring);const corners=ring.slice(0,-1).map(([a,b])=>new T.Vector2(a,b));if(corners.length>=3)for(const face of T.ShapeUtils.triangulateShape(corners,[]))for(const index of face)roofs.push(corners[index].x,height,corners[index].y);
    for(let i=1;i<ring.length;i++){const [ax,az]=ring[i-1],[bx,bz]=ring[i],dx=bx-ax,dz=bz-az,l=hypot(dx,dz);if(l<.2)continue;
     const mx=(ax+bx)/2,mz=(az+bz)/2,rot=-Math.atan2(dz,dx);
@@ -2574,7 +2558,7 @@ function buildStreets(cx,cz){
     if(shop&&l>=3&&gap<shop.distance){Object.assign(shop,{distance:gap,mx,mz,rot:facing,w:min(l,10)});shops.set(id,shop)}
     if(distToEye<102){
      const part=(m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing);
-     const trades=!style&&!shop&&!front.restricted&&l>=3&&gap<7&&height<46?tradesFor(front,mx,mz,l,(id||x+z)+i*.37):null;
+     const trades=!sharedWorship&&!style&&!shop&&!front.restricted&&l>=3&&gap<7&&height<46?tradesFor(front,mx,mz,l,(id||x+z)+i*.37):null;
      const bays=trades?trades.length:max(1,round(l/(style?3+seed*1.8:2.7+seed))),bay=l/bays,reach=clamp(gap-.15,.14,1.15),band=[0xd6c8af,0xefe1c7,0xc5b39b][floor(seed*3)];
      shadeAt(mx,mz,l*1.65,4.2,facing);part(sillStone,0,.16,.045,l,.38,.09);part(band,0,height,.03,l,.33,.31);
      part(0x9d907e,0,2.94,.15,l,.16,.44);
@@ -2631,7 +2615,7 @@ function buildStreets(cx,cz){
  for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||!validHole(hole.report)||!onStreet(hole.x,hole.z))continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
   const used=new Set();for(const {name,ink,mx,mz,w,rot,building} of shops.values()){
-   if(mx===undefined||name==='Shree Shyam Baba Mandir'||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
+   if(mx===undefined||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
   const width=w-.12,pixels=round(width*128);
   const map=texture(pixels,84,g=>{g.fillStyle=ink;g.fillRect(0,0,pixels,84);g.fillStyle='#ebc68c';g.fillRect(0,78,pixels,3);g.fillStyle='#fff6dc';g.font='bold 58px system-ui';g.textAlign='center';g.fillText(name,pixels/2,60,pixels-24)});
   map.anisotropy=8;

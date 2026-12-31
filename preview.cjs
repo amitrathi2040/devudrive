@@ -2,14 +2,19 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const file = require('node:path').join(__dirname, 'public', 'index.html');
+const extract = require('node:path').join(__dirname, 'public', 'kachiguda.json');
 http.createServer((req, res) => {
+  if (req.url === '/kachiguda.json') {
+    res.setHeader('Content-Type', 'application/json');
+    return fs.createReadStream(extract).on('error', () => {res.statusCode=404;res.end()}).pipe(res);
+  }
   if (!['/', '/version'].includes(req.url)) {
     res.writeHead(404);
     return res.end();
   }
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const version = fs.statSync(file).mtimeMs;
+    const version = Math.max(fs.statSync(file).mtimeMs, fs.statSync(extract).mtimeMs);
     if (req.url === '/version') return res.end(String(version));
     const html = fs.readFileSync(file, 'utf8');
     res.setHeader('Content-Type', 'text/html;charset=utf-8');

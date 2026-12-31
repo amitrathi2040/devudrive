@@ -76,6 +76,7 @@ async function audit(){
     check(lights.every(l=>mapped.has(l.key)),'unmapped head');
     const remaining=lights.filter(l=>l.key===k);
     check(remaining.length,`no head at ${id}`);
+    const shared=remaining.length>1;
     // Derive incoming directions from packed way vertices, independently of the scene graph.
     for(const [way,line,,width,oneway] of data.roads){
       for(let i=0;i<line.length;i++){
@@ -89,14 +90,15 @@ async function audit(){
           const index=remaining.findIndex(matches);
           check(index>=0,`missing ${id}/${way}`);
           const [light]=remaining.splice(index,1);
+          const distance=Math.min(15,len),off=Math.min(1.65,width*.24);
+          const mount=len<9?9.96-len:-1.04,lane=len<9&&shared?off:0;
           check(light.lenses.length===3&&light.lenses.every(l=>l.parent===district&&l.visible&&
-            Math.hypot(l.position.x-x+1.04*dx,l.position.z-z+1.04*dz)<.01),'detached or displaced lenses');
+            Math.hypot(l.position.x-x-mount*dx-lane*dz,l.position.z-z-mount*dz+lane*dx)<.01),'detached or displaced lenses');
           const shift=Math.abs(dx)>Math.abs(dz)?15:0;
           for(const [time,lit] of [[47,2],[58,1],[61,0]]){
             clock=time-shift;animateFootTraffic(r);
             check(light.lenses.every((l,n)=>l.material===(n===lit?litLenses[n]:mat(0x292f34))),'wrong aspect');
           }
-          const distance=Math.min(15,len),off=Math.min(1.65,width*.24);
           r.x=x-dx*distance+dz*off;r.z=z-dz*distance-dx*off;
           r.position=[origin[0]+r.x/r.east,origin[1]-r.z/111195];
           r.heading=Math.atan2(dx,-dz);r.tilePos=[r.x,r.z];car.g.visible=false;
@@ -140,9 +142,8 @@ async function main(){
       await report.screenshot({path:`${out}/output.png`,fullPage:true});
     }
     assert(nodes>=20&&rows.length>=32);
-    const shortViews=new Set([435454114,312174235,316767842,310474525,312173405,435454110,1344447372]);
     for(const r of rows){
-      assert(r.pixels>=10||(shortViews.has(r.way)&&Number(r.metres)<8),`new visibility gap: ${r.id}/${r.way}`);
+      assert(r.pixels>=10,`visibility gap: ${r.id}/${r.way}`);
       assert(r.stop!=='no edge'||(r.id===10727855887&&r.way===280699549),`new AI gap: ${r.id}/${r.way}`);
     }
   }finally{await browser.close()}

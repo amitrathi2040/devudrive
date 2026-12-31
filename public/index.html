@@ -1888,20 +1888,29 @@ function corridorGuide(r){
 const streetLights=new WeakMap(),litLenses=[0xff2020,0xffb900,0x00ff83].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
 function addStreetLight(nodes,streets,u,v,block){
  const key=`${round(u*10)}:${round(v*10)}`;
- for(const s of streets){
-  const reverse=!s.oneway&&hypot(s.a[0]-u,s.a[1]-v)<.01;
-  if(!reverse&&hypot(s.a[0]+s.dx-u,s.a[1]+s.dz-v)>.01)continue;
+ const startsHere=s=>!s.oneway&&hypot(s.a[0]-u,s.a[1]-v)<.01;
+ const incoming=streets.filter(s=>startsHere(s)||hypot(s.a[0]+s.dx-u,s.a[1]+s.dz-v)<=.01);
+ for(const s of incoming){
+  const reverse=startsHere(s);
   const scale=(reverse?-1:1)/s.len,dx=s.dx*scale,dz=s.dz*scale,angle=Math.atan2(-dx,-dz);
   // Separate the faces at shared vertices and clear the curbside name boards.
   const x=u-dx*.85,z=v-dz*.85,reach=s.w/2+1.65,px=x+dz*reach,pz=z-dx*reach;
   block(0x394047,px,3,pz,.16,6,.16);
   block(0x394047,(px+x)/2,5.91,(pz+z)/2,reach+.16,.18,.16,angle);
-  block(0x15191c,x,5.04,z,.66,1.65,.36,angle);
+  // On short approaches carry the head beyond the node so drivers can
+  // see the top lens without lowering the housing into vehicle clearance.
+  // At shared nodes offset the extension toward the incoming lane
+  // so the back of another head doesn't hide the red lens.
+  const arm=s.len<9?11-s.len:0;
+  const lane=arm&&incoming.length>1?min(1.65,s.w*.24):0;
+  const ax=x+dz*lane,az=z-dx*lane,hx=ax+dx*arm,hz=az+dz*arm;
+  if(arm)block(0x394047,(ax+hx)/2,5.91,(az+hz)/2,.16,.18,arm+.16,angle);
+  block(0x15191c,hx,5.04,hz,.66,1.65,.36,angle);
   const lenses=[];
   for(let i=0;i<3;i++){
    const y=5.54-i*.5;
-   block(0x15191c,x-dx*.29,y+.22,z-dz*.29,.54,.045,.28,angle);
-   const lens=mesh(district,0x292f34,x-dx*.19,y,z-dz*.19,.204,.204,.065,ball);
+   block(0x15191c,hx-dx*.29,y+.22,hz-dz*.29,.54,.045,.28,angle);
+   const lens=mesh(district,0x292f34,hx-dx*.19,y,hz-dz*.19,.204,.204,.065,ball);
    lens.rotation.y=angle;lenses.push(lens)
   }
   if(!streetLights.has(nodes))streetLights.set(nodes,[]);

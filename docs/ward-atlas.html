@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kachiguda · Ward 80 evidence atlas</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none}
+body{margin:auto;padding:24px;max-width:1160px;background:#f6f5ef;color:#162f39;font:15px/1.45 system-ui,sans-serif}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:20px} h1,h2,p{margin:0} h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.05em;line-height:1.2}
+small,h3{font:bold 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#126961}
+h3{margin:20px 0 5px} main{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
+section,aside{border-radius:16px;padding:20px;background:white;border:1px solid #d9dfdc;min-width:0}
+section{background:#102934;color:white;border:none;display:flex;flex-direction:column;justify-content:space-between}
+select,button{font:inherit;font-weight:600;background:#fff;color:#153540;border:1px solid #acbfbe;border-radius:8px;padding:9px;cursor:pointer;min-height:44px}
+button{min-width:44px}button:hover{background:#dbf3ea} canvas{display:block;width:100%;cursor:crosshair;margin:10px 0}
+#legend{font-size:13px;display:flex;flex-wrap:wrap;gap:12px}i{display:inline-block;width:12px;height:12px;border:1px solid #ffffff66;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0}
+td,th{padding:8px 0;border-bottom:1px solid #dae4e3;text-align:right}td:first-child,th:first-child{text-align:left}
+td:nth-child(2){color:#066b60;font-weight:bold}td:last-child{color:#9a4316}
+.note,footer,details{font-size:14px;color:#47606a}footer,details{margin-top:14px}summary{cursor:pointer;font-weight:bold}a{color:#126961}
+@media(max-width:800px){body{padding:12px}main{grid-template-columns:1fr;gap:12px}section,aside{padding:14px}header{margin-bottom:12px}canvas{max-width:460px;margin:6px auto}nav{gap:4px}}
+</style>
+<header><div><small>Hyderabad / Ward 80</small><h1>Kachiguda evidence atlas</h1></div><p id="summary" role="status">Loading local extract…</p></header>
+<main hidden id="atlas">
+  <section aria-label="Coverage map">
+    <nav><label for="layer">Shade by</label><select id="layer">
+      <option value="buildings">Building footprints</option><option value="roads">Road ways</option>
+      <option value="places">Local points</option><option value="named">Name evidence</option>
+      <option value="uses">Use clues</option><option value="height">Height clues</option>
+      <option value="colour">Building colour</option><option value="widths">Explicit width</option>
+    </select></nav>
+    <canvas width="960" height="1120" aria-label="North-up ward map. Select a cell here or use the cell menu below."></canvas>
+    <div id="legend"></div>
+  </section>
+  <aside>
+    <nav><button id="prev" aria-label="Previous cell">←</button><select id="cell" aria-label="Review area"></select><button id="next" aria-label="Next cell">→</button></nav>
+    <div aria-live="polite" id="report"></div>
+    <h3>Reading the gaps</h3>
+    <p class="note">Unknown means missing evidence. Height includes floor-based estimates. Width requires a width tag; lane and class estimates count as unknown. Use clues include building types and linked occupants.</p>
+    <h3>Across Ward 80</h3><p id="context"></p>
+  </aside>
+</main>
+<details><summary>How to review a street</summary>
+  <p>Pick a point-rich cell and an ordinary lane with few clues. Record both cell IDs and compare matching, label-free player views against dated, rights-cleared imagery. Counts alone cannot establish recognition or completeness.</p>
+  <p>Grid IDs are east and south indices from the extract origin. The importer assigns each footprint by an interior point, each road by the midpoint of its ward-clipped length, and each point by location. Street context instead lists named public ways crossing the selected area. Point categories omit individual names. A dash means no applicable records. Unshaded ward slivers lack cell records.</p>
+</details>
+<footer><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL 1.0</a><span id="date"></span><a href="https://www.openstreetmap.org/relation/7866628">Ward boundary ↗</a></footer>
+<script type="module" src="ward-atlas.js"></script>
+</html>

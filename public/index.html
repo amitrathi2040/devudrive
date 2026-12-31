@@ -1461,7 +1461,7 @@ function buildStreets(cx,cz){
  }
  function surface(verts,tex,material,shades){if(!verts.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));if(tex)geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));if(shades)geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));geo.computeVertexNormals();const obj=new T.Mesh(geo,material);obj.castShadow=!!shades;obj.receiveShadow=true;district.add(obj)}
   surface(shoulders,edgeUV,edgeMaterial);surface(roofs,null,roofMaterial);surface(shadeVerts,shadeUV,contactShade);
- if(parkedTyres.length){const tyres=new T.InstancedMesh(motorTyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres)}
+ if(parkedTyres.length){const tyres=new T.InstancedMesh(commuters[7].wheels[0].tyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres)}
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
  for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||hole.gap>roadAt(hole.at).w/2)continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}

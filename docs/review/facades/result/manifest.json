@@ -1,0 +1,102 @@
+{
+  "schema": "devudrive.facade/1",
+  "wall": {
+    "packTimestamp": "2026-12-31T08:36:07Z",
+    "way": 356505638,
+    "edge": 3,
+    "edgeDm": [
+      [
+        29987,
+        -10313
+      ],
+      [
+        30072,
+        -10404
+      ]
+    ],
+    "leftDm": [
+      30072,
+      -10404
+    ],
+    "rightDm": [
+      29987,
+      -10313
+    ],
+    "widthM": 12.452309022827855,
+    "camera": [
+      78.49824312347222,
+      17.38936597868609,
+      133
+    ],
+    "rangeM": 8.207313811257142,
+    "bearingDeg": 133.02506598959698,
+    "credit": "\u00a9 OpenStreetMap contributors \u00b7 ODbL 1.0",
+    "copyright": "https://www.openstreetmap.org/copyright",
+    "heightM": 5,
+    "heightBasis": "estimated"
+  },
+  "source": {
+    "author": "Devu Drive synthetic fixture",
+    "date": "2026-12-31",
+    "item": "tools/facade_demo.py",
+    "kind": "synthetic",
+    "license": "CC0-1.0",
+    "notices": "Fictional artwork only; no field evidence.",
+    "review": {
+      "commercialAdaptation": true,
+      "depictedRights": true,
+      "flatAndUnobstructed": true,
+      "privacy": true,
+      "redistribution": true,
+      "sourceAndLicense": true,
+      "wallMatch": true
+    },
+    "sha256": "a1f708dfdf07e9fd01a60d231bf079acec7859f6d1617c56415317800ef4e66b"
+  },
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "cornersPx": [
+    [
+      74,
+      43
+    ],
+    [
+      900,
+      135
+    ],
+    [
+      870,
+      389
+    ],
+    [
+      104,
+      452
+    ]
+  ],
+  "changes": "EXIF orientation applied; cropped, perspective rectified, resampled and encoded as RGB JPEG; metadata removed.",
+  "texture": {
+    "file": "wall.jpg",
+    "sizePx": [
+      797,
+      320
+    ],
+    "sha256": "5ec2d91cd30c13162e6eff352d2a6136c2d4825c135225693fa0979316e17089",
+    "uvTL_TR_BR_BL": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  }
+}

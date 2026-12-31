@@ -42,6 +42,11 @@
 #local .miniTrip .explore{border-color:#64d1ea88;color:#a5ebff;flex:0 0 auto}#local .miniTrip .explore:hover{color:#08131c}#local #exploreMap{position:absolute;right:12px;bottom:36px;width:clamp(142px,19vw,214px);aspect-ratio:1;border:2px solid #cee4ecaa;border-radius:16px;pointer-events:none}#local #exploreMap[hidden]{display:none}#local #tripEnd{font-size:14px}#local #roadWheel{bottom:32px}#local #rides .miniTrip .row{flex-wrap:wrap}#local #rides .miniTrip .explore{width:100%;min-height:36px;padding:6px}#local .miniTrip .row button{white-space:nowrap}#menu .garage{max-width:445px}
 @media(pointer:coarse),(max-width:760px){#local #exploreMap{bottom:24%;right:6px;width:120px}#local.exploring #photoCue{display:none}#local.exploring #rideControls{bottom:24px}}@media(max-height:520px){#local #exploreMap{top:6px;bottom:auto;width:108px}}
 #roamPanel{left:12px;top:12px;max-width:min(355px,94vw)}#roamPanel p{font-size:13px;margin:8px 0}#local #roamPanel .row{gap:5px}#local .pin.here{border-color:#58cfff;box-shadow:0 0 0 6px #239dff42}#local.roaming #direction:empty,#local.roaming #tripInfo,#local.roaming #compareStreet{display:none}#local.roaming #guidance{background:#081820db;width:min(350px,95vw)}#local #freeNeighborhood{padding:14px 20px;margin-top:12px}#local.roaming #photoCue{display:none}#local.roaming #guidance #landmark{margin-top:5px;font-weight:600}#local.roaming #glance button{font-size:12px;padding:7px}#local.roaming #guideView{max-width:108px;padding:7px;font-size:13px}
+/* Compact ride panel (#95): secondary controls wait behind ⋯; keyboard shortcuts and tips teach them. */
+#local #guidance>header{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#local #moreControls{min-width:44px;min-height:40px;padding:4px 10px;font-size:20px;line-height:1}#local #guidance.more #moreControls{background:#d1ff48;color:#08131c}
+#local #guidance:not(.more) :is(#glance,#guideView,#dismount,#swap,#honk,#compareStreet){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
+#rideTip{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(430px,38vw);display:flex;gap:10px;align-items:center;background:#0a192af2;border:1px solid #d1ff4870;border-radius:12px;padding:7px 7px 7px 14px;font:600 14px/1.3 system-ui;color:#f2f7fa;pointer-events:auto;box-shadow:0 6px 18px #0006}#rideTip[hidden]{display:none}#rideTip button{padding:6px 10px;font-size:12px;min-height:36px;flex:none}
+@media(pointer:coarse),(max-width:760px){#rideTip{top:auto;bottom:calc(24% + 132px);max-width:92vw;font-size:13px}}
 #mobility{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}#local #mobility button,#local #mobility select{padding:7px;font:600 13px system-ui;color:#fff;background:#223747;border:1px solid #607789;border-radius:9px}#local #mobility button:hover{color:#dcff7a}#local #mobility select{max-width:145px}#mobility output{width:100%;font-size:13px;color:#ffdc81}#mobility output:empty{display:none}#workshop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,92%);z-index:6}#workshop progress{width:100%;accent-color:#d1ff48}#workshop p{margin:10px 0}
 .routeReview{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.routeReview summary{color:#ceff62;padding:8px 0;font-weight:700}.routeReview ol{padding-left:24px}.routeReview p{margin:8px 0}
 #menu,#menu *{touch-action:pan-y}
@@ -223,7 +228,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>These are driving routes, not cycling or skating directions. Traffic is simulated and buildings are approximate. Practice with an adult and check the real route together. Searches go to Photon and route pins to OSRM.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
- <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
+ <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: walk, horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
@@ -773,7 +778,12 @@ function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if
 function mileage(m){return `ODO ${(save.metres/1000).toFixed(2)} km · TRIP ${(m/1000).toFixed(2)} km`}
 function gearLabel(p){return p.park?'P':p.gear<0?'R':!p.gear?'N':manualMode()?'M'+p.gear:'D'}
 const cluster=$('cluster'),instrument=cluster.getContext('2d');let movingDial=null;
-function placeCluster(){const pos=save.dial||(coarse()?innerHeight>innerWidth?[.07,.81]:[.47,.92]:[.5,.95]),w=innerWidth-cluster.offsetWidth,h=innerHeight-cluster.offsetHeight;cluster.style.left=round(pos[0]*max(0,w))+'px';cluster.style.top=round(pos[1]*max(0,h))+'px'}
+function placeCluster(){const pos=save.dial||(coarse()?innerHeight>innerWidth?[.07,.81]:[.47,.92]:[.5,.95]),w=innerWidth-cluster.offsetWidth,h=innerHeight-cluster.offsetHeight;cluster.style.left=round(pos[0]*max(0,w))+'px';cluster.style.top=round(pos[1]*max(0,h))+'px';
+ // The default spot must not cover ride pedals (#95): slide left of them, or above when the wheel is in the way.
+ if(save.dial||state!=='ride')return;const pedals=document.getElementById('rideControls'),wheel=document.getElementById('roadWheel');if(!pedals||pedals.hidden)return;
+ const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top,c=cluster.getBoundingClientRect(),p=pedals.getBoundingClientRect();if(!hit(c,p))return;
+ const left=p.left-c.width-8,shifted={left,right:left+c.width,top:c.top,bottom:c.bottom};
+ if(left>=0&&!(wheel&&!wheel.hidden&&hit(shifted,wheel.getBoundingClientRect())))cluster.style.left=round(left)+'px';else cluster.style.top=max(0,round(p.top-c.height-8))+'px'}
 cluster.onpointerdown=e=>{if(movingDial)return;cluster.setPointerCapture(e.pointerId);movingDial={id:e.pointerId,x:e.clientX-cluster.offsetLeft,y:e.clientY-cluster.offsetTop}};
 cluster.onpointermove=e=>{if(movingDial?.id!==e.pointerId)return;save.dial=[clamp((e.clientX-movingDial.x)/max(1,innerWidth-cluster.offsetWidth),0,1),clamp((e.clientY-movingDial.y)/max(1,innerHeight-cluster.offsetHeight),0,1)];placeCluster()};
 cluster.onlostpointercapture=()=>{movingDial=null;persist()};cluster.ondblclick=()=>{delete save.dial;placeCluster();persist()};window.addEventListener('resize',placeCluster);
@@ -2463,7 +2473,7 @@ async function planTrip(){
 }
 function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
  releaseHorn();$('exploreMap').classList.remove('large');$('exploreMap').setAttribute('aria-expanded','false');
- $('local').classList.toggle('roaming',!!trip?.roam&&mode==='ride');$('exploreMap').hidden=mode!=='ride';$('local').classList.toggle('exploring',mode==='ride');
+ if(mode!=='ride'){const tip=document.getElementById('rideTip');if(tip)tip.hidden=true}$('local').classList.toggle('roaming',!!trip?.roam&&mode==='ride');$('exploreMap').hidden=mode!=='ride';$('local').classList.toggle('exploring',mode==='ride');
  $('local').classList.toggle('riding',mode==='ride');$('local').classList.toggle('keyboard',!coarse());$('cockpit').hidden=$('sourceNote').hidden=mode!=='ride';persist();
  for(const k of ['dragPan','scrollZoom','doubleClickZoom','touchZoomRotate','dragRotate','keyboard','boxZoom'])city[k][mode==='plan'?'enable':'disable']();
  for(const id of ['outline','guide'])city.setLayoutProperty(id,'visibility',mode==='ride'&&trip.memory?'none':'visible');
@@ -2843,8 +2853,8 @@ function drawExploreMap(r,x,z){
  const cross=nearRoads.filter(s=>s.name!==on);let placed=0;
  for(const s of cross){if(streetLabel(s))placed++;if(placed>=2)break}
  if(!r.memory)for(const p of unique)if(label(p,false))break;
- for(const s of nearRoads)streetLabel(s);
- if(!r.memory)for(const p of unique)label(p,false);
+ // The small map keeps two cross streets and one place; enlarge it for the rest.
+ if(large){for(const s of nearRoads)streetLabel(s);if(!r.memory)for(const p of unique)label(p,false)}
  if(picked){const {s,q}=picked;line(project(...s.a),project(s.a[0]+s.dx,s.a[1]+s.dz),'#ffcd62',5);dot(...project(q.x,q.z),9,'#ffcd62')}
  if(guided){const [u,v]=project(...r.path.at(-1)),dx=u-360,dz=v-295,f=min(1,340/max(1,abs(dx)),(dz>0?154:277)/max(1,abs(dz)));dot(360+dx*f,295+dz*f,14,'#ffca54')}
  dot(360,295,34,'#143348bb');c.fillStyle='#d1ff48';c.beginPath();c.moveTo(360,260);c.lineTo(384,322);c.lineTo(360,311);c.lineTo(336,322);c.fill();
@@ -2858,8 +2868,8 @@ function drawExploreMap(r,x,z){
  const scaleX=large?568:515;
  c.fillStyle='#e2faff';c.font=`bold ${large?21:28}px system-ui`;c.fillText('50 m',large?504:421,508);line([scaleX,501],[scaleX+50*k,501],'#defaff',4);
  c.fillStyle='#effffc';c.font=`bold ${large?25:34}px system-ui`;
- c.fillText(compact(info.detail||info.place||(large?'Tap a street to inspect':'')),18,info.detail&&info.place||large?549:568,628);
- if(info.detail&&info.place){c.font=`bold ${large?21:32}px system-ui`;c.fillStyle='#9ce8ab';c.fillText(compact(info.place),18,588,picked?405:625)}
+ c.fillText(compact(info.detail||info.place||(large?'Tap a street to inspect':'')),18,large?549:568,628);
+ if(info.detail&&info.place&&large){c.font=`bold ${large?21:32}px system-ui`;c.fillStyle='#9ce8ab';c.fillText(compact(info.place),18,588,picked?405:625)}
  if(picked&&!r.memory){c.font='bold 21px system-ui';c.fillStyle='#e2faff';c.fillText(straightDistance(r,picked),436,588,271)}
  c.font='bold 38px system-ui';c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
  dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${labels.join(', ')}`)
@@ -2913,7 +2923,7 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(!r.roam&&remaining<7&&abs(r.v)<.3&&r.travel>15){if(!r.explore)return finishRoute(r);$('arrivedAt').textContent=r.to||fields[1].value;$('score').textContent='You found it!';$('recap').textContent=`You travelled ${round(r.travel)} m on your own. The suggested route was ${round(r.length)} m.`;$('anotherRide').hidden=!r.id;routeScreen('arrived');fitTrip();return}
  updateDriveSound(r,dt);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;drawExploreMap(r,r.x,r.z);if(!r.roam)showLandmark(r.position);showRoughArea(r.position);
- streetHud(r);
+ streetHud(r);rideTips(r);
  if(r.roam){$('direction').textContent='';
   $('feedback').textContent=clock<r.impactUntil?r.exchange:'';
   $('cruise').textContent=r.auto?'Stop cruise':'Cruise';return}
@@ -2947,6 +2957,30 @@ function surfaceNotice(r){
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
  if(note){if(status.textContent!==note)status.textContent=note;status.dataset.surface=key}
  else if(status.dataset.surface){status.textContent='';delete status.dataset.surface}
+}
+// Occasional hints for controls behind ⋯ (#95). Turn off from the tip, Profile or Settings.
+save.tips??=true;
+const rideTip=document.createElement('div');rideTip.id='rideTip';rideTip.hidden=true;rideTip.setAttribute('role','status');
+rideTip.innerHTML='<span></span><button type="button">Hide tips</button>';$('local').append(rideTip);
+rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.hidden=true};
+$('moreControls').onclick=()=>{const open=$('guidance').classList.toggle('more');$('moreControls').setAttribute('aria-expanded',open);$('moreControls').blur()};
+function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
+ return [
+  free&&!r.walking&&(touch?'Tap ⋯ to switch to another vehicle':'Press V to switch vehicle'),
+  free&&(touch?'Tap ⋯ then Walk to explore on foot':'Press F to get out and walk'),
+  !r.walking&&(touch?'Tap ⋯ for the horn':'Hold H to honk'),
+  touch?'Tap ⋯ then Camera or Drag to drive with gestures':'Drive with hand gestures · open ⋯ and choose Camera or Drag',
+  !touch&&'Press C to change the camera view',
+  !touch&&'Press Q or E to look left and right',
+  'Tap the mini-map to see more streets'
+ ].filter(Boolean)}
+function rideTips(r){
+ if(!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')){rideTip.hidden=true;return}
+ r.tipAt??=clock+14;
+ if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;
+ if(clock<r.tipAt)return;
+ const list=tipList(r);save.tipIndex=((save.tipIndex??-1)+1)%list.length;persist();
+ rideTip.firstChild.textContent='Tip · '+list[save.tipIndex];rideTip.hidden=false;r.tipUntil=clock+8;r.tipAt=clock+75
 }
 function updateDriveSound(r,dt){if(cycling())pedalling(streetCar,r,dt,r.gas&&!r.brake);if(!audio)return;volume.gain.value=save.sound&&!cycling()?.055:0;wind.gain.value=save.sound?abs(r.v)*.0008:0;engine.frequency.value=42+abs(r.v)*9/max(1,r.gear)}
 function moveVehicle(r,x,z,h){const from={x:r.x,z:r.z,h:r.heading};releaseContacts(streetCar,from,streetFleet);
@@ -3041,7 +3075,7 @@ function home(){
  };
 }
 function levels(c){state='levels';panel('Driving Academy',`<div class="row">${chapters.map((v,i)=>btn('0'+(i+1)+'　'+v,`levels(${i})`,c===i?'on':'')).join('')}</div><p>${chapters[c]} Driving Academy · Levels ${c*40+1}–${c*40+40}</p><div class="grid">${missions.slice(40*c,40*c+40).map(m=>btn(`<small>${String(m.i+1).padStart(3,'0')}　<span class="stars">${stars(save.best[m.i]||0)}</span></small>${m.name}<p>${tasks[m.task][0]}</p>`,`brief(${m.i})`)).join('')}</div>`)}
-function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`);$('name').value=save.name}
+function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Driving tips</small>${btn('Show tips about controls<span class="right">'+(save.tips?'On':'Off')+'</span>','save.tips=!save.tips;persist();profile()')}<small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`);$('name').value=save.name}
 function changeSetting(key,value){
  save[key]=value;
  if(key==='dialogue')stopDialogue(value==='off');
@@ -3051,7 +3085,7 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips'};
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');

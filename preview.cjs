@@ -1,7 +1,7 @@
 // Run with `node preview.cjs` from the repository. Only serves the game, on this computer.
 const http = require('node:http');
 const fs = require('node:fs');
-const file = require('node:path').join(__dirname, 'Devu- learn to drive.html');
+const file = require('node:path').join(__dirname, 'public', 'index.html');
 http.createServer((req, res) => {
   if (!['/', '/version'].includes(req.url)) {
     res.writeHead(404);

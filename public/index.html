@@ -17,13 +17,34 @@
 #cluster{position:fixed;z-index:4;display:block;width:clamp(250px,29vw,420px);height:auto;cursor:grab;touch-action:none;filter:drop-shadow(0 6px 8px #0007);user-select:none}#cluster:active{cursor:grabbing}#local #guideView{color:white;background:#1a3143;border:1px solid #ffffff55;padding:8px;border-radius:9px;font:inherit;font-size:13px}#local #guidance{width:min(417px,calc(100% - 20px))}#local #sourceNote{font-size:10px}#local #road{max-width:43%}#local #pickerTraffic{margin:6px 0}#local #driverNote{font-size:12px;color:#b8c6d1}#local.keyboard #rideControls{bottom:32%}
 @media(max-width:680px),(max-height:510px){#cluster{width:clamp(180px,51vw,245px)}#local #guidance{width:min(360px,96%)}#local #guideView{max-width:115px}#local #sourceNote{font-size:9px}}
 #cluster{z-index:7}#local.keyboard #rideControls{bottom:27%}#local #cityAlert{z-index:8}
+#planner select,#planner input,#local #guideView{font-size:16px}
+#atlas{position:fixed;inset:0;z-index:9;overflow:auto;background:radial-gradient(ellipse at 78% 0,#19364a,transparent 57%),#081420;padding:clamp(16px,4vh,50px) 5vw;color:#f6fafc}
+#atlas,#atlas *{touch-action:pan-y}#atlas>div{max-width:1120px;margin:auto}#atlas h2{margin:3vh 0 4px;line-height:1.1}#atlas header{gap:12px}#atlas .destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+#atlas .spotlight-card{position:relative;isolation:isolate;overflow:hidden;padding:0;border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,#102338),#101d2c 80%);border:1px solid #ffffff26;box-shadow:0 18px 40px -24px #000a;text-align:left;color:white;animation:arrive .4s ease both;animation-delay:var(--delay);transition:transform .2s,border-color .2s}
+#atlas .spotlight-card:is(:hover,:focus-visible){border-color:var(--accent);transform:translateY(-3px);outline:none}#atlas .spotlight-card:active{transform:scale(.98)}
+.spotlight-card__light,.spotlight-card__edge{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:radial-gradient(circle 210px at var(--x,50%) var(--y,50%),var(--accent),transparent);transition:opacity .22s}
+.spotlight-card__edge{padding:2px;mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude}
+.spotlight-card:is(:hover,:focus-visible) .spotlight-card__light{opacity:.17}.spotlight-card:is(:hover,:focus-visible) .spotlight-card__edge{opacity:.9}
+.spotlight-card svg{width:100%;height:clamp(105px,17vh,185px);display:block;color:var(--accent)}.spotlight-card .caption{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07142275}.caption b{font-size:clamp(18px,2vw,24px);letter-spacing:-.04em}.caption span{display:block;color:#c3d1db;font:13px system-ui;margin-top:4px}.caption i{font:24px system-ui;color:var(--accent)}.spotlight-card small{position:absolute;top:12px;left:14px;color:var(--accent)}
+#local #changeCity{width:100%;display:flex;justify-content:space-between;margin:12px 0;background:#223649;color:#d1ff48}#local #changeCity:hover{background:#30495e}
+@keyframes arrive{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@media(max-width:780px){#atlas .destinations{grid-template-columns:1fr 1fr;gap:10px}.spotlight-card .caption{padding:10px}.caption span{font-size:11px}.spotlight-card svg{height:110px}.caption i{display:none}}
+@media(max-width:350px){#atlas .destinations{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#atlas .spotlight-card,#atlas .spotlight-card *{transition:none;animation:none}}
 </style></head><body>
+<section id="atlas" hidden aria-label="Choose a map"><div>
+ <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
+ <h2>Where are we driving?</h2><p>Pick a city, then choose your starting point and destination.</p>
+ <div id="quickTrips" class="row" style="margin-top:16px"></div>
+ <div class="destinations" id="mapCards"></div>
+</div></section>
 <canvas id="cluster" width="840" height="364" hidden aria-label="Movable speed, RPM, gear, fuel and odometer display" title="Drag to move · double-click to reset"></canvas>
 <section id="local" hidden aria-label="Real route practice">
  <div id="cityMap"></div>
  <article id="planner">
   <header><b>Plan your drive</b><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
-  <label>Choose map<select id="region"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select></label>
+  <button id="changeCity" onclick="openCity()"><span id="cityName"></span><span>Change map ↗</span></button>
+  <select id="region" hidden aria-label="Selected city"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select>
   <button class="primary" id="schoolTrip" hidden onclick="schoolRun()">Home → School</button>
   <div id="favorites"></div>
   <div class="field"><label>Start<input id="startPlace" type="search" placeholder="Where are you starting?"></label><button id="startMap" onclick="pickMap(0)">On map</button></div>
@@ -38,7 +59,7 @@
   <div id="tripPreview" hidden><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label><div class="row"><button class="primary" onclick="ride(false)">Drive in 3D</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">C cycles cameras. Drag the gauges to move them. Road widths, buildings and traffic are simulated.</p><details><summary>Review directions</summary><ol id="routeList"></ol></details></div>
   <button id="example" onclick="sampleTrip()">Try Kachiguda → Jagdish Market</button>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
-  <p>Keep left. Steer within the route and choose turns at junctions. Photos are visual references, not live views. Buildings and heights are approximate. No live traffic. Searches go to Photon and route pins to OSRM.</p>
+  <p>These are driving routes, not cycling or skating directions. Traffic is simulated and buildings are approximate. Practice with an adult and check the real route together. Searches go to Photon and route pins to OSRM.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
  <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div></article>
@@ -198,7 +219,7 @@ function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if
 function mileage(m){return `ODO ${(save.metres/1000).toFixed(2)} km · TRIP ${(m/1000).toFixed(2)} km`}
 function gearLabel(p){return p.park?'P':p.gear<0?'R':!p.gear?'N':manualMode()?'M'+p.gear:'D'}
 const cluster=$('cluster'),instrument=cluster.getContext('2d');let movingDial=null;
-function placeCluster(){const pos=save.dial||[.5,coarse()?.37:.95],w=innerWidth-cluster.offsetWidth,h=innerHeight-cluster.offsetHeight;cluster.style.left=round(pos[0]*max(0,w))+'px';cluster.style.top=round(pos[1]*max(0,h))+'px'}
+function placeCluster(){const pos=save.dial||(coarse()?innerHeight>innerWidth?[.07,.81]:[.47,.92]:[.5,.95]),w=innerWidth-cluster.offsetWidth,h=innerHeight-cluster.offsetHeight;cluster.style.left=round(pos[0]*max(0,w))+'px';cluster.style.top=round(pos[1]*max(0,h))+'px'}
 cluster.onpointerdown=e=>{if(movingDial)return;cluster.setPointerCapture(e.pointerId);movingDial={id:e.pointerId,x:e.clientX-cluster.offsetLeft,y:e.clientY-cluster.offsetTop}};
 cluster.onpointermove=e=>{if(movingDial?.id!==e.pointerId)return;save.dial=[clamp((e.clientX-movingDial.x)/max(1,innerWidth-cluster.offsetWidth),0,1),clamp((e.clientY-movingDial.y)/max(1,innerHeight-cluster.offsetHeight),0,1)];placeCluster()};
 cluster.onlostpointercapture=()=>{movingDial=null;persist()};cluster.ondblclick=()=>{delete save.dial;placeCluster();persist()};window.addEventListener('resize',placeCluster);
@@ -250,11 +271,60 @@ function loadMapLibrary(){
   const js=document.createElement('script');js.src=base+'.js';js.onload=resolve;js.onerror=()=>reject(Error('Map library unavailable. Check internet and try again.'));document.head.append(js)
  });return library
 }
+// React Bits SpotlightCard, adapted for native button semantics and a single-file game.
+/* MIT + Commons Clause License Condition v1.0
+Copyright (c) 2026 David Haz
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, and distribute the Software as part of an application, website, or product, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+Commons Clause Restriction
+You may use this Software, including for any commercial purpose, so long as you do not sell, sublicense, or redistribute the components themselves-whether alone, in a bundle, or as a ported version.
+The same restriction covers the React Bits tools (Background Studio, Texture Lab, Shape Magic, Center Stage, Sound Lab and any tools added later) and the sounds in the sound library. You may not sell, sublicense, or redistribute the tools or the sounds themselves, or offer the tools or a substantially similar copy of them as a hosted service-whether alone, in a bundle, or as a ported version.
+What you make with the tools is yours to use. You can use exported code, images, videos, and audio files in any personal or commercial application, website, or product, including paid ones. You may not sell or redistribute the exports on their own, either individually or as the product itself, such as a sound, texture, background, or template pack.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+https://github.com/DavidHDev/react-bits/tree/main/src/content/Components/SpotlightCard */
+const atlasCities=[
+ ['Hyderabad','Charminar · Telangana','#dcfb7c','M112 139V50l-4-6h4q0-13 9-16q9 3 9 16h4l-4 6v89M112 70h18m-18 6h18m-18 25h18M130 139V81h100v58M148 139v-14q0-19 32-31q32 12 32 31v14M130 88h100M140 80V66q10-17 20 0v14m40 0V66q10-17 20 0v14M230 139V50l-4-6h4q0-13 9-16q9 3 9 16h4l-4 6v89M230 70h18m-18 6h18m-18 25h18'],
+ ['Bengaluru','Vidhana Soudha · Karnataka','#8ee1ff','M64 138V96h55V81h26V68h70v13h26v15h55v42M145 68q2-34 35-35q33 1 35 35M180 33V20M78 96q10-38 24 0M258 96q10-38 24 0M64 105h232M122 90h117M80 110v27m15 0v-27m15 0v27m30 0v-27m16 0v27m16 0v-27m16 0v27m16 0v-27m16 0v27m30 0v-27m15 0v27m15 0v-27'],
+ ['Chennai','Marina Lighthouse · Tamil Nadu','#ffae84','M155 136l10-82h31l10 82M162 75h37m-40 23h43m-46 21h48M158 54V44h44v10zM166 44V28h28v16M162 28l18-12 18 12M203 36l88-17m-88 21 88 16M65 122q12 9 24 0t24 0t24 0m84 0q12 9 24 0t24 0t24 0'],
+ ['Mumbai','Bandra–Worli Sea Link · Maharashtra','#94f0cc','M18 123L342 110M107 136l11-98h7l10 96M217 132l9-85h6l8 84M26 122l92-80 86 74M63 120l55-64 51 61M158 117l71-66 96 59M186 116l43-52 59 48M45 144h270M72 150h70m50 0h80'],
+ ['Delhi','India Gate · Delhi','#fbc870','M106 139v-12h8V71h-7v-9h14V44h13V32h92v12h13v18h14v9h-7v56h8v12M114 71h132M121 54h118M142 139V99a38 38 0 0 1 76 0v40M150 139V99a30 30 0 0 1 60 0v40M180 32V21M121 117h21m76 0h21'],
+ ['Search anywhere','Find another city or street','#c6afff','M210 78a46 46 0 1 1-92 0a46 46 0 1 1 92 0M164 32q-45 46 0 92q45-46 0-92M118 78h92M124 58h80m-80 40h80M198 111l35 32']
+];
+let cardRoot,reactLoading,quickSchool=false;
+function loadReact(){
+ if(!reactLoading)reactLoading=(async()=>{for(const pkg of ['react','react-dom'])await new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src=`https://cdn.jsdelivr.net/npm/${pkg}@18.3.1/umd/${pkg}.production.min.js`;s.onload=resolve;s.onerror=reject;document.head.append(s)
+ })})();return reactLoading
+}
+function SpotlightCard({item,index}){
+ const el=React.createElement,[title,subtitle,color,path]=item;
+ const follow=e=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const card=e.currentTarget,box=card.getBoundingClientRect();card.style.setProperty('--x',`${e.clientX-box.left}px`);card.style.setProperty('--y',`${e.clientY-box.top}px`)};
+ return el('button',{className:'spotlight-card',style:{'--accent':color,'--delay':index*45+'ms'},onPointerMove:follow,onClick:()=>enterMap(index)},
+  el('span',{className:'spotlight-card__light'}),el('small',null,'0'+(index+1)),
+  el('svg',{viewBox:'0 0 360 160','aria-hidden':true},
+   el('circle',{cx:210,cy:84,r:65,fill:'currentColor',opacity:.1}),
+   el('path',{d:'M0 142h360M0 138h60v-12h13v12h214v-14h16v14h57',stroke:'currentColor',fill:'none',opacity:.4}),
+   el('path',{d:path,stroke:'currentColor',strokeWidth:2.6,strokeLinejoin:'round',strokeLinecap:'round',fill:'none'})),
+  el('div',{className:'caption'},el('div',null,el('b',null,title),el('span',null,subtitle)),el('i',null,'↗')),
+  el('span',{className:'spotlight-card__edge'}))
+}
 async function openCity(){
+ const atlas=$('atlas'),box=$('mapCards'),saved=favorite('Home');atlas.hidden=false;atlas.scrollTop=0;$('atlasBack').focus();
+ $('quickTrips').replaceChildren();if(saved){const b=document.createElement('button');b.className='primary';const school=!!favorite('School');b.textContent=school?'★ Home → School':'★ Start from Home';b.onclick=()=>enterMap(saved.region,school);$('quickTrips').append(b)}
+ if(!cardRoot){box.replaceChildren();atlasCities.forEach(([title],i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>enterMap(i);box.append(b)})}
+ try{await loadReact();if(atlas.hidden)return;cardRoot??=ReactDOM.createRoot(box);cardRoot.render(atlasCities.map((item,index)=>React.createElement(SpotlightCard,{key:index,item,index})))}catch{ /* Native choices remain usable when the optional UI CDN is unavailable. */ }
+}
+function closeAtlas(){$('atlas').hidden=true;cardRoot?.render(null);if(state==='plan')$('changeCity').focus();else menu.querySelector('.primary')?.focus()}
+document.addEventListener('keydown',e=>{if(!$('atlas').hidden&&e.key==='Escape')closeAtlas()});
+async function enterMap(index,school=false){
+ closeAtlas();quickSchool=school;$('region').selectedIndex=index;$('cityName').textContent=atlasCities[index][0];
   state='plan';menu.hidden=true;$('local').hidden=false;
  if(city){city.resize();editTrip();if(cityReady)defaultStart();return}
  try{await loadMapLibrary();if(state!=='plan'||city)return;
-  city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:sample[0][0],zoom:15,attributionControl:false});
+  city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
   city.on('error',()=>{$('cityAlert').hidden=false;$('cityAlert').textContent='Some map data could not load. Check your connection and reload if streets are missing.'});
   city.on('load',()=>{
@@ -417,12 +487,12 @@ function renderPlaces(){const list=$('savedList'),bar=$('favorites');list.replac
  for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{if(keepPlaces(favorites.filter(v=>v!==f))){statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart()}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;row.append(button)}list.append(row)}
  $('saveHome').hidden=!!home;$('saveSchool').hidden=!!school;
 }
-function defaultStart(){renderPlaces();const home=favorite('Home');if(home)$('region').selectedIndex=home.region;changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!home)statusText('Choose a start, then save it as Home to start there next time.')}
+function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}
 function schoolRun(){const a=favorite('Home'),b=favorite('School');if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);planTrip()}
 function selectPin(i){activePin=i;picking=false;placing=false;searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
 function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
-function changeRegion(){if(!cityReady)return;clearRoute();selectPin(0);pins=[];markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
+function changeRegion(){if(!cityReady)return;clearRoute();selectPin(0);pins=[];markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
 $('region').onchange=changeRegion;
 fields.forEach((f,i)=>{f.onfocus=()=>selectPin(i);f.oninput=()=>{selectPin(i);clearRoute();pins[i]=null;markers[i]?.remove();statusText('Press Return to find this place.')};f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}}});
 function setPin(coords,label){

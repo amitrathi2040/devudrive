@@ -15,6 +15,7 @@ async function setupRide(page, touch) {
   const start = page.getByRole('button', {name:/Start ride/});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await start.waitFor();
+  await page.evaluate(()=>{window.pickerOpened=false;new MutationObserver(changes=>{if(!$('rides').hidden||changes.some(c=>c.oldValue===null))window.pickerOpened=true}).observe($('rides'),{attributes:true,attributeOldValue:true,attributeFilter:['hidden']})});
   assert.equal(await page.inputValue('#rideTo'), '-1');
   assert.equal(await page.isVisible('#stylePicks'), false);
   assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth));
@@ -34,6 +35,7 @@ async function setupRide(page, touch) {
     await key('Enter');
   }
   await page.waitForFunction(() => state === 'ride');
+  assert.equal(await page.evaluate(()=>window.pickerOpened),false);
   assert.deepEqual(await page.evaluate(() => [save.model, trip.id, trip.memory, trip.explore]),
     touch ? [10,'clinic',false,true] : [5,'bus',true,false]);
   const session = touch && await page.context().newCDPSession(page);
@@ -48,6 +50,7 @@ async function setupRide(page, touch) {
   await page.selectOption('#rideTo', '-1');
   await start.click();
   await page.waitForFunction(() => state === 'ride' && trip.roam);
+  assert.equal(await page.evaluate(()=>window.pickerOpened),false);
   await page.waitForFunction(()=>trip.loaded);
   await page.evaluate(()=>{trip.blocked=true;trip.following=true;trip.offset=1;trip.refresh=0;driveTrip(0)});
   assert.equal(await page.textContent('#feedback'),'');

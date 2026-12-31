@@ -22,9 +22,9 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Switch vehicle at rest | V | Vehicle selector |
 | Camera / look around | C / Q / E | View selector / left and right |
 | Manual shift | Shift + ↑ or ↓ | + / − |
-| Roadside repair when damaged | G | Repair |
+| Stop and fix the vehicle in one go | G | Repair |
 
-Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
+Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Turn on **Three-step repair game** there if you want the workshop instead of one-tap repairs. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 

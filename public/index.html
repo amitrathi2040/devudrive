@@ -171,7 +171,12 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
  </div></section>
  <article id="planner">
   <button id="moreRides" class="primary" onclick="showRides()" hidden>Short rides · Kachiguda</button>
-  <details id="conditions"><summary>Road conditions · potholes</summary><p>Mark a pothole you have seen. Zoom in and tap its exact position on the road. Reports stay in this browser for 30 days. Missing reports do not mean a road is clear.</p><button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
+  <details id="conditions"><summary>Road conditions · potholes</summary>
+   <p>Shaded circles show approximate areas of recent jolts, not exact holes. Tap a circle to see its report date. <a href="https://deargormint.com/map" target="_blank" rel="noopener noreferrer">Dear Gormint ↗</a></p>
+   <p id="joltNote" role="status"></p>
+   <p>Mark only potholes you have seen. Your pins stay on this browser for 30 days. Missing reports do not mean a road is clear.</p>
+   <label>Impact<select id="holeSeverity"><option value="minor">Minor</option><option value="major" selected>Major</option><option value="severe">Severe</option></select></label>
+   <button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
   <header><b>Plan your drive</b><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
   <button id="changeCity" onclick="openCity()"><span id="cityName"></span><span>Change map ↗</span></button>
   <select id="region" hidden aria-label="Selected city"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select>
@@ -936,26 +941,41 @@ async function enterMap(index,school=false,roam=false){
   city.on('load',()=>{
    city.addSource('practice',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    city.addSource('jolts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-   city.addLayer({id:'jolt-areas',type:'circle',source:'jolts',paint:{'circle-color':['match',['get','severity'],'SEVERE','#ff532e','MAJOR','#fa9731','#fbc651'],'circle-opacity':.16,'circle-stroke-color':'#d34b21','circle-stroke-opacity':.58,'circle-stroke-width':1,'circle-radius':['interpolate',['exponential',2],['zoom'],10,1,20,1050]}},'building');
+   city.addLayer({id:'jolt-areas',type:'circle',source:'jolts',paint:{'circle-color':['match',['get','severity'],'SEVERE','#ff532e','MAJOR','#fa9731','#fbc651'],'circle-opacity':.16,'circle-stroke-color':'#d34b21','circle-stroke-opacity':.58,'circle-stroke-width':1,'circle-radius':['interpolate',['exponential',2],['zoom'],10,1.03,22,4216]}},'building');
    updateJolts();
    for(const [id,color,width] of [['outline','#13386d',10],['guide','#19ceff',6]])city.addLayer({id,type:'line',source:'practice',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},'building');
    cityReady=true;showPhotoPins();if(state==='plan')openRegion();
   });
-  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();if(!$('roamPanel').hidden)return inspectStreet(coords);if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '))}}})
+  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();
+   if(!$('roamPanel').hidden){inspectStreet(coords);const report=areaSummary(coords);if(report)$('inspectPlace').textContent+=' · Dear Gormint: '+report;return}
+   if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}
+   if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '));return}
+   const report=areaSummary(coords);if(report||$('conditions').open){$('conditions').open=true;$('joltNote').textContent=report||'No recent area report here.'}
+  }})
  }catch(e){library=null;statusText(e.message)}
 }
 function openRegion(){const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;defaultStart();showHoles();if(local&&!quick)showRides();if(local)fetchRoughAreas();if(roamRequested){roamRequested=false;startRoam()}}
 // Fetch a fixed public area, never a player's saved coordinates. A cell is not an exact pothole position.
 const rough=document.createElement('div');rough.id='rough';$('landmark').after(rough);
 let roughAreas=null,roughFetched=0;
+const week=7*86400000,reportDate=ms=>new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
+function areaSummary([lon,lat]){
+ const latest=roughAreas?.filter(([x,y,,,seen])=>Date.now()-seen<week&&hypot((x-lon)*106200,(y-lat)*111195)<75).sort((a,b)=>b[4]-a[4])[0];
+ return latest?`${latest[2].toLowerCase()} jolts nearby · ${reportDate(latest[4])}`:''
+}
 async function fetchRoughAreas(){
  if(Date.now()-roughFetched<900000)return;roughFetched=Date.now();
  try{const res=await fetch('https://deargormint-api.azurewebsites.net/api/v1/potholes?bbox=17.382,78.471,17.401,78.506&zoom=17',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
   if(!res.ok)throw Error();const data=await res.json();if(data.clusters||!Array.isArray(data.items))throw Error();
-  roughAreas=data.items.filter(v=>['active','confirmed'].includes(v.status)&&Date.now()-max(v.lastSeen||0,v.lastVerified||0)<604800000&&Number.isFinite(v.lon)&&Number.isFinite(v.lat)).map(v=>[v.lon,v.lat,v.maxSeverity,v.count,max(v.lastSeen||0,v.lastVerified||0)]);
- }catch{roughAreas=null}updateJolts();dirtyCity=true
+  const now=Date.now();roughAreas=[];
+  for(const v of data.items){const seen=max(v.lastSeen||0,v.lastVerified||0);
+   if(!['active','confirmed'].includes(v.status)||!Number.isFinite(seen)||seen>now||now-seen>=week||!Number.isFinite(v.lon)||!Number.isFinite(v.lat))continue;
+   roughAreas.push([v.lon,v.lat,['MAJOR','SEVERE'].includes(v.maxSeverity)?v.maxSeverity:'MINOR',v.count,seen])
+  }
+ }catch{roughAreas=null;roughFetched=Date.now()-840000}updateJolts();dirtyCity=true
 }
 function updateJolts(){const src=city?.getSource('jolts');if(!src)return;
+ $('joltNote').textContent=roughAreas===null?'Area reports unavailable. Local pins still work.':roughAreas.length?`${roughAreas.length} areas · latest ${reportDate(max(...roughAreas.map(v=>v[4])))}`:'No current area reports.';
  src.setData({type:'FeatureCollection',features:(roughAreas||[]).map(([lon,lat,severity,count,seen])=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{severity,count,seen}}))});
  $('conditions').querySelector('summary').textContent=roughAreas?.length?'Road conditions · shaded jolt areas':'Road conditions · potholes';
 }
@@ -970,42 +990,52 @@ function roadReports(streets,cx,cz){
  }
  if(vertices.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));const m=new T.Mesh(geo,warningTile);m.name='Dear Gormint · area overlay';district.add(m)}
 }
-function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>17.401){rough.replaceChildren();return}
+function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>17.401){rough.replaceChildren();delete rough.dataset.msg;return}
  if(Date.now()-roughFetched>900000)fetchRoughAreas();
- const count=roughAreas?.filter(([lon,lat])=>hypot((lon-x)*106200,(lat-y)*111195)<75).length;
- const msg=count?'Amber edges · jolts reported in this area':roughAreas===null?'Road reports unavailable':'';
+ const msg=roughAreas===null?'Road reports unavailable':areaSummary(pos);
  if(rough.dataset.msg===msg)return;rough.dataset.msg=msg;rough.replaceChildren();if(msg){const a=document.createElement('a');a.href='https://deargormint.com/map';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Dear Gormint ↗';rough.append(msg+' · ',a)}
 }
 function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();stopSpeech();$('local').hidden=true;home()}
 const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
-try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(v=>Array.isArray(v.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&Date.now()-v.date<expiry)}catch{}
+const impacts={minor:.6,major:1,severe:1.45};
+function validHole(v){return Array.isArray(v?.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&abs(v.pos[0])<=180&&abs(v.pos[1])<=90&&Number.isFinite(v.date)&&v.date<=Date.now()&&Date.now()-v.date<expiry}
+try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(validHole).map(v=>({...v,severity:Object.hasOwn(impacts,v.severity)?v.severity:'major'}))}catch{}
 function stopMarking(){markingHole=false;$('addHole').textContent='Mark pothole';if(city)city.getCanvas().style.cursor=''}
 $('addHole').onclick=()=>{if(!cityReady)return;if(markingHole){stopMarking();$('holeNote').textContent='Cancelled.';return}selectPin(activePin);markingHole=true;city.getCanvas().style.cursor='crosshair';$('addHole').textContent='Cancel';$('holeNote').textContent='Tap the damaged spot on the map.'};
 $('conditions').ontoggle=()=>{if(!$('conditions').open)stopMarking()};
 function showHoles(){
- holePins.forEach(m=>m.remove());holePins=[];$('holeList').replaceChildren();holes=holes.filter(v=>Date.now()-v.date<expiry);
+ holePins.forEach(m=>m.remove());holePins=[];$('holeList').replaceChildren();holes=holes.filter(validHole);
+ if(trip?.path){trip.holes=projectHoles(trip);dirtyCity=true}
  try{localStorage.setItem(holeKey,JSON.stringify(holes));$('holeNote').textContent=holes.length?`${holes.length} local reports`:'No local reports yet.'}catch{$('holeNote').textContent='Reports could not be saved.'}
  for(const hole of holes){const marker=new maplibregl.Marker({color:'#db5617',scale:.65}).setLngLat(hole.pos).addTo(city);holePins.push(marker);
-  const row=document.createElement('div'),jump=document.createElement('button'),remove=document.createElement('button');row.className='row';jump.textContent=`View · ${new Date(hole.date).toLocaleDateString()}`;jump.onclick=()=>city.easeTo({center:hole.pos,offset:mapOffset(),zoom:19});remove.textContent='Repaired / remove';remove.onclick=()=>{holes=holes.filter(h=>h!==hole);showHoles()};row.append(jump,remove);$('holeList').append(row)
+  const row=document.createElement('div'),jump=document.createElement('button'),remove=document.createElement('button');row.className='row';jump.textContent=`${hole.severity} · ${reportDate(hole.date)}`;jump.onclick=()=>city.easeTo({center:hole.pos,offset:mapOffset(),zoom:19});remove.textContent='Repaired / remove';remove.onclick=()=>{holes=holes.filter(h=>h!==hole);showHoles()};row.append(jump,remove);$('holeList').append(row)
  }
 }
 function markPothole(pos){if(city.getZoom()<17){city.easeTo({center:pos,offset:mapOffset(),zoom:18.5});$('holeNote').textContent='Zoomed in. Tap again on the correct side of the road.';return}
  if(holes.some(h=>maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(h.pos))<1)){$('holeNote').textContent='Already marked here.';return}
- holes.push({pos,date:Date.now()});stopMarking();showHoles()
+ if(inNeighborhood(pos)){
+  const {roads,project}=nearbyData({position:pos,points:[pos],east:111195*cos(pos[1]*PI/180)});
+  const onRoad=[...roads].some(([,line,,width])=>{const points=line.map(project);return points.slice(1).some(([x,z],i)=>{const a=points[i],dx=x-a[0],dz=z-a[1],len=hypot(dx,dz);return len>0&&closestOn({a,dx,dz,len},0,0).d<=width/2})});
+  if(!onRoad){$('holeNote').textContent='That point is outside a mapped road.';return}
+ }
+ holes.push({pos,date:Date.now(),severity:$('holeSeverity').value});stopMarking();showHoles()
 }
-function projectHoles(r){const result=[];for(const report of holes){if(Date.now()-report.date>=expiry)continue;const [x,z]=worldPoint(report.pos);let closest=null;
- for(let i=1;i<r.path.length;i++){const [a,b]=r.path[i-1],[u,v]=r.path[i],dx=u-a,dz=v-b,len=hypot(dx,dz);if(!len)continue;
-  const t=clamp(((x-a)*dx+(z-b)*dz)/(len*len),0,1),gap=hypot(x-a-t*dx,z-b-t*dz);if(gap>9||gap>=(closest?.gap??Infinity))continue;
-  closest={x,z,gap,at:r.distances[i-1]+t*(r.distances[i]-r.distances[i-1]),side:((z-b)*dx-(x-a)*dz)/len,report}
- }if(closest)result.push(closest)}return result.sort((a,b)=>a.at-b.at)}
+function projectHoles(r){return holes.filter(validHole).map(report=>({x:(report.pos[0]-r.points[0][0])*r.east,z:(r.points[0][1]-report.pos[1])*111195,report,inside:new Set()}))}
+function expireReports(){const now=Date.now();if(holes.some(h=>!validHole(h)))showHoles();if(roughAreas?.some(v=>now-v[4]>=week)){roughAreas=roughAreas.filter(v=>now-v[4]<week);updateJolts();dirtyCity=true}}
+setInterval(()=>{if(cityReady&&!$('local').hidden)expireReports()},60000);
 const holePaint=new T.MeshBasicMaterial({map:texture(256,256,c=>{for(let i=0;i<4;i++){c.fillStyle=['#b4a68d','#473f39','#211f1e','#151617'][i];c.beginPath();for(let j=0;j<44;j++){const a=j*2*PI/44,r=(111-i*11)*(1+rand(j)*.13);c.lineTo(128+r*cos(a),128+r*sin(a)+i*4)}c.fill()}for(let i=0;i<180;i++){c.fillStyle='#cabfa243';const a=i*2.4,r=85+rand(i)*34;c.fillRect(128+r*cos(a),128+r*sin(a),3,3)}}),transparent:true,depthWrite:false});
-function roadBumps(r){const bike=streetCar.userData.bike,w=bike?0:streetCar.userData.w*.43;let ahead=Infinity;
- for(const hole of r.holes){if(hole.gap>roadAt(hole.at).w/2)continue;const d=hole.at-r.d;if(d>0)ahead=min(ahead,d);
-  const axle=streetCar.userData.d*.32;for(const s of [-1,1]){const crossing=(r.lastD+s*axle-hole.at)*(r.d+s*axle-hole.at)<=0;if(!crossing||r.d===r.lastD||abs(abs(hole.side-r.offset)-w)>.57)continue;
-   r.bumpAt=clock;r.bumpSize=clamp(abs(r.v)/80,.018,.17);r.v*=.96;
+// Sweep each tyre in world space. Area reports never enter this collision list.
+function roadBumps(r,from){if(!r.holes.length||!abs(r.v)||hypot(r.x-from.x,r.z-from.z)<1e-6)return;
+ const wheelPoint=(pose,w)=>[pose.x+w.x*cos(pose.h)-w.z*sin(pose.h),pose.z+w.x*sin(pose.h)+w.z*cos(pose.h)];
+ for(const hole of r.holes){if(!validHole(hole.report)||hypot(hole.x-r.x,hole.z-r.z)>10){hole.inside.clear();continue}
+  for(const wheel of streetCar.userData.wheels){const a=wheelPoint(from,wheel.position),[x,z]=wheelPoint({x:r.x,z:r.z,h:r.heading},wheel.position);
+   const dx=x-a[0],dz=z-a[1],len=hypot(dx,dz),inside=hypot(x-hole.x,z-hole.z)<.55,was=hole.inside.has(wheel);
+   if(inside)hole.inside.add(wheel);else hole.inside.delete(wheel);
+   if(was||!len||closestOn({a,dx,dz,len},hole.x,hole.z).d>.55)continue;
+   const factor=impacts[hole.report.severity];r.bumpAt=clock;r.bumpSize=clamp(abs(r.v)/100,.018,.14)*factor;r.v*=1-.04*factor;
    if(audio&&save.sound){const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;tone.frequency.setValueAtTime(120,now);tone.frequency.exponentialRampToValueAtTime(35,now+.14);gain.gain.setValueAtTime(r.bumpSize*1.6,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.17);tone.connect(gain).connect(audio.destination);tone.start();tone.stop(now+.18)}
   }
- }r.lastD=r.d;r.holeAhead=ahead
+ }
 }
 // Images are anchored at geographic sites. User images never enter the routing request or repository.
 const photoKey='devu-local-facades-v1',commons='https://upload.wikimedia.org/wikipedia/commons/thumb/';
@@ -1992,7 +2022,7 @@ function buildStreets(cx,cz){
   surface(shoulders,edgeUV,edgeMaterial);surface(roofs,null,roofMaterial);surface(shadeVerts,shadeUV,contactShade);
  if(parkedTyres.length){const tyres=new T.InstancedMesh(commuters[7].wheels[0].tyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres)}
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
- for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||hole.gap>roadAt(hole.at).w/2)continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
+ for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||!validHole(hole.report)||!onStreet(hole.x,hole.z))continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
   const used=new Set();for(const {name,ink,mx,mz,w,rot,building} of shops.values()){
    if(mx===undefined||name==='Shree Shyam Baba Mandir'||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
@@ -2548,14 +2578,13 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
    if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
   }
-  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved)}else r.v=0;
+  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);roadBumps(r,from)}else r.v=0;
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
    const q=closestOn({a,dx,dz,len},r.x,r.z);if(q.d>=closest)continue;closest=q.d;r.d=r.distances[i-1]+hypot(q.x-a[0],q.z-a[1])/len*(r.distances[i]-r.distances[i-1]);r.offset=((r.z-a[1])*dx-(r.x-a[0])*dz)/len
   }
   r.deviation=closest;if(!r.explore)observeTurns(r);roamingTraffic(r,dt);rememberClearPose(r);
   if(r.blocked)r.contactUntil=clock+4;recover.hidden=abs(r.v)>1||clock>=r.contactUntil;
-  if(closest<5&&abs(r.d-r.lastD)<3)roadBumps(r);else{r.lastD=r.d;r.holeAhead=Infinity}
  }
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];
  const [tx,tz]=r.path.at(-1),remaining=hypot(tx-r.x,tz-r.z);

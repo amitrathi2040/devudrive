@@ -44,13 +44,13 @@
 #roamPanel{left:12px;top:12px;max-width:min(355px,94vw)}#roamPanel p{font-size:13px;margin:8px 0}#local #roamPanel .row{gap:5px}#local .pin.here{border-color:#58cfff;box-shadow:0 0 0 6px #239dff42}#local.roaming #direction:empty,#local.roaming #tripInfo,#local.roaming #compareStreet{display:none}#local.roaming #guidance{background:#081820db;width:min(350px,95vw)}#local #freeNeighborhood{padding:14px 20px;margin-top:12px}#local.roaming #photoCue{display:none}#local.roaming #guidance #landmark{margin-top:5px;font-weight:600}#local.roaming #glance button{font-size:12px;padding:7px}#local.roaming #guideView{max-width:108px;padding:7px;font-size:13px}
 /* Compact ride panel (#95): secondary controls wait behind ⋯; keyboard shortcuts and tips teach them. */
 #local #guidance>header{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#local #moreControls{min-width:44px;min-height:40px;padding:4px 10px;font-size:20px;line-height:1}#local #guidance.more #moreControls{background:#d1ff48;color:#08131c}
-#local #guidance:not(.more) :is(#glance,#guideView,#dismount,#swap,#honk,#compareStreet){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
+#local #guidance:not(.more) :is(#glance,#guideView,#dismount,#swap,#honk,#compareStreet,#wrongHere){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
 #rideTip{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(430px,38vw);display:flex;gap:10px;align-items:center;background:#0a192af2;border:1px solid #d1ff4870;border-radius:12px;padding:7px 7px 7px 14px;font:600 14px/1.3 system-ui;color:#f2f7fa;pointer-events:auto;box-shadow:0 6px 18px #0006}#rideTip[hidden]{display:none}#rideTip button{padding:6px 10px;font-size:12px;min-height:36px;flex:none}
 @media(pointer:coarse),(max-width:760px){#rideTip{top:auto;bottom:calc(24% + 132px);max-width:92vw;font-size:13px}}
 #incident{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:8;max-width:min(480px,42vw);background:#3a0f14f2;border:2px solid #ff6b5f;border-radius:12px;padding:10px 16px;font:700 15px/1.35 system-ui;color:#fff;text-align:center;pointer-events:none;box-shadow:0 6px 22px #0008}#incident[hidden]{display:none}
 @media(pointer:coarse),(max-width:760px){#incident{top:auto;bottom:calc(24% + 190px);max-width:92vw;font-size:14px}}
 #impactFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:6;background:radial-gradient(circle,#fff0 35%,#ff3b2fa0)}#impactFlash.on{animation:impactFlash .7s ease-out}@keyframes impactFlash{0%{opacity:1}100%{opacity:0}}
-#mobility{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}#local #mobility button,#local #mobility select{padding:7px;font:600 13px system-ui;color:#fff;background:#223747;border:1px solid #607789;border-radius:9px}#local #mobility button:hover{color:#dcff7a}#local #mobility select{max-width:145px}#mobility output{width:100%;font-size:13px;color:#ffdc81}#mobility output:empty{display:none}#workshop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,92%);z-index:6}#workshop progress{width:100%;accent-color:#d1ff48}#workshop p{margin:10px 0}
+#mobility{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}#local #mobility button,#local #mobility select{padding:7px;font:600 13px system-ui;color:#fff;background:#223747;border:1px solid #607789;border-radius:9px}#local #mobility button:hover{color:#dcff7a}#local #mobility select{max-width:145px}#wrongDialog{max-width:min(440px,94vw);background:#0f2232;color:#f7fafc;border:1px solid #376783;border-radius:14px}#wrongDialog label{display:block;padding:7px 2px;min-height:40px}#wrongDialog textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;border-radius:9px;padding:8px}#wrongDialog .row{display:flex;gap:6px;flex-wrap:wrap}#mobility output{width:100%;font-size:13px;color:#ffdc81}#mobility output:empty{display:none}#workshop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,92%);z-index:6}#workshop progress{width:100%;accent-color:#d1ff48}#workshop p{margin:10px 0}
 .routeReview{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.routeReview summary{color:#ceff62;padding:8px 0;font-weight:700}.routeReview ol{padding-left:24px}.routeReview p{margin:8px 0}
 #menu,#menu *{touch-action:pan-y}
 #menu :focus-visible,.pick:has(:focus-visible){outline:3px solid #79eaff;outline-offset:3px}
@@ -1801,6 +1801,23 @@ function containsPoint(ring,x,z){let inside=false;for(let i=0,j=ring.length-1;i<
  const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside
  }return inside}
 // Building footprints are solid by default. Returns a lookup for the ring at or within `clear` metres of a point.
+// Owner ground truth overrides inference: these one-way pairs have no physical divider (#116, Kachiguda X Roads by DMart).
+const undividedWays=new Set([238196322,312540651,312540652,312540653,312540654,314807831,1371970394,1536831621]);
+// Pair parallel mapped one-way roads to infer the centre divider, leaving junctions open.
+function medianPieces(streets,near,cx,cz){
+ const pieces=[];
+ for(const s of near){if(!s.divided||s.len<3)continue;
+  const dx=s.dx/s.len,dz=s.dz/s.len,rot=-Math.atan2(dz,dx);
+  for(let d=1;d<s.len-.8;d+=1.5){const x=s.a[0]+d*dx,z=s.a[1]+d*dz;if(hypot(cx-x,cz-z)>135)continue;
+   let spacing=14,pair=null;for(const other of streets){if(!other.oneway||abs(other.dx*dx+other.dz*dz)<other.len*.97)continue;
+    const q=closestOn(other,x,z),across=(q.z-z)*dx-(q.x-x)*dz;if(across>5.8&&across<spacing&&q.d-across<.15){spacing=across;pair=other}}
+   if(!pair||undividedWays.has(s.id)||undividedWays.has(pair.id))continue;const mx=x-dz*spacing/2,mz=z+dx*spacing/2;
+   if(streets.some(k=>abs(k.dx*dx+k.dz*dz)<k.len*.87&&closestOn(k,mx,mz).d<k.w/2+2))continue;
+   pieces.push({x:mx,z:mz,rot,stripe:floor(d/1.5)%2,ways:[s.id,pair.id]})
+  }
+ }
+ return pieces
+}
 function footprintIndex(rings,pad=2){const grid=new Map(),C=16;
  for(const ring of rings){let l=Infinity,t=Infinity,R=-Infinity,b=-Infinity;for(const [x,z] of ring){l=min(l,x);t=min(t,z);R=max(R,x);b=max(b,z)}
   for(let i=floor((l-pad)/C);i<=floor((R+pad)/C);i++)for(let j=floor((t-pad)/C);j<=floor((b+pad)/C);j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push({ring,box:[l,t,R,b]})}
@@ -2405,8 +2422,7 @@ function buildStreets(cx,cz){
    trip.roadInfo[i]={...match,name};if(!localData)paved(a,b,match.w,true);if(!trip.roam)near.add({a,dx,dz,len,w:match.w,divided:match.oneway});
  }
  if(trip.roam)for(const s of streets)if(!s.restricted&&hypot(cx-s.a[0],cz-s.a[1])<140+s.len)near.add({...s,divided:s.oneway});
- // Pair parallel mapped one-way roads to infer the centre divider, leaving junctions open.
-  const onStreet=(x,z,pad=0)=>streets.some(k=>distanceFrom(k,x,z)<k.w/2+pad);
+ const onStreet=(x,z,pad=0)=>streets.some(k=>distanceFrom(k,x,z)<k.w/2+pad);
  // Dust along the asphalt seam and short kerbstones, clipped at crossing ways.
  if(localData)for(const s of streets){if(s.w<4||distanceFrom(s,cx,cz)>105)continue;
   const dx=s.dx/s.len,dz=s.dz/s.len,a=-Math.atan2(dz,dx),count=Math.ceil(s.len/1.35),step=s.len/count;
@@ -2418,16 +2434,7 @@ function buildStreets(cx,cz){
    if(s.w>=6&&!onStreet(x,z,.04))block(wear<.27?0x887e6f:0xb6aa96,x,.044,z,step-.022,.12,.21,a)
   }
  }
- for(const s of near){if(!s.divided||s.len<3)continue;
-  const dx=s.dx/s.len,dz=s.dz/s.len,rot=-Math.atan2(dz,dx);
-  for(let d=1;d<s.len-.8;d+=1.5){const x=s.a[0]+d*dx,z=s.a[1]+d*dz;if(hypot(cx-x,cz-z)>135)continue;
-   let spacing=14;for(const other of streets){if(!other.oneway||abs(other.dx*dx+other.dz*dz)<other.len*.97)continue;
-    const q=closestOn(other,x,z),across=(q.z-z)*dx-(q.x-x)*dz;if(across>5.8&&across<spacing&&q.d-across<.15)spacing=across}
-   if(spacing===14)continue;const mx=x-dz*spacing/2,mz=z+dx*spacing/2;
-   if(streets.some(k=>abs(k.dx*dx+k.dz*dz)<k.len*.87&&distanceFrom(k,mx,mz)<k.w/2+2))continue;
-   block(floor(d/1.5)%2?0xe8a520:0x292b30,mx,.23,mz,1.51,.44,.38,rot)
-  }
- }
+ for(const p of medianPieces(streets,near,cx,cz))block(p.stripe?0xe8a520:0x292b30,p.x,.23,p.z,1.51,.44,.38,p.rot);
  // Fixed roadside signs for the current street and named intersecting streets, readable from the approach.
  const placed=[];
  if(trip.roam){
@@ -2987,6 +2994,37 @@ function editTrip(){if(!cityReady)return;const r=trip;routeScreen('plan');if(!r?
 const mobility=document.createElement('div');mobility.id='mobility';$('guidance').append(mobility);
 mobility.innerHTML='<button id="dismount" onclick="onFoot()">Walk<span class="keyhint"> · F</span></button><select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
 const honk=document.createElement('button');honk.id='honk';honk.title='Hold to honk (H)';honk.setAttribute('aria-pressed','false');$('repair').before(honk);
+// Reports of what doesn't match the real street, kept on this device (#130). Agents turn exported reports into tested corrections.
+const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
+function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey));return Array.isArray(list)?list:[]}catch{return []}}
+for(const w of wrongReports())if(w.kind==='noDivider')for(const id of w.ways||[])undividedWays.add(id);
+const wrongButton=document.createElement('button');wrongButton.id='wrongHere';wrongButton.textContent='Wrong here?';wrongButton.title='Tell us what doesn’t match the real street';$('repair').before(wrongButton);
+const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';document.body.append(wrongDialog);
+wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3><div id="wrongKinds">${wrongKinds.map(([k,t],i)=>`<label><input type="radio" name="wrongKind" value="${k}"${i?'':' checked'}> ${t}</label>`).join('')}</div><textarea id="wrongNote" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea><p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><div class="row"><button id="wrongSave" class="primary" value="save">Save</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel">Cancel</button></div></form>`;
+wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
+function wrongSpot(r){
+ let way=null;for(const s of r.mapStreets||[]){const d=closestOn(s,r.x,r.z).d;if(!way||d<way.d)way={id:s.id,name:s.name||'',d}}
+ const [lon,lat]=r.position||[0,0],next=(r.turns||[]).find(t=>t.at>=(r.d||0)&&t.label);
+ return {way:way?.id??null,street:way?.name||'',lat:+lat.toFixed(5),lon:+lon.toFixed(5),heading:round(mod(r.heading*180/PI,360)),route:r.to||'',turn:next?.label||''};
+}
+function nearbyDividerWays(r){
+ const near=new Set((r.mapStreets||[]).filter(s=>!s.restricted&&hypot(r.x-s.a[0],r.z-s.a[1])<140+s.len).map(s=>({...s,divided:s.oneway})));
+ return [...new Set(medianPieces(r.mapStreets||[],near,r.x,r.z).filter(p=>hypot(p.x-r.x,p.z-r.z)<25).flatMap(p=>p.ways))];
+}
+function reportWrong(r){
+ if(!r?.loaded)return;r.gas=r.brake=false;const spot=wrongSpot(r);
+ $('wrongWhere').textContent=`${spot.street||'Unnamed street'} · ${spot.lat}, ${spot.lon}${spot.turn?' · next: '+spot.turn:''}`;$('wrongNote').value='';
+ $('wrongDownload').textContent=`Download reports (${wrongReports().length})`;$('wrongDownload').disabled=!wrongReports().length;
+ wrongDialog.onclose=()=>{if(wrongDialog.returnValue!=='save')return;
+  const kind=wrongDialog.querySelector('input[name=wrongKind]:checked').value,report={kind,note:$('wrongNote').value.trim().slice(0,200),...spot,date:new Date().toISOString().slice(0,10)};
+  if(kind==='noDivider'){report.ways=nearbyDividerWays(r);for(const id of report.ways)undividedWays.add(id);if(report.ways.length){buildStreets(r.x,r.z);r.tilePos=[r.x,r.z];r.lastBuild=clock}}
+  localStorage.setItem(wrongKey,JSON.stringify([...wrongReports(),report]));
+  $('vehicleStatus').textContent=kind==='noDivider'&&report.ways?.length?'Thanks · divider removed here on this device':'Thanks · saved on this device';
+ };
+ wrongDialog.showModal();
+}
+$('wrongDownload').onclick=()=>{const link=document.createElement('a');link.download='devudrive-wrong-here.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(wrongReports(),null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
+wrongButton.onclick=()=>reportWrong(trip);
 const hornInputs=new Set();
 function reactToHorn(r,fleet,now){
  for(const t of fleet)if(t.g.visible&&Math.hypot(t.g.position.x-r.x,t.g.position.z-r.z)<=22)t.hornUntil=now+2.5;

@@ -1,0 +1,51 @@
+{
+ "route": "parks",
+ "destination": "Sundarayya Park",
+ "turns": [
+  {
+   "n": 1,
+   "label": "Turn right",
+   "street": "",
+   "divider": 0,
+   "lat": 17.397052,
+   "lon": 78.49405,
+   "file": "parks/turn-01.jpg"
+  },
+  {
+   "n": 2,
+   "label": "Turn right · Narayanguda Road",
+   "street": "",
+   "divider": 18,
+   "lat": 17.39757,
+   "lon": 78.494419,
+   "file": "parks/turn-02.jpg"
+  },
+  {
+   "n": 3,
+   "label": "Turn left · Bagh Lingampally Main Road",
+   "street": "",
+   "divider": 14,
+   "lat": 17.396388,
+   "lon": 78.496407,
+   "file": "parks/turn-03.jpg"
+  },
+  {
+   "n": 4,
+   "label": "Turn right",
+   "street": "Bagh Lingampally Main Road",
+   "divider": 0,
+   "lat": 17.397822,
+   "lon": 78.497539,
+   "file": "parks/turn-04.jpg"
+  },
+  {
+   "n": 5,
+   "label": "Turn slight left",
+   "street": "",
+   "divider": 0,
+   "lat": 17.397778,
+   "lon": 78.49765,
+   "file": "parks/turn-05.jpg"
+  }
+ ]
+}

@@ -34,6 +34,7 @@
 #local .star{min-width:43px;height:43px;padding:0;font:25px system-ui;color:#ffdb74;background:#16293c}#local .star:hover,#local .star[aria-expanded=true]{border-color:#ffdb74;background:#503c1a}#local .field[data-current=true] input{border-color:#a6d756}#local .field label{color:#d2dfea}#local .field[data-current=true] label{color:#d1ff48}
 #placeEditor{margin:8px 0;border:1px solid #ffdb7466;border-radius:15px;padding:10px;background:#162539}#placeEditor header{font-weight:bold}#local #placeEditor #cancelSave{padding:3px 8px}#local #placeEditor p{margin:5px 0;color:#c5d4e4}#local #placeEditor #saveNotice{color:#ffdb74}#placeEditor input{margin-top:8px}#customPlace{display:flex;gap:5px;align-items:end}#local #saveOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#local .placeCard{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;color:#f2f7ff;background:#1c3246;--accent:#ceff62;padding:10px 8px;min-height:43px;max-width:100%;font-size:13px}#local .placeCard strong{overflow-wrap:anywhere;z-index:1}#local .placeCard:hover,#local .placeCard:focus-visible{border-color:var(--accent)}.placeCard svg{color:var(--accent);flex:none}#local #saveOptions button{flex-direction:column;font-size:12px;padding:9px 2px}#local #favorites:empty{display:none}#favorites small{width:100%;color:#b3c4d5;font-size:10px}#local #manage summary{color:#bdd0df}#local #schoolTrip{padding:12px;font-size:16px}#local #savedList button{padding:8px;font-size:12px}#local #savedList b{font-size:13px}
 #local .placeCard svg{width:24px;height:24px}#local #favorites .placeCard svg{width:17px;height:17px}#local #feedback{white-space:pre-line}#local.keyboard #rideControls{max-width:95%;box-shadow:none}
+#rides{position:absolute;inset:0;z-index:3;overflow:auto;background:linear-gradient(105deg,#091724fa,#0b2030ee);padding:clamp(14px,4vw,48px)}#rides,#rides *{touch-action:pan-y}#rides>div{max-width:1040px;margin:auto}#rides h2{margin:18px 0 4px}#rideGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:18px 0}#local .miniTrip{display:flex;flex-direction:column;gap:7px;border-radius:18px;padding:16px;background:#152b3e;border:1px solid #ffffff21;min-width:0}#local .miniTrip h3{margin:0;font-size:19px;line-height:1.17}#local .miniTrip p{font-size:13px}#local .miniTrip .row{margin-top:auto;flex-wrap:nowrap}#local .miniTrip button{flex:1;padding:12px 7px;font-size:13px;min-height:44px}#local .miniTrip svg{width:100%;height:82px;border-radius:10px;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 20px),repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 20px),#091c2a}#rides .best{color:#ffdb74;min-height:20px}#rideGrid .miniTrip:last-child{border-color:#ceff6288}#local #rides header{gap:6px}#local #rides header button{font-size:13px}#local #rides header small{margin-right:auto}#local #rides button:focus-visible{outline:3px solid #7eefff}#rideReady{color:#ceff62}#local #rides .row{gap:6px}
 </style></head><body>
 <section id="atlas" hidden aria-label="Choose a map"><div>
  <header><div class="brand"><i class="mark"></i> DEVU DRIVE</div><button id="atlasBack" onclick="closeAtlas()">← Back</button></header>
@@ -44,7 +45,16 @@
 <canvas id="cluster" width="840" height="364" hidden aria-label="Movable speed, RPM, gear, fuel and odometer display" title="Drag to move · double-click to reset"></canvas>
 <section id="local" hidden aria-label="Real route practice">
  <div id="cityMap"></div>
+ <section id="rides" hidden aria-label="Kachiguda rides"><div>
+  <header><small>Hyderabad · Kachiguda</small><button onclick="backToCities()">← Cities</button><button onclick="customDrive()">Plan my own</button></header>
+  <h2>Pick a short ride</h2><p>Learn the turns with directions. Then try from memory. No typing needed.</p>
+  <div id="rideReady" role="status"></div><div id="rideGrid"></div>
+  <p>Route shapes face north. Green is the start, orange is the finish. Routes end on nearby roads, not necessarily at entrances. These are simulated drives, not child-safe cycling directions.</p>
+  <p>Roads and landmarks © <a style="color:#cff86a" href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> · Driving routes via OSRM</p>
+ </div></section>
  <article id="planner">
+  <button id="moreRides" class="primary" onclick="showRides()" hidden>Short rides · Kachiguda</button>
+  <details id="conditions"><summary>Road conditions · potholes</summary><p>Mark a pothole you have seen. Zoom in and tap its exact position on the road. Reports stay in this browser for 30 days. Missing reports do not mean a road is clear.</p><button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
   <header><b>Plan your drive</b><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
   <button id="changeCity" onclick="openCity()"><span id="cityName"></span><span>Change map ↗</span></button>
   <select id="region" hidden aria-label="Selected city"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select>
@@ -72,7 +82,7 @@
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
  <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory)">Restart</button></div></article>
- <article id="tripEnd" hidden><small>Destination reached</small><h2 id="score"></h2><p id="recap"></p><div class="row"><button onclick="ride(false)">Replay</button><button class="primary" onclick="ride(true)">Memory run</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
+ <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
 <canvas id="world"></canvas><canvas id="rain"></canvas>
@@ -343,10 +353,53 @@ async function openCity(){
 }
 function closeAtlas(){$('atlas').hidden=true;cardRoot?.render(null);if(state==='plan')$('changeCity').focus();else menu.querySelector('.primary')?.focus()}
 document.addEventListener('keydown',e=>{if(!$('atlas').hidden&&e.key==='Escape')closeAtlas()});
+// Kachiguda route snapshots: OSRM driving geometry (polyline6), © OpenStreetMap contributors.
+// Steps use the actual junction coordinates rather than recomputing routes during play.
+const stationStart='Kachiguda bus stop',college='Govt. Junior College',health='Railway Health Unit';
+const localRides=[
+ ['college',stationStart,college,'sskd`@swdvtCmPnUaD|Cow@aq@kS_Q',[[78.498259,17.390258,'right']]],
+ ['bus',college,stationStart,'_wnd`@g`fvtCjS~Pnw@`q@`D}ClPoU',[[78.498259,17.390258,'left']]],
+ ['clinic',stationStart,health,'sskd`@swdvtC~BeD|A}@pDfJzNlYjDtCr@jG^fEDpDI|Eq@bJ{AhNvU|RnG`Gfn@`l@lLxK~GnH~LjKjIrH`OpNxQrNf@mH',[[78.498812,17.389787,'right'],[78.497277,17.389389,'left'],[78.4949,17.386826,'sharp left']]],
+ ['school','Mini Supermarket','Arya Bhatta Primary School','a~xd`@wlhvtC{B|ImA_@xl@ojCnCmB`Au@b@i@bAkA`BwBmDwCoJqH_B}AqXtMun@jZaYkCqEu@',[[78.500413,17.396822,'right'],[78.502645,17.396089,'slight right'],[78.502846,17.395883,'left','Barkhatpura Road'],[78.503122,17.396202,'left'],[78.502449,17.397374,'slight right','Street no 14']]],
+ ['parks','Municipal Park','Sundarayya Park','{ayd`@km|utCqMzSiAjBsPqKwMoIqFoEtp@ggAhLiS`B{@pK_RxAiCmB_BgJsH[YcBmA{XsSqLmIeNaJuEkDQiAaHaDvA}EkAaXmAcGwCuF}IgH',[[78.49405,17.397052,'right'],[78.494419,17.39757,'right','Narayanguda Road'],[78.496407,17.396388,'left','Bagh Lingampally Main Road'],[78.497539,17.397822,'right'],[78.49765,17.397778,'slight left']]],
+ ['return',health,stationStart,'kred`@us}utCtBkZaToA\\{E{Mg@uFRoF~DoCnB}JsIeVgU}\\q[uHgHwJeJuCoCaLyKoFiFkBsAZeCNmAj@wEfAgLV{FE}D_AiEwAkELgF{NmYqDgJ}A|@_CdD',[[78.495489,17.386747,'left'],[78.495529,17.387084,'right'],[78.495639,17.387069,'left'],[78.495553,17.38755,'right'],[78.497201,17.38941,'right','Kachiguda Station Road'],[78.498812,17.389787,'left']]],
+ ['mall',stationStart,'Maheshwari Parmeshwari Mall','sskd`@swdvtC~BeD|A}@pDfJzNlYjDtCr@jG^fEDpDI|Eq@bJ{AhNi@vCyA|JcA|GmD`_@k@bGUxBQdCSdC[bE{Gb}@wO`dBaBzOaCfVi@fFq@~IoBlWEl@Eb@{BzWsBvVgGrt@_Ip`A{@`KLj@?j@Mj@Yb@a@Vg@Li@Ag@Ma@YWe@ob@{H{o@eHgE`WWdBsG`e@xKvB|E~@rB`@rNfCjKxBjCRrf@vD`@iMDqEDsD',[[78.498812,17.389787,'right'],[78.498209,17.389444,'straight','Kachiguda Station Road'],[78.48901,17.390716,'sharp right'],[78.489318,17.392186,'left'],[78.488273,17.392436,'left'],[78.487933,17.39091,'left']]],
+ ['market',stationStart,'Jagdish Market, Abids','sskd`@swdvtC~BeD|A}@pDfJzNlYjDtCr@jG^fEDpDI|Eq@bJ{AhNi@vCyA|JcA|GmD`_@k@bGUxBQdCSdC[bE{Gb}@wO`dBaBzOaCfVi@fFq@~IoBlWEl@Eb@{BzWsBvVgGrt@_Ip`A{@`KLj@?j@Mj@l^pMzDvAbG`ClYfRpClBbHtElDjCrSrMxSbNxAhAgO`a@uA~DaUtq@mGhP}B~H}E`CsObDsElBqGnA{GDeDQuB~GcFzp@YhGcAjSMpCE~@eBfd@k@fHKfSj@lL\\hFtAhEnKbl@H^~ErWrDjNrEzPrCpAf@tBzCfPjA^`@dAT|@LhBQdC]j@EjOsDrIAvN?z@AjLLfDFxALrSo@ra@?|PAjV?xGThh@@|R`@fI~]kDdGk@hZdBtDbGzBbFSpP?bSBlEDrE@p@d@`p@eCvUoCrPiAvBm^mL{Bs@kNwDuKuCqAc@aI}@qPkBeg@uFqDa@eDGeLSaQWo@Asa@T\\o_@',[[78.498812,17.389787,'right'],[78.498209,17.389444,'straight','Kachiguda Station Road'],[78.48901,17.390716,'left','Sultan Bazar Road'],[78.487615,17.388552,'right'],[78.48549,17.390251,'left'],[78.485346,17.39031,'slight left','Tilak Road'],[78.480819,17.389967,'left'],[78.480427,17.389757,'right'],[78.479787,17.389839,'slight left','Tilak Road'],[78.476332,17.389819,'left','Abids Road'],[78.47644,17.389192,'slight right','Abids to MJ Market Road'],[78.476389,17.388755,'right','Nampally Station Road'],[78.473817,17.388763,'right','Chirag Ali Lane'],[78.474484,17.392153,'right','Jagdish Market Road']]]
+];
+function routeSnapshot([id,from,to,encoded,steps]){
+ let cursor=0,lat=0,lon=0;const points=[],distances=[0];
+ function delta(){let n=0,shift=0,b;do{b=encoded.charCodeAt(cursor++)-63;n|=(b&31)<<shift;shift+=5}while(b>=32);return n&1?~(n>>1):n>>1}
+ while(cursor<encoded.length){lat+=delta();lon+=delta();const p=[lon/1e6,lat/1e6];if(points.length)distances.push(distances.at(-1)+maplibregl.LngLat.convert(points.at(-1)).distanceTo(maplibregl.LngLat.convert(p)));points.push(p)}
+ const length=distances.at(-1),turns=[{at:0,road:from,label:'Start · '+from}];
+ for(const [x,y,action,road=''] of steps){const i=points.findIndex(p=>p[0]===x&&p[1]===y);if(i<0)throw Error('Missing junction on '+id);
+  const dir=action.split(' ').at(-1);turns.push({at:distances[i],road,ask:dir!=='straight',dir,label:(dir==='straight'?'Continue':'Turn '+action)+(road?' · '+road:'')})}
+ turns.push({at:length,label:'Arrive · '+to});return {id,from,to,points,distances,length,turns,decisions:turns.filter(t=>t.ask).length}
+}
+function routeDrawing(r){const xy=r.points.map(([x,y])=>[x*.954,-y]),xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),scale=min(250/(max(...xs)-min(...xs)),61/(max(...ys)-min(...ys)));
+ const pts=xy.map(([x,y])=>[140+(x-(min(...xs)+max(...xs))/2)*scale,42+(y-(min(...ys)+max(...ys))/2)*scale]);
+ return `<svg viewBox="0 0 280 84" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="#62d4fa" stroke-width="4" stroke-linejoin="round"/>${[0,pts.length-1].map(i=>`<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="6" fill="${i?'#ff915b':'#cfff57'}" stroke="#091c2a" stroke-width="2"/>`).join('')}</svg>`
+}
+function showRides(){
+ if(!cityReady)return;routeRequest?.abort();searchRequest?.abort();routeScreen('plan');$('rides').hidden=false;$('planner').hidden=true;$('rides').scrollTop=0;
+ $('rideGrid').replaceChildren();$('rideReady').textContent='';
+ for(const spec of localRides){const r=routeSnapshot(spec),card=document.createElement('div'),best=save.recall?.[r.id];card.className='miniTrip';
+  card.innerHTML=`<small>${r.id==='market'?'Long challenge · ':''}${r.length<1000?round(r.length)+' m':(r.length/1000).toFixed(2)+' km'} · ${r.decisions} ${r.decisions===1?'turn':'turns'}</small><p>From ${r.from}</p><h3>To ${r.to}</h3>${routeDrawing(r)}<p class="best">${best==null?'New route':'★ Memory best: '+best+' / '+r.decisions}</p><div class="row"><button class="primary">Learn</button><button>Test my memory</button></div>`;
+  card.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-label',b.textContent+' · '+r.to);b.onclick=()=>startSnapshot(r,!!i)});$('rideGrid').append(card)
+ }
+}
+function customDrive(){$('rides').hidden=true;$('planner').hidden=false;defaultStart()}
+function backToCities(){customDrive();openCity()}
+function startSnapshot(r,memory){
+ $('rides').hidden=true;selectPin(0);setPin(r.points[0],r.from);setPin(r.points.at(-1),r.to);trip=r;
+ city.getSource('practice').setData({type:'LineString',coordinates:r.points});$('routeList').replaceChildren();
+ for(const t of r.turns){const li=document.createElement('li');li.textContent=round(t.at)+' m — '+t.label;$('routeList').append(li)}
+ $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(r.from+' → '+r.to);ride(memory)
+}
 async function enterMap(index,school=false){
  closeAtlas();quickSchool=school;$('region').selectedIndex=index;$('cityName').textContent=atlasCities[index][0];
   state='plan';menu.hidden=true;$('local').hidden=false;
- if(city){city.resize();editTrip();if(cityReady)defaultStart();return}
+ $('rides').hidden=true;$('planner').hidden=false;
+ if(city){city.resize();editTrip();if(cityReady)openRegion();return}
  try{await loadMapLibrary();if(state!=='plan'||city)return;
   city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
@@ -354,12 +407,43 @@ async function enterMap(index,school=false){
   city.on('load',()=>{
    city.addSource('practice',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    for(const [id,color,width] of [['outline','#13386d',10],['guide','#19ceff',6]])city.addLayer({id,type:'line',source:'practice',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},'building');
-   cityReady=true;showPhotoPins();defaultStart();
+   cityReady=true;showPhotoPins();if(state==='plan')openRegion();
   });
-  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '))}}})
+  city.on('click',e=>{if(state==='plan'&&cityReady){const coords=e.lngLat.toArray();if(markingHole){markPothole(coords);return}if(placing){placing=false;photoPoint=coords;$('photoFile').click();statusText('Choose the shopfront photo.');return}if(picking){const road=city.queryRenderedFeatures(e.point).find(f=>f.properties.name);setPin(coords,road?.properties.name||coords.slice().reverse().map(n=>n.toFixed(5)).join(', '))}}})
  }catch(e){library=null;statusText(e.message)}
 }
+function openRegion(){const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;defaultStart();showHoles();if(local&&!quick)showRides()}
 function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();window.speechSynthesis?.cancel();$('local').hidden=true;home()}
+const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
+try{holes=JSON.parse(localStorage.getItem(holeKey)||'[]').filter(v=>Array.isArray(v.pos)&&v.pos.length===2&&v.pos.every(Number.isFinite)&&Date.now()-v.date<expiry)}catch{}
+function stopMarking(){markingHole=false;$('addHole').textContent='Mark pothole';if(city)city.getCanvas().style.cursor=''}
+$('addHole').onclick=()=>{if(!cityReady)return;if(markingHole){stopMarking();$('holeNote').textContent='Cancelled.';return}selectPin(activePin);markingHole=true;city.getCanvas().style.cursor='crosshair';$('addHole').textContent='Cancel';$('holeNote').textContent='Tap the damaged spot on the map.'};
+$('conditions').ontoggle=()=>{if(!$('conditions').open)stopMarking()};
+function showHoles(){
+ holePins.forEach(m=>m.remove());holePins=[];$('holeList').replaceChildren();holes=holes.filter(v=>Date.now()-v.date<expiry);
+ try{localStorage.setItem(holeKey,JSON.stringify(holes));$('holeNote').textContent=holes.length?`${holes.length} local reports`:'No local reports yet.'}catch{$('holeNote').textContent='Reports could not be saved.'}
+ for(const hole of holes){const marker=new maplibregl.Marker({color:'#db5617',scale:.65}).setLngLat(hole.pos).addTo(city);holePins.push(marker);
+  const row=document.createElement('div'),jump=document.createElement('button'),remove=document.createElement('button');row.className='row';jump.textContent=`View · ${new Date(hole.date).toLocaleDateString()}`;jump.onclick=()=>city.easeTo({center:hole.pos,offset:mapOffset(),zoom:19});remove.textContent='Repaired / remove';remove.onclick=()=>{holes=holes.filter(h=>h!==hole);showHoles()};row.append(jump,remove);$('holeList').append(row)
+ }
+}
+function markPothole(pos){if(city.getZoom()<17){city.easeTo({center:pos,offset:mapOffset(),zoom:18.5});$('holeNote').textContent='Zoomed in. Tap again on the correct side of the road.';return}
+ if(holes.some(h=>maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(h.pos))<1)){$('holeNote').textContent='Already marked here.';return}
+ holes.push({pos,date:Date.now()});stopMarking();showHoles()
+}
+function projectHoles(r){const result=[];for(const report of holes){if(Date.now()-report.date>=expiry)continue;const [x,z]=worldPoint(report.pos);let closest=null;
+ for(let i=1;i<r.path.length;i++){const [a,b]=r.path[i-1],[u,v]=r.path[i],dx=u-a,dz=v-b,len=hypot(dx,dz);if(!len)continue;
+  const t=clamp(((x-a)*dx+(z-b)*dz)/(len*len),0,1),gap=hypot(x-a-t*dx,z-b-t*dz);if(gap>9||gap>=(closest?.gap??Infinity))continue;
+  closest={x,z,gap,at:r.distances[i-1]+t*(r.distances[i]-r.distances[i-1]),side:((z-b)*dx-(x-a)*dz)/len,report}
+ }if(closest)result.push(closest)}return result.sort((a,b)=>a.at-b.at)}
+const holePaint=new T.MeshBasicMaterial({map:texture(256,256,c=>{for(let i=0;i<4;i++){c.fillStyle=['#b4a68d','#473f39','#211f1e','#151617'][i];c.beginPath();for(let j=0;j<44;j++){const a=j*2*PI/44,r=(111-i*11)*(1+rand(j)*.13);c.lineTo(128+r*cos(a),128+r*sin(a)+i*4)}c.fill()}for(let i=0;i<180;i++){c.fillStyle='#cabfa243';const a=i*2.4,r=85+rand(i)*34;c.fillRect(128+r*cos(a),128+r*sin(a),3,3)}}),transparent:true,depthWrite:false});
+function roadBumps(r){const bike=streetCar.userData.bike,w=bike?0:streetCar.userData.w*.43;let ahead=Infinity;
+ for(const hole of r.holes){if(hole.gap>roadAt(hole.at).w/2)continue;const d=hole.at-r.d;if(d>0)ahead=min(ahead,d);
+  const axle=streetCar.userData.d*.32;for(const s of [-1,1]){const crossing=(r.lastD+s*axle-hole.at)*(r.d+s*axle-hole.at)<=0;if(!crossing||r.d===r.lastD||abs(abs(hole.side-r.offset)-w)>.57)continue;
+   r.bumpAt=clock;r.bumpSize=clamp(abs(r.v)/80,.018,.17);r.v*=.96;
+   if(audio&&save.sound){const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;tone.frequency.setValueAtTime(120,now);tone.frequency.exponentialRampToValueAtTime(35,now+.14);gain.gain.setValueAtTime(r.bumpSize*1.6,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.17);tone.connect(gain).connect(audio.destination);tone.start();tone.stop(now+.18)}
+  }
+ }r.lastD=r.d;r.holeAhead=ahead
+}
 // Images are anchored at geographic sites. User images never enter the routing request or repository.
 const photoKey='devu-local-facades-v1',commons='https://upload.wikimedia.org/wikipedia/commons/thumb/';
 const stations=[
@@ -403,7 +487,7 @@ function streetModels(){
  for(const m of photoModels){streetScene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose()}
  photoModels=[...stations,...personal].map(s=>{const tex=new T.TextureLoader().load(s.url);tex.colorSpace=T.SRGBColorSpace;
  const wall=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));wall.site=s;wall.visible=false;streetScene.add(wall);return wall});
- trip.path=trip.points.map(worldPoint);trip.lastTile=-100;trip.lastBuild=-100;trip.roadInfo=[];trip.impactUntil=-1;dirtyCity=true;spawnStreetTraffic();
+ trip.path=trip.points.map(worldPoint);trip.lastTile=-100;trip.lastBuild=-100;trip.roadInfo=[];trip.impactUntil=-1;trip.lastD=0;trip.bumpAt=-1;trip.bumpSize=0;trip.holes=projectHoles(trip);dirtyCity=true;spawnStreetTraffic();
 }
 // Synthetic traffic follows the same measured route, with opposite flow in the right lane.
 let streetFleet=[];
@@ -445,8 +529,51 @@ function streetTraffic(dt){const r=trip;let gap=Infinity;
   t.g.position.set(a[0]+cos(h)*off,.06,a[1]+sin(h)*off);t.g.rotation.y=-h+(forward?0:PI);t.g.userData.wheels.forEach(m=>m.rotation.x-=t.v*dt/.34);t.g.userData.brake.color.set(target<t.speed-.5?0xff3221:0x96211a)
  }return gap
 }
+// OpenStreetMap ways, rounded to microdegrees relative to 78.47 E, 17.38 N.
+// Heights and facade details are illustrative. Station reference: deadrat, Commons, 2020.
+const corridor=[
+ [238196320,'Kacheguda Railway Station',[[29017,8961],[28918,9041],[29104,9251],[29057,9289],[29184,9433],[29231,9395],[29399,9585],[29497,9505]],3],
+ [197389646,'Maheshwari Parmeshwari Mall',[[18765,10686],[18315,10758],[18171,10196],[18239,10131],[18315,10118],[18432,10183],[18490,10261],[18519,10311],[18547,10321],[18626,10303]],0],
+ [353782654,'Petrol station',[[20140,10839],[20136,10702],[20254,10706],[20254,10836]],1],
+ [356517072,'Jagdish Market',[[4903,11793],[5062,11799],[5069,11636],[4909,11630]],0],
+ [357130502,'Tarakarama Cinema',[[17858,10725],[18102,10675],[18005,10242],[17761,10292]],0],
+ [357184145,'Aditya Hospital',[[11117,10617],[11233,10620],[11246,10207],[11130,10204]],3]
+].map(([id,name,outline,front])=>({id,name,front,outline:outline.map(([x,y])=>[78.47+x/1e6,17.38+y/1e6])}));
+function containsPoint(ring,x,z){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+ const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside
+ }return inside}
+const clockFace=new T.MeshBasicMaterial({map:texture(256,256,g=>{g.fillStyle='#faf1da';g.fillRect(0,0,256,256);g.translate(128,128);g.fillStyle='#5a3830';for(let i=0;i<12;i++){g.fillRect(-4,-115,8,17);g.rotate(PI/6)}g.rotate(.75);g.fillRect(-4,-86,8,92);g.rotate(-1.8);g.fillRect(-6,-58,12,66)})});
+function stationTower(group,width){
+ const cream=0xefeada,trim=0xfff9e9,slate=0x394c57;
+ const part=(...args)=>mesh(group,...args);
+ part(cream,0,5.5,-3,width,11,6);part(trim,0,11,-3,width+.8,.5,6.8);
+ for(let i=-2;i<=2;i++){part(slate,i*3,2.3,.1,2.45,4.6,.24);part(slate,i*3,4.55,.14,1.23,1.22,.13,ball);part(slate,i*3,8,.06,1.3,2,.15)}
+ part(trim,0,6,1.3,width,.58,4.1);for(const s of [-1,1]){part(cream,s*(width/2-1),3,2.85,.7,6,.7);part(cream,s*5.8,12,-2,2,3,2);part(trim,s*5.8,13.6,-2,2.9,.2,2.9);part(cream,s*5.8,13.8,-2,1.1,.98,1.1,ball);part(cream,s*5.8,14.9,-2,.09,.8,.09)}
+ part(cream,0,14,-3,5,6,5);part(trim,0,17,-3,6.3,.46,6.3);part(cream,0,17.45,-3,2.55,2.38,2.55,ball);part(0x665642,0,20.3,-3,.1,1.85,.1);
+ for(let i=0;i<4;i++){const face=new T.Group();group.add(face);face.position.set(0,14.8,-3);face.rotation.y=i*PI/2;mesh(face,0x896656,0,0,2.53,1.13,.12,1.13,cyl).rotation.x=PI/2;mesh(face,clockFace,0,0,2.61,1,.04,1,cyl).rotation.x=PI/2}
+}
+function buildLandmarks(cx,cz){const nearby=[];
+ for(const site of corridor){const ring=site.outline.map(worldPoint),[ax,az]=ring[site.front],[bx,bz]=ring[(site.front+1)%ring.length],mx=(ax+bx)/2,mz=(az+bz)/2;
+  if(hypot(cx-mx,cz-mz)>235)continue;
+  const width=hypot(bx-ax,bz-az),station=site.id===238196320,pump=site.id===353782654,hospital=site.id===357184145,cinema=site.id===357130502;
+  let rot=-Math.atan2(bz-az,bx-ax);if(containsPoint(ring,mx+sin(rot)*.3,mz+cos(rot)*.3))rot+=PI;
+  const group=new T.Group();group.name=site.name;group.position.set(mx,0,mz);group.rotation.y=rot;district.add(group);
+  const h=station?6.6:pump?4.9:hospital?15:cinema?10:12;
+  const shape=new T.Shape(ring.map(([x,z])=>new T.Vector2(x,-z)));const body=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:pump?.55:h,bevelEnabled:false}),mat(station?0xefeada:pump?0xf6be3d:0xd9d7ce));body.rotation.x=-PI/2;body.position.y=pump?h:0;body.castShadow=true;district.add(body);
+  for(let i=0;i<ring.length;i++){const [x,z]=ring[i],[u,v]=ring[(i+1)%ring.length],l=hypot(u-x,v-z);if(l<2||pump)continue;
+   const a=-Math.atan2(v-z,u-x);for(let level=1.7;level<h-.8;level+=3.4){mesh(group.parent,station?0xfffdf0:0x435d6a,(x+u)/2,level,(z+v)/2,l-.5,station?.55:1.7,.18).rotation.y=a;
+    if(!station)for(let j=2;j<l;j+=3.2)mesh(district,0xede3cf,x+(u-x)*j/l,level,z+(v-z)*j/l,.2,2,.25).rotation.y=a}
+  }
+  if(station)stationTower(group,width);
+  if(pump)for(const s of [-1,1]){mesh(group,0xeee9d8,s*3,2.5,-5,.55,5,.55);mesh(group,0xd34728,s*3,1,-3,1.25,2,.8);mesh(group,0x262e32,s*3,1.5,-2.58,.94,.55,.05)}
+  if(hospital){mesh(group,0xd43235,0,h+1.6,0,3,.9,.4);mesh(group,0xd43235,0,h+1.6,0,.9,3,.4)}
+  mesh(group,sign(site.name),0,station?6.2:pump?5.2:3.7,station?3.46:.3,min(13,width*.94),1.4,.16);
+  nearby.push({...site,ring,mx,mz})
+ }trip.sites=nearby;return nearby
+}
 function buildStreets(cx,cz){
-  for(const obj of district.children){if(obj.isInstancedMesh)obj.dispose();else obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}}district.clear();
+  district.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();else if(obj.geometry&&![cube,ball,cyl].includes(obj.geometry))obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}});district.clear();
+ const landmarks=buildLandmarks(cx,cz);
  const batches=new Map(),roads=[],uv=[],walls=[],wallUV=[],colors=[],seen=new Set(),near=new Set(),streets=[],foliage=[];
  function block(material,x,y,z,w,h,d,a=0){const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
  block(0xbda988,cx,-.16,cz,550,.2,550);
@@ -483,7 +610,7 @@ function buildStreets(cx,cz){
    if(s.w>6.5)for(let j=-3;j<4;j++)block(j%2?0xdcc8a6:0x343633,x+j*nz-side*nx*.48,.09,z-j*nx-side*nz*.48,1,.22,.28,rot)
   }
  }
- const sites=photoModels.map(m=>{m.visible=false;return {m,p:worldPoint(m.site.pos),distance:25}});
+ const sites=photoModels.map(m=>{m.visible=false;return {m,p:worldPoint(m.site.pos),distance:25}}).filter(site=>!stations.includes(site.m.site));
  const shops=new Map();for(const f of city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'})){
   const name=f.properties['name:en']||f.properties.name;if(!name||f.geometry.type!=='Point'||['bus','bus_stop','railway','station','parking','place_of_worship'].includes(f.properties.class))continue;
   const p=worldPoint(f.geometry.coordinates);if(hypot(cx-p[0],cz-p[1])<105)shops.set(name,{p,name,distance:15})
@@ -491,7 +618,7 @@ function buildStreets(cx,cz){
  for(const f of city.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
   const geom=f.geometry;for(const poly of geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[]){const ring=poly[0].map(worldPoint),[x,z]=ring[0],key=x+':'+z;if(seen.has(key)||hypot(x-cx,z-cz)>215)continue;seen.add(key);
    const height=clamp(+f.properties.render_height||6,3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand(x+z)*6)]);
-   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);if(onPath((min(...xs)+max(...xs))/2,(min(...zs)+max(...zs))/2))continue;
+   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),gx=(min(...xs)+max(...xs))/2,gz=(min(...zs)+max(...zs))/2;if(onPath(gx,gz)||landmarks.some(site=>containsPoint(site.ring,gx,gz)||containsPoint(ring,site.mx,site.mz)))continue;
    for(let i=1;i<ring.length;i++){const [ax,az]=ring[i-1],[bx,bz]=ring[i],dx=bx-ax,dz=bz-az,l=hypot(dx,dz);if(l<.2)continue;
     const mx=(ax+bx)/2,mz=(az+bz)/2,rot=-Math.atan2(dz,dx);
     for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){walls.push(ax+u*dx,v*height,bz+(u-1)*dz);wallUV.push(u*max(.25,round(l/3)/4),v*max(1,round(height/3.3)));colors.push(tint.r,tint.g,tint.b)}
@@ -509,6 +636,7 @@ function buildStreets(cx,cz){
  }
  function surface(verts,tex,material,shades){if(!verts.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));if(shades)geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));geo.computeVertexNormals();const obj=new T.Mesh(geo,material);obj.castShadow=!!shades;obj.receiveShadow=true;district.add(obj)}
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
+ for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||hole.gap>roadAt(hole.at).w/2)continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
  const used=new Set();for(const {name,mx,mz,w,rot} of shops.values()){
   if(mx===undefined||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
@@ -540,6 +668,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
  if(!r.loaded){$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
  roadSun.target.position.set(x,0,z);roadSun.position.set(x+26,55,z+32);streetCar.visible=[0,3,4].includes(r.camera);streetCar.position.set(x,.05,z);streetCar.rotation.y=-h-r.steer*.1;streetCar.rotation.z=bike?-r.steer*.22*min(1,abs(r.v)/5):0;streetCar.userData.brake.color.set(r.brake||r.waiting?0xff1717:0x961517);streetCar.userData.wheels.forEach(m=>m.rotation.x=-r.travel/.34);
  const [back,up,pitch]=[[bike?5.5:7.6,bike?2.5:3.1,-.215],[0,bike?1.66:1.38,-.065],[-1.2,1.2,-.05],[2,26,-1.44],[-7,2.6,-.2]][r.camera];eye.position.set(x-sin(h)*back,up,z+cos(h)*back);eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<1?83:63;eye.updateProjectionMatrix();eye.rotation.order='YXZ';eye.rotation.set(pitch,-h-r.steer*.055+(r.camera===4?PI:0),0);
+ const elapsed=clock-r.bumpAt,bump=-sin(elapsed*32)*Math.exp(-elapsed*8)*r.bumpSize;streetCar.position.y+=bump;eye.position.y+=bump*(r.camera===1?1:.5);eye.rotation.x+=bump*.16;
  renderer.render(streetScene,eye);cockpit(r,bike)
 }
 const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19.076],[77.209,28.614],[78.5,21]],fields=[$('startPlace'),$('endPlace')];let picking=false;
@@ -581,7 +710,7 @@ function renderPlaces(){const list=$('savedList');list.replaceChildren();const h
 }
 function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}
 function schoolRun(){const a=favorite('Home'),b=favorite('School');if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);planTrip()}
-function selectPin(i){activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
+function selectPin(i){stopMarking();activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
 function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
 function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
@@ -647,21 +776,23 @@ function driveTrip(dt){
   if(t?.ask&&t.at-r.d<=min(12,(t.at-r.turns[r.i-1].at)*.45)){if(abs(r.v)<=5.56)r.slowTurns++;r.waiting=true;r.v=0;$('choices').hidden=false;$('feedback').textContent='Which way? ← ↑ →';r.refresh=0}
   else if(t&&!t.ask&&r.d>=t.at){r.i++;r.refresh=0}
  }
- if(r.d>=r.length){routeScreen('arrived');const decisions=r.turns.filter(s=>s.ask).length;$('score').textContent=decisions?`${r.score} / ${decisions} first try`:'Route complete';$('recap').textContent=`${(r.length/1000).toFixed(2)} km · ${round(100*r.leftMetres/max(1,r.travel))}% kept left. `+(decisions?`${r.slowTurns} of ${decisions} junctions approached at 20 km/h or less. `:'')+(r.missed.length?'Review: '+r.missed.map(t=>t.label).join(' → '):'');fitTrip();return}
+ if(r.d>=r.length){if(r.id&&r.memory){save.recall??={};save.recall[r.id]=max(save.recall[r.id]||0,r.score)}$('arrivedAt').textContent=r.to||'Destination reached';$('anotherRide').hidden=!r.id;routeScreen('arrived');const decisions=r.turns.filter(s=>s.ask).length;$('score').textContent=decisions?`${r.score} / ${decisions} first try`:'Route complete';$('recap').textContent=`${(r.length/1000).toFixed(2)} km · ${round(100*r.leftMetres/max(1,r.travel))}% kept left. `+(decisions?`${r.slowTurns} of ${decisions} junctions approached at 20 km/h or less. `:'')+(r.missed.length?'Review: '+r.missed.map(t=>t.label).join(' → '):'');fitTrip();return}
  const pos=locationAt(r.d),ahead=locationAt(r.d+6),behind=locationAt(max(0,r.d-2));const h=Math.atan2((ahead[0]-behind[0])*cos(pos[1]*PI/180),ahead[1]-behind[1]);
  if(r.heading===null)r.heading=h;const change=angle(h-r.heading);r.heading+=change*min(1,dt*8);
  const input=r.drag||Number(r.right)-Number(r.left),edge=max(.7,roadAt(r.d).w/2-streetCar.userData.w/2-.16);r.steer+=(input-r.steer)*min(1,dt*8);r.offset=clamp(r.offset+r.v*r.steer*dt*.36,-edge,edge);
  r.position=[pos[0]+cos(h)*r.offset/r.east,pos[1]-sin(h)*r.offset/111195];$('roadWheel').style.transform=`rotate(${r.steer*130}deg)`;
  if(audio){volume.gain.value=save.sound?.055:0;engine.frequency.value=42+abs(r.v)*9/max(1,r.gear)}
- streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
+ roadBumps(r);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.2;
  const next=r.turns[r.i];$('road').textContent=r.turns[r.i-1]?.road||'Local road';$('direction').textContent=!next?'Approaching destination':r.memory?(r.waiting?'Choose from memory':'Memory run'):next.label+' · '+max(0,round(next.at-r.d))+' m';
- if(!r.waiting)$('feedback').textContent=clock<r.impactUntil?r.exchange:r.offset>=-.45?'Keep to the left':next?.ask&&next.at-r.d<55&&r.v>5.56?'Ease off · approach at 20 km/h or less':r.following?'Leave space · brake assist':'';
+ if(!r.waiting)$('feedback').textContent=clock<r.impactUntil?r.exchange:r.holeAhead<32?`Reported pothole · ${Math.ceil(r.holeAhead)} m · slow down`:r.offset>=-.45?'Keep to the left':next?.ask&&next.at-r.d<55&&r.v>5.56?'Ease off · approach at 20 km/h or less':r.following?'Leave space · brake assist':'';
  if(clock>=r.impactUntil&&!r.memory&&next&&r.spoken!==r.i&&next.at-r.d<65){speak(next.label);r.spoken=r.i}
  $('tripInfo').textContent=`${models[save.model]} · ${round(r.length-r.d)} m left · ${streetFleet.length?'Simulated traffic':'Quiet roads'}`;$('cruise').textContent=r.auto?'Stop cruise':'Cruise';
  showLandmark(pos);if(!city.isStyleLoaded()&&!city.getLayer('poi_r1'))return;
  const labels=city.querySourceFeatures('openmaptiles',{sourceLayer:'poi'});let closest=90,name='';for(const f of labels){if(f.geometry.type!=='Point'||!f.properties.name)continue;const q=f.geometry.coordinates,metres=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(q));if(metres<closest){closest=metres;name=f.properties['name:en']||f.properties.name}}
- $('landmark').textContent=name?'Nearby · '+name+' · '+round(closest)+' m':''
+ const [px,pz]=worldPoint(pos);let cue='',range=105;
+ for(const s of r.sites||[]){const dx=s.mx-px,dz=s.mz-pz,d=hypot(dx,dz),ahead=dx*sin(r.heading)-dz*cos(r.heading),side=dx*cos(r.heading)+dz*sin(r.heading);if(d<range&&ahead>-12){range=d;cue=`${abs(side)<6?'Ahead':side<0?'On your left':'On your right'} · ${s.name} · ${round(d)} m`}}
+ $('landmark').textContent=cue||(name?'Nearby · '+name+' · '+round(closest)+' m':'')
 }
 for(const b of document.querySelectorAll('[data-answer]'))b.onclick=()=>chooseTurn(b.dataset.answer);
 function pedal(p,down){if(abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}

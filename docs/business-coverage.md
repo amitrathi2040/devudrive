@@ -15,14 +15,14 @@
 
 ## Offline check
 
-From the repository root run `python3 tools/business_coverage.py` (standard library). Result for `public/kachiguda.json` at `0ffdb7d`:
+From the repository root run `python3 tools/business_coverage.py` (standard library). Result for `public/kachiguda.json` at `7fb70dc`:
 
 ```text
 Area                 Places   Flagged    Hits
-Full extract            303      188       1
+Full extract            546      332       1
 Kacheguda / 500 m        28       19       0
 Abids / 500 m            48       29       0
-Building names: 0 hits / 11812 records
+Building names: 0 hits / 20803 records
 Ratnadeep supermarket / node 7244264230
   1597 m from Kacheguda suburb node
   1480 m from Abids suburb node

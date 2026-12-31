@@ -10,6 +10,10 @@ Recheck with `out geom` for the following `railway=subway` ways and `railway=sta
 
 Each polyline follows selected vertices on one track, rounded to microdegrees relative to (78.4, 17.3), in longitude/latitude order. The deck is offset 1.98 m from that track; the parallel track is inferred. Segments end at sample boundaries, not termini. Nampally and Chikkadpally are outside the current baked street bounds. Station centres use the mapped nodes. Heights, pier positions, roofs, colours, train appearance and one-way 12 m/s passes are illustrative. No stops, collision geometry or surveyed clearances; existing generated buildings can overlap the deck, especially at Gandhi Bhavan.
 
+The top-right dashboard map and its enlarged view now draw dashed Indian Railways tracks from the local pack and solid Hyderabad Metro tracks from the mapped running lines, before the deck offset. The key shows only lines in view. These are orientation aids, not routing or platform data; the [business audit](../../business-coverage.md) does not justify new shop pins.
+
+Run `node tools/rail-map.cjs` with Chrome and `playwright-core`. It checks top-right placement, visible rail styles and labels at Kacheguda Railway Station, Sultan Bazar and Gandhi Bhavan, and phone tap-to-enlarge. `--capture 7fb70dc` also saves matched mini-map evidence.
+
 ## Matching Chrome captures
 
 Before: `0ffdb7d`. Headless Chrome via Playwright Core, 1200 × 700, local extract, seeded scene, parked traffic fleet hidden. Render the street scene with an elevated review camera 45 m right and 38 m behind each target relative to the heading, looking at the target. Heights are camera/target metres; time is game seconds. These are inspection views, not the driving HUD.

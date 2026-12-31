@@ -10,6 +10,7 @@ const section=(start,end)=>game.slice(game.indexOf(start),game.indexOf(end,game.
 const hornTest=vm.createContext({Math});
 vm.runInContext(`
  const hornInputs=new Set();
+ const walkerPose=p=>p;
  let clock=10,state='ride',save={sound:false},audio=null,horn={gain:{value:0}},streetFleet=[];
  let trip={x:0,z:0,loaded:true,walking:false,walkers:[]};
  const honk={setAttribute(k,v){this[k]=v}};

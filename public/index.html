@@ -44,7 +44,9 @@
 #roamPanel{left:12px;top:12px;max-width:min(355px,94vw)}#roamPanel p{font-size:13px;margin:8px 0}#local #roamPanel .row{gap:5px}#local .pin.here{border-color:#58cfff;box-shadow:0 0 0 6px #239dff42}#local.roaming #direction:empty,#local.roaming #tripInfo,#local.roaming #compareStreet{display:none}#local.roaming #guidance{background:#081820db;width:min(350px,95vw)}#local #freeNeighborhood{padding:14px 20px;margin-top:12px}#local.roaming #photoCue{display:none}#local.roaming #guidance #landmark{margin-top:5px;font-weight:600}#local.roaming #glance button{font-size:12px;padding:7px}#local.roaming #guideView{max-width:108px;padding:7px;font-size:13px}
 /* Compact ride panel (#95): secondary controls wait behind ⋯; keyboard shortcuts and tips teach them. */
 #local #guidance>header{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#local #moreControls{min-width:44px;min-height:40px;padding:4px 10px;font-size:20px;line-height:1}#local #guidance.more #moreControls{background:#d1ff48;color:#08131c}
-#local #guidance:not(.more) :is(#glance,#guideView,#dismount,#swap,#honk,#compareStreet){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
+#local #guidance:not(.more) :is(#glance,#guideView,#swap,#honk,#compareStreet){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
+#local #dismount{min-width:44px;min-height:44px;padding:6px 8px;color:#d1ff48;border-color:#d1ff48}
+#local #dismount:is(:hover,:active){background:#d1ff48;color:#08131c}
 #rideTip{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(430px,38vw);display:flex;gap:10px;align-items:center;background:#0a192af2;border:1px solid #d1ff4870;border-radius:12px;padding:7px 7px 7px 14px;font:600 14px/1.3 system-ui;color:#f2f7fa;pointer-events:auto;box-shadow:0 6px 18px #0006}#rideTip[hidden]{display:none}#rideTip button{padding:6px 10px;font-size:12px;min-height:36px;flex:none}
 @media(pointer:coarse),(max-width:760px){#rideTip{top:auto;bottom:calc(24% + 132px);max-width:92vw;font-size:13px}}
 #incident{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:8;max-width:min(480px,42vw);background:#3a0f14f2;border:2px solid #ff6b5f;border-radius:12px;padding:10px 16px;font:700 15px/1.35 system-ui;color:#fff;text-align:center;pointer-events:none;box-shadow:0 6px 22px #0008}#incident[hidden]{display:none}
@@ -235,7 +237,8 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>Simulation only. Check both ways with an adult. Searches go to Photon and car route pins to OSRM. Other modes use the local OpenStreetMap extract.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
- <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: walk, horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
+ <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
@@ -2985,7 +2988,7 @@ function editTrip(){if(!cityReady)return;const r=trip;routeScreen('plan');if(!r?
  $('hereLabel').textContent=$('road').textContent;const el=document.createElement('div');el.className='pin here';el.textContent='You';positionMarker=new maplibregl.Marker({element:el}).setLngLat(r.position).addTo(city);centerRoam()
 }
 const mobility=document.createElement('div');mobility.id='mobility';$('guidance').append(mobility);
-mobility.innerHTML='<button id="dismount" onclick="onFoot()">Walk<span class="keyhint"> · F</span></button><select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
+mobility.innerHTML='<select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
 const honk=document.createElement('button');honk.id='honk';honk.title='Hold to honk (H)';honk.setAttribute('aria-pressed','false');$('repair').before(honk);
 const hornInputs=new Set();
 function reactToHorn(r,fleet,now){
@@ -3039,7 +3042,7 @@ function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hid
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
  $('rideControls').querySelectorAll('.shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);$('holdBrake').before(b)}
 }
-function halt(r){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});lookSide(0)}
+function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
   if(abs(r.v)>.15)halt(r);
  const next=vehicle(id===10?15:id,paints[save.paint],true);const pos=worldPoint(r.position);
@@ -3052,7 +3055,10 @@ function walkable(r,x,z){const p=[r.points[0][0]+x/r.east,r.points[0][1]-z/11119
  if(streetFleet.some(t=>t.g.visible&&touches(x,z,0,{w:.45,d:.45},t.g)))return false;
  return r.driveways.some(s=>closestOn(s,x,z).d<s.w/2+3.2)||r.paths.some(s=>closestOn(s,x,z).d<1.25)
 }
-function onFoot(){const r=trip;if(state!=='ride'||!r?.explore||!r.loaded)return;halt(r);
+function onFoot(){const r=trip;if(state!=='ride'||!r||dashboardMap.classList.contains('large'))return;
+ if(!r.explore){$('vehicleStatus').textContent='Choose Explore to walk.';return}
+ if(!r.loaded){$('vehicleStatus').textContent='Streets loading · try Walk again shortly.';return}
+ if(gesture)stopGesture();halt(r);
  if(r.walking){const dist=hypot(r.park.x-r.x,r.park.z-r.z);if(dist>3.3){$('vehicleStatus').textContent=`Parked vehicle · ${round(dist)} m`;return}
   r.x=r.park.x;r.z=r.park.z;r.heading=r.park.h;r.walking=false;r.park=null;
  }else{
@@ -3069,7 +3075,7 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];if(audio){volume.gain.value=0;wind.gain.value=0}
  roamingTraffic(r,dt);streetFrame();r.refresh-=dt;if(r.refresh>0)return;r.refresh=.12;
  const dx=r.park.x-r.x,dz=r.park.z-r.z,bearing=angle(Math.atan2(dx,-dz)-r.heading),dist=hypot(dx,dz);
- $('vehicleStatus').textContent=dist<3.3?'':`${abs(bearing)>2.35?'Behind':bearing<-.65?'Left':bearing>.65?'Right':'Ahead'} · parked ${models[save.model]} · ${round(dist)} m`;
+  $('vehicleStatus').textContent=dist<=3.3?(coarse()?'Hold Walk ↑ to move':'Hold W or ↑ to walk · A/D to turn'):`${abs(bearing)>2.35?'Behind':bearing<-.65?'Left':bearing>.65?'Right':'Ahead'} · parked ${models[save.model]} · ${round(dist)} m`;
   streetHud(r);$('direction').textContent='';$('feedback').textContent='';$('tripInfo').textContent='Walking';drawExploreMap(r,r.x,r.z)
 }
 function ride(memory,explore=false){
@@ -3116,7 +3122,7 @@ const dashboardMap=$('exploreMap');
 function toggleMapSize(){
  if(state!=='ride'||!trip.loaded)return;
  const large=dashboardMap.classList.toggle('large');dashboardMap.setAttribute('aria-expanded',String(large));
- trip.inspected=null;if(large){halt(trip);if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
+ trip.inspected=null;if(large){halt(trip,{keepView:true});if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
 }
 function cleanStreetName(s){return (s.name||s.telugu||'').replace(/\s+/g,' ').trim()}
 // The extract retains 0.1 m coordinates, not node IDs. Join shared vertices only,
@@ -3385,7 +3391,7 @@ $('moreControls').onclick=()=>{const open=$('guidance').classList.toggle('more')
 function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
  return [
   free&&!r.walking&&(touch?'Tap ⋯ to switch to another vehicle':'Press V to switch vehicle'),
-  free&&(touch?'Tap ⋯ then Walk to explore on foot':'Press F to get out and walk'),
+  free&&!r.walking&&(touch?'Tap Walk to get out, then hold Walk ↑':'Press F to get out, then hold W or ↑'),
   !r.walking&&(touch?'Tap ⋯ for the horn':'Hold H to honk'),
   touch?'Tap ⋯ then Camera or Drag to drive with gestures':'Drive with hand gestures · open ⋯ and choose Camera or Drag',
   !touch&&'Press C to change the camera view',
@@ -3413,7 +3419,8 @@ function routeLabels(r,remaining){
  if(!r.memory&&!off&&!$('landmark').textContent){const junction=r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
   if(junction)$('landmark').textContent=`Near ${junction.name} · ${max(0,round(junction.at-r.d))} m along route`}
 }
-function pedal(p,down){if(abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
+// On foot, park is the vehicle's pose, not a transmission flag.
+function pedal(p,down){if(p.walking||abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
 for(const [id,key] of [['holdGas','gas'],['holdBrake','brake']]){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(trip,key==='brake');trip[key]=true;if(key==='brake')trip.auto=false};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(trip)trip[key]=false}}
 $('cruise').onclick=()=>trip.auto=!trip.auto;
 const glance=document.createElement('div');glance.id='glance';$('guideView').before(glance);
@@ -3425,12 +3432,18 @@ roadWheel.onpointermove=e=>{if(roadWheel.hasPointerCapture(e.pointerId))trip.dra
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
-window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(state!=='ride')return;e.preventDefault();if(e.repeat)return;
+window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(state!=='ride')return;
+ if(e.key==='Tab'||e.target.isContentEditable||e.target.matches?.('input,textarea'))return;
+ const walkKey=e.code==='KeyF'||e.key==='f'||e.key==='F';
+ if(e.target.matches?.('select')&&!walkKey)return;
+ if(e.target===$('dismount')&&['Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)onFoot();return}
+ if(e.target.matches?.('button')&&e.target!==honk&&e.code==='Enter')return;
+ e.preventDefault();if(e.repeat)return;
  if(dashboardMap.classList.contains('large')){if(['Escape','KeyM','Enter','Space'].includes(e.code))toggleMapSize();return}
  if(e.target===dashboardMap&&['Enter','Space'].includes(e.code))return toggleMapSize();
  if(e.code==='KeyH'||e.target===honk&&['Enter','Space'].includes(e.code))return soundHorn(e.code);
  if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
- if(e.code==='KeyF')return onFoot();if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
+ if(walkKey){if(e.target.matches?.('select'))e.target.blur();return onFoot()}if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
  if(e.code==='Escape')return editTrip();if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);
  if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(trip,e.code==='ArrowUp'?1:-1);

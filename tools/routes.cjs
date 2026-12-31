@@ -66,7 +66,7 @@ async function setupRide(page, touch) {
 
 async function test(page, touch = false) {
   page.setDefaultTimeout(15000);
-  const errors = [], requests = [];
+  const errors = [], requests = [], alternatives = [];
   page.on('pageerror', e => errors.push(e.message));
   // No live tiles, searches or directions. A different return step catches stale previews.
   await page.route(/^https:\/\//, route => {
@@ -81,10 +81,16 @@ async function test(page, touch = false) {
     const url = new URL(route.request().url());
     const coordinates = url.pathname.split('/').pop().split(';').map(p => p.split(',').map(Number));
     requests.push(coordinates);
+    alternatives.push(url.searchParams.get('alternatives'));
     const name = requests.length === 1 ? 'Outbound' : 'Return';
-    const steps = [{name, maneuver:{type:'depart'}, distance:200}, {name, maneuver:{type:'arrive'}, distance:0}];
+    const plan = (name, coordinates, distance) => ({distance,geometry:{type:'LineString',coordinates},legs:[{steps:[
+      {name,maneuver:{type:'depart'},distance}, {name,maneuver:{type:'arrive'},distance:0}
+    ]}]});
+    const primary = plan(name,coordinates,200);
+    const [start,end] = coordinates;
+    const alternate = plan('Alternate street',[start,[start[0],end[1]],end],260);
     return route.fulfill({json: {waypoints:coordinates.map(location => ({location, distance:0})),
-      routes:[{distance:200, geometry:{type:'LineString', coordinates}, legs:[{steps}]}]}});
+      routes:requests.length === 1 ? [primary,alternate,primary] : [primary]}});
   });
   await setupRide(page, touch);
   assert.deepEqual(errors, []);
@@ -98,7 +104,7 @@ async function test(page, touch = false) {
     await page.getByText('Plan my own').click();
     // Isolate policy from sparse real tags. The short link competes with a longer detour.
     const policies=await page.evaluate(()=>{
-      const a=[0,0],b=[1000,0],via=[500,500],ends=[[0,0],[1,0]];
+      const a=[0,0],b=[1000,0],via=[500,500],m=[500,0],c=[500,-500],d=[500,800],ends=[[0,0],[1,0]];
       const road=(line,tags={},kind='residential')=>[1,line,'Test',4,1,kind,0,'','',tags];
       const run=(mode,link,extra={})=>localRoute({origin:[0,0],east:100,roads:[link,road([a,via,b],{surface:'concrete'})],paths:[],gates:[],...extra},mode,ends);
       return {
@@ -111,11 +117,25 @@ async function test(page, touch = false) {
         walking:run('foot',road([b,a])).points.length,
         reverse:run('bicycle',road([b,a])).points.length,
         gated:run('foot',road([a,via,b]),{gates:[via]}),
-        footway:run('foot',road([a,via,b]),{paths:[['footway',[a,b]]]}).points.length
+        footway:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{}]]}).points.length,
+        // Pedestrian ways keep permissions; packs without them fail closed.
+        privateWay:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{access:'private'}]]}).points.length,
+        noFoot:run('foot',road([a,via,b]),{paths:[['footway',[a,b],{foot:'no'}]]}).points.length,
+        untagged:run('foot',road([a,via,b]),{paths:[['footway',[a,b]]]}),
+        noSkates:run('skate',road([a,b],{surface:'asphalt',inline_skates:'no'})).points.length,
+        // Two ways share m mid-way. Only the same layer and level form a junction there.
+        ...Object.fromEntries(Object.entries({
+          sameLayer:[{},{}],overpass:[{},{layer:'1',bridge:'yes'}],levels:[{level:'0'},{level:'1'}],bridgeEnd:[{},{layer:'1'},true]
+        }).map(([key,[low,high,end]])=>[key,Math.round(localRoute({origin:[0,0],east:100,gates:[],
+          roads:[road([a,via,b],{surface:'concrete'})],
+          paths:[['footway',[a,m,c],low],['footway',end?[m,b]:[d,m,b],high]]},'foot',ends).length)]))
       }
     });
     assert.match(policies.missing,/No sidewalk mapped from 0 m/);
-    assert.deepEqual({...policies,missing:null},{excluded:[3,3,3,3,3],private:3,banned:3,rough:3,unknown:3,missing:null,walking:2,reverse:3,gated:null,footway:2});
+    assert.equal(policies.untagged.points.length,3);
+    assert.match(policies.untagged.notes,/1 pedestrian ways lack permission data and were skipped/);
+    assert.deepEqual({...policies,missing:null,untagged:null},{excluded:[3,3,3,3,3],private:3,banned:3,rough:3,unknown:3,missing:null,walking:2,reverse:3,gated:null,footway:2,
+      privateWay:3,noFoot:3,untagged:null,noSkates:3,sameLayer:100,overpass:141,levels:141,bridgeEnd:100});
     await page.evaluate(async()=>{
       const data=await loadNeighborhood(),line=data.roads.find(r=>r[0]===355687998)[1];
       selectPin(0);
@@ -160,9 +180,22 @@ async function test(page, touch = false) {
     assert.ok(directions.at(-1).endsWith('Arrive · ' + destination));
     assert.equal(directions.length, [3,3,5,7,7,8,8,14][i]);
     assert.match(await card.locator('details').innerText(), /cannot tell you when a child is ready/);
+    if (i === 0) assert.match(await card.locator('.routeClues').innerText(), /Mapped landmark clues.*Station approach/);
     await card.locator('summary').click();
     await card.locator('.primary').click();
     assert.deepEqual(await page.evaluate(() => [state, trip.to, trip.memory, trip.explore]), ['ride', destination, false, false]);
+    if (i === 5) {
+      // OSM 14000036131 is the first carriageway; the route turns right at 308783072.
+      const cue = await page.evaluate(() => {
+        const first = trip.points.findIndex(([lon, lat]) => lon === 78.495553 && lat === 17.387550);
+        trip.d = trip.distances[first] + 1;
+        [trip.x, trip.z] = worldPoint(locationAt(trip.d));
+        observeTurns(trip);
+        const decision = trip.turns[trip.i];
+        return [decision.label, locationAt(decision.at)];
+      });
+      assert.deepEqual(cue, ['Turn right', [78.495497, 17.387622]]);
+    }
     await page.keyboard.press('Escape');
     await page.click('#moreRides');
   }
@@ -182,6 +215,14 @@ async function test(page, touch = false) {
     },wrong);
     assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
     assert.equal((await page.innerText('#recap')).includes('Review: Turn right'), wrong);
+    const quiz = page.locator('#landmarkQuiz');
+    assert.equal(await quiz.isVisible(), true);
+    await quiz.locator('summary').click();
+    await quiz.getByRole('button', {name:'Kacheguda railway station',exact:true}).click();
+    assert.match(await page.innerText('#landmarkResult'),/Not quite/);
+    await quiz.getByRole('button', {name:'Station approach',exact:true}).click();
+    assert.match(await page.innerText('#landmarkResult'),/Correct.*Station approach/);
+    assert.equal(await page.innerText('#score'), `${wrong ? 0 : 1} / 1 first try`);
     await page.click('#anotherRide');
   }
   await recall(true);
@@ -221,17 +262,39 @@ async function test(page, touch = false) {
   await page.click('#plannerReview summary');
   assert.deepEqual(requests, [endpoints]);
   assert.match(await page.innerText('#plannerReview'), /Start · Outbound/);
+  assert.deepEqual(await page.locator('#carRoutes option').allTextContents(), ['Primary · 0.20 km','Alternate 1 · 0.26 km']);
+  await page.selectOption('#carRoutes', '1');
+  await page.click('#plannerReview summary');
+  assert.match(await page.innerText('#plannerReview'), /Start · Alternate street/);
+  const [start,end] = endpoints;
+  const alternate = [start, [start[0],end[1]], end];
+  assert.deepEqual(await page.evaluate(()=>trip.points),alternate);
+  await page.getByRole('button',{name:'Memory run',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>[trip.memory,trip.points]),[true,alternate]);
+  await page.getByRole('button',{name:'Map',exact:true}).click();
   await page.getByText('Plan return drive').click();
   await page.click('#plannerReview summary');
   assert.match(await page.innerText('#plannerReview'), /Start · Return/);
   assert.deepEqual(requests, [endpoints, [...endpoints].reverse()]);
+  assert.deepEqual(alternatives, ['true','true']);
+  assert.equal(await page.isVisible('#carRouteChoice'), false);
   assert.equal(await page.inputValue('#startPlace'), 'School');
   assert.equal(await page.inputValue('#endPlace'), 'Home');
+  const grocery = await page.evaluate(()=>favorite('Grocery').pos);
+  await page.click('#groceryTrip');
+  await page.click('#plannerReview summary');
+  assert.deepEqual(requests.at(-1), [start,grocery]);
+  assert.equal(await page.inputValue('#startPlace'), 'Home');
+  assert.equal(await page.inputValue('#endPlace'), 'Grocery');
+  assert.match(await page.innerText('#plannerReview'),/Supervised errand practice:.*plan the return/i);
   await page.click('#manage summary');
   await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').click();
   assert.equal(await page.isVisible('#schoolTrip'), false);
+  if (!await page.locator('#manage').evaluate(el=>el.open)) await page.click('#manage summary');
+  await page.locator('#savedList > div').filter({hasText:'Grocery'}).getByText('Remove').click();
+  assert.equal(await page.isVisible('#groceryTrip'), false);
   assert.deepEqual(errors, []);
-  console.log('Four favorites, duplicate protection, reload, mock school/return routing and removal passed');
+  console.log('Four favorites, alternate car practice, fresh return and supervised grocery planning passed');
 }
 
 server.listen(0, '127.0.0.1', async () => {

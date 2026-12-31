@@ -1,5 +1,6 @@
 """Offline Ward 80 audit. Coordinates stay in packed decimetres throughout."""
 import argparse
+import heapq
 import json
 import math
 import re
@@ -111,6 +112,66 @@ def check_route(name, route, segments, gates, buildings, required_turn=None):
         raise ValueError(f'{name}: expected bus turn {required_turn}, got {path}')
     print(name, round(route.length / 10, 1), 'm', path,
           'nearest gate / footprint (m)', *(round(route.distance(g) / 10, 2) for g in (gates, buildings)))
+    return path, next(iter(matches))
+
+
+def shortest(graph, start, goal):
+    best, queue = {start: 0}, [(0, start)]
+    while queue:
+        cost, node = heapq.heappop(queue)
+        if node == goal:
+            return cost
+        if cost <= best[node]:
+            for nxt in graph[node]:
+                step = cost + math.dist(node, nxt)
+                if step < best.get(nxt, math.inf):
+                    best[nxt] = step
+                    heapq.heappush(queue, (step, nxt))
+    return None
+
+
+def full_journey(data, html, start):
+    # Jagdish Market lies outside Ward 80, so use every extract record with all gates cut.
+    gates = {tuple(g) for g in data['gates']}
+    segments, graph = [], defaultdict(set)
+    for way, points, _, _, one, _, restricted, *rest in data['roads']:
+        if restricted:
+            continue
+        for a, b in zip(points, points[1:]):
+            if a == b or a in gates or b in gates:
+                continue
+            segments.append((way, a, b, one))
+            graph[a].add(b)
+            if not one:
+                graph[b].add(a)
+    route = ride(html, 'stationMarket', data)
+    footprints = [(r[0], Polygon(r[1]).buffer(0)) for r in data['buildings']]
+    near = [footprints[j] for j in STRtree([f for _, f in footprints]).query(route, 'dwithin', 20)]
+    path, (_, end) = check_route('stationMarket full', route, segments, union_all([Point(g) for g in gates]),
+                                 union_all([f for _, f in near]))
+    rows = {r[0]: r for r in data['roads']}
+    lines = [(w, LineString(rows[w][1])) for w in dict.fromkeys(path)]
+    for building, shape in sorted(near, key=lambda b: route.distance(b[1])):
+        gap = route.distance(shape) / 10
+        if gap >= 2:
+            break
+        way = min(lines, key=lambda line: line[1].distance(shape))[0]
+        half = rows[way][3] / 2
+        print(f'  footprint {building} {gap:.2f} m from centreline on {way} (half width {half:.2f} m)'
+              f' at {route.project(shape.centroid) / 10:.0f} m')
+    print('  one-way', sum(rows[w][4] for w in path), 'of', len(path), 'ways; unnamed',
+          [w for w in path if not rows[w][2]])
+    print('  named', list(dict.fromkeys(rows[w][2] for w in path if rows[w][2])))
+    reverse = LineString(route.coords[::-1])
+    try:
+        check_route('stationMarket reversed', reverse, segments, Point(start), Point(start))
+        print('  the saved line is legal in reverse')
+    except ValueError as error:
+        print('  same line in reverse:', str(error).split(': ', 1)[1])
+    back = shortest(graph, end, start)
+    if back is None:
+        raise ValueError('stationMarket: no directed return from Jagdish Market to the station anchor')
+    print('  shortest directed return', round(back / 10, 1), 'm')
 
 
 def render(ward, roads, segments, out, back, gates, routes):
@@ -220,6 +281,7 @@ def main():
     turns = {'clinic': (355702790, 160458041), 'return': (160458041, 355702790)}
     for name, route in routes.items():
         check_route(name, route, segments, gate_points, buildings, turns.get(name))
+    full_journey(data, html, start)
     if args.image:
         render(ward, roads, segments, out, back, gates, [station, routes['clinic']])
 

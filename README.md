@@ -10,7 +10,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 
 - **Explore Kachiguda** starts near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required.
 - **Choose map → Hyderabad** offers eight preset drives. Choose Learn, Test my memory, or Explore. The longest goes to Jagdish Market in Abids. The short rides are the easiest starting point.
-- **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving both Home and School adds a shortcut on this browser.
+- **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving Home with School or Grocery adds a shortcut on this browser. When the car planner offers an alternate, compare it in Parent review before you start practicing.
 - **160 missions** and **Free drive** use a fictional academy, separate from the mapped streets.
 
 | Action | Keyboard | Touch |
@@ -49,7 +49,7 @@ The map is built from [OpenStreetMap relation 7866628](https://www.openstreetmap
 
 ¹ Buildings use an interior point, roads use their intersection with the ward and places use their mapped coordinates. Inside the ward only 1 building has height or floor data, none have a mapped façade colour and only 2 road records give width. Street-facing signs use the name on the building or a place uniquely contained in its footprint. Entrance position, colours, missing heights, kerbs and dividers are estimates. Gate locations are mapped; closure is simulated.
 
-Run `python3 tools/kachiguda.py` with Python 3.11 and Shapely 2.1+ to rebuild. `--relation` and `--output` allow a separate Hyderabad-area candidate. The JSON uses decimetres east and south of `origin`, with OSM IDs, timestamp, road width sources, ward polygons and `coverage.cells` (200 m grid). See [street checks](docs/street-check.md) for repeatable comparisons. Data © OpenStreetMap contributors, ODbL 1.0.
+Run `python3 tools/kachiguda.py` with Python 3.11 and Shapely 2.1+ to rebuild. `--relation` and `--output` allow a separate Hyderabad-area candidate. The JSON uses decimetres east and south of `origin`, with OSM IDs, timestamp, road width sources, ward polygons and `coverage.cells` (200 m grid). Road and pedestrian-way rows keep `access`, `foot`, `bicycle`, `inline_skates`, `vehicle`, `layer`, `level`, `bridge` and `tunnel` tags; local walking routes skip pedestrian ways without them and join different layers or levels only at a way end. See [street checks](docs/street-check.md) for repeatable comparisons. Data © OpenStreetMap contributors, ODbL 1.0.
 
 Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg); Abids area: [Adbh266](https://commons.wikimedia.org/wiki/File:Abids_MPM_shopping_mall.jpg), both [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The two-wheelers are original approximations inspired by Indian-market vehicles, not manufacturer models.
 
@@ -65,6 +65,8 @@ The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APP
 ## Map and privacy notes
 
 Choose **Hyderabad** for eight one-tap routes around Kachiguda. Learn gives directions; Test my memory records the best number of correct first choices. Plan my own opens the full map. In the map planner, **Road conditions** lets you mark a pothole you have observed, set its severity and remove it after repair. Local pins expire after 30 days. Tyre contact is checked in world coordinates, including while exploring without a route. Public jolt areas never cause a physical bump. Tap a shaded area for the latest report date (India time); only active or confirmed reports from the past seven days are displayed. Missing reports do not establish that a road is clear.
+
+Parent review lists nearby public landmark clues where map data is available. A completed Memory run may offer an optional landmark question; it does not affect the turn score. Use the [supervised route-practice checklist](docs/route-practice.md) for family feedback. Neither a landmark answer nor a turn score verifies recognition or readiness outside the game.
 
 The preset routes use OSRM driving paths, and the six corridor landmarks use OpenStreetMap way outlines (IDs in `corridor`). Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The `localRides` and `corridor` arrays in `public/index.html` contain the derived route and footprint data under ODbL. Routes are snapshots, not live directions; street appearances and heights are approximations.
 

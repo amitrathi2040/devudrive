@@ -3030,7 +3030,7 @@ function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hid
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
  $('rideControls').querySelectorAll('.shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);$('holdBrake').before(b)}
 }
-function halt(r){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});lookSide(0)}
+function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
   if(abs(r.v)>.15)halt(r);
  const next=vehicle(id===10?15:id,paints[save.paint],true);const pos=worldPoint(r.position);
@@ -3107,7 +3107,7 @@ const dashboardMap=$('exploreMap');
 function toggleMapSize(){
  if(state!=='ride'||!trip.loaded)return;
  const large=dashboardMap.classList.toggle('large');dashboardMap.setAttribute('aria-expanded',String(large));
- trip.inspected=null;if(large){halt(trip);if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
+ trip.inspected=null;if(large){halt(trip,{keepView:true});if(audio){wind.gain.value=volume.gain.value=0}}else placeCluster();drawExploreMap(trip,trip.x,trip.z);dashboardMap.blur()
 }
 function cleanStreetName(s){return (s.name||s.telugu||'').replace(/\s+/g,' ').trim()}
 // The extract retains 0.1 m coordinates, not node IDs. Join shared vertices only,
@@ -3404,7 +3404,8 @@ function routeLabels(r,remaining){
  if(!r.memory&&!off&&!$('landmark').textContent){const junction=r.checkpoints.find(p=>p.at>=r.d-8&&p.at<r.d+85);
   if(junction)$('landmark').textContent=`Near ${junction.name} · ${max(0,round(junction.at-r.d))} m along route`}
 }
-function pedal(p,down){if(abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
+// On foot, park is the vehicle's pose, not a transmission flag.
+function pedal(p,down){if(p.walking||abs(p.v)>.03)return;if(down){p.gear=-1;p.reversePedal=true}else if(p.gear<1||p.park){p.gear=1;p.park=false;p.reversePedal=false}}
 for(const [id,key] of [['holdGas','gas'],['holdBrake','brake']]){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(trip,key==='brake');trip[key]=true;if(key==='brake')trip.auto=false};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(trip)trip[key]=false}}
 $('cruise').onclick=()=>trip.auto=!trip.auto;
 const glance=document.createElement('div');glance.id='glance';$('guideView').before(glance);

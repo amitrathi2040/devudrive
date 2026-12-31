@@ -1,0 +1,26 @@
+name: PR visual evidence
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the description for an embedded image
+        run: |
+          node <<'NODE'
+          const {pull_request: pr} = require(process.env.GITHUB_EVENT_PATH);
+          const body = (pr.body || '').replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`]*`/g, '');
+          const links = Array.from(body.matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)\)|<img\b[^>]*\bsrc=["'](https:\/\/[^"']+)["']/gi), m=>m[1]||m[2]);
+          if(!links.length)throw Error('Embed a screenshot or visual result directly in the PR description. See CONTRIBUTING.md.');
+          for(const link of links){
+            const url=new URL(link);
+            const pinned=url.hostname==='raw.githubusercontent.com' && /^\/amitrathi2040\/devudrive\/[a-f0-9]{40}\/docs\/review\/.+\.(jpg|jpeg|png|webp|gif)$/i.test(url.pathname);
+            const attached=url.hostname==='github.com' && url.pathname.startsWith('/user-attachments/assets/');
+            if(!pinned&&!attached)throw Error('Use a pinned docs/review image or GitHub user attachment.');
+          }
+          console.log(`Found ${links.length} embedded image(s). Review captions and screenshots before merge or close.`);
+          NODE

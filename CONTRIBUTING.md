@@ -1,5 +1,11 @@
 # Reviewing Devu Drive changes
 
+## Required images for every PR
+
+Before merge **or closure**, add real images directly to the description. Include before and after screenshots for UI changes and a phone screenshot for responsive work. For data, tests, or docs, show a map, diagram, rendered document, or actual check output. Caption each image and state any limitations. Do not use placeholders or only a comment.
+
+Attach through GitHub’s description editor, or commit public, sanitized images under `docs/review/<topic>/` and use `![Descriptive caption](https://raw.githubusercontent.com/amitrathi2040/devudrive/FULL_COMMIT_SHA/docs/review/topic/file.jpg)`. Verify the preview and links. The Actions check validates Markdown image references on open, edit, and update. It cannot stop someone manually closing a PR, so the author must check before closing, too.
+
 Start with [the Kachiguda roadmap](https://github.com/amitrathi2040/devudrive/issues/2). The first review covers the 500 metres from Kacheguda Railway Station. A successful browser test does not establish visual accuracy.
 
 1. Search existing issues before opening one. Record the user-visible problem, evidence, and testable acceptance criteria. Link the work to the roadmap. Use public landmarks rather than personal addresses, photos, or ride histories.

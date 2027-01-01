@@ -30,7 +30,8 @@ def gates(*tagged):
             patch.object(kachiguda, 'boundary', return_value=ward), \
             patch.object(kachiguda, 'neighborhood', return_value=[*nodes, road]):
         output = Path(directory) / 'gates.json'
-        kachiguda.extract(1, output)
+        with patch.object(kachiguda, 'named_source', return_value=[]):
+            kachiguda.extract(1, output)
         data = json.loads(output.read_text(encoding='utf-8'))
     return [[x for x, _ in data[key]] for key in ('gates', 'openGates')]
 
@@ -47,10 +48,35 @@ def bake(highway='service', key='roads', **tags):
             patch.object(kachiguda, 'boundary', return_value=ward), \
             patch.object(kachiguda, 'neighborhood', return_value=ways):
         output = Path(directory) / 'roads.json'
-        kachiguda.extract(1, output)
+        with patch.object(kachiguda, 'named_source', return_value=[]):
+            kachiguda.extract(1, output)
         road, = json.loads(output.read_text(encoding='utf-8'))[key]
     road[1] = list(map(tuple, road[1]))
     return road
+
+
+class PlaceBakeTest(unittest.TestCase):
+    def test_area_identity_privacy_and_containment(self):
+        lon,lat = kachiguda.ORIGIN
+        ring = [dict(lon=lon+x/10000,lat=lat+y/10000)
+                for x,y in [(0,0),(3,0),(3,1),(1,1),(1,3),(0,3),(0,0)]]
+        tags = dict(name='Fixture', amenity='hospital', phone='omit')
+        way = dict(type='way', id=1, geometry=ring, tags=tags)
+        node = dict(type='node', id=1, lon=lon+.0002, lat=lat+.0002, tags=tags)
+        rows = [way,node,dict(node,id=2,tags=dict(name='Unknown')),
+                dict(node,id=3,tags=dict(tags,access='private')),
+                dict(node,id=4,tags=dict(name='Home',landuse='residential')),
+                dict(way,id=5,geometry=ring[:-1]),dict(way,id=6)]
+        data = dict(places=[], roads=[], buildings=[[6]])
+        kachiguda.supplement(data, rows)
+        kachiguda.supplement(data, rows)
+        self.assertEqual([p[5] for p in data['places']], [dict(id=i,business=False) for i in (1,'way/1')])
+        x,z = data['places'][1][:2]
+        self.assertTrue(0 < x < 107 or 0 < -z < 112)
+        data['places'] = []
+        node['lon'] = lon+.00005
+        self.assertEqual(kachiguda.supplement(data, rows), {'way/1'})
+        self.assertEqual(len(data['places']), 1)
 
 
 class RoadBakeTest(unittest.TestCase):

@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -62,17 +63,114 @@ def request_osm(query):
             time.sleep(5 * 2**attempt)
 
 
-def boundary(relation):
-    data = request_osm(f'[out:json][timeout:25];rel({relation});out geom;')
-    record = data['elements'][0]
+def multipolygon(record):
     def rings(role):
         lines = [LineString([xy(p) for p in m['geometry']]) for m in record['members']
                  if m['type'] == 'way' and m['role'] == role]
         return union_all(list(get_parts(polygonize(lines)))) if lines else Polygon()
-    area = rings('outer').difference(rings('inner'))
+    return rings('outer').difference(rings('inner'))
+
+
+def boundary(relation):
+    data = request_osm(f'[out:json][timeout:25];rel({relation});out geom;')
+    record = data['elements'][0]
+    area = multipolygon(record)
     if not area.is_valid or area.is_empty:
         raise ValueError('Ward boundary is incomplete')
     return record['tags']['name'], area, data['osm3s']['timestamp_osm_base']
+
+
+def named_source(timestamp):
+    w,s,e,n = BOUNDS
+    return request_osm(f'''[out:json][date:"{timestamp}"][timeout:90][bbox:{s},{w},{n},{e}];
+        (nw[name];nw["name:en"];nw["name:te"];rel[type=multipolygon][name];);out geom;''')['elements']
+
+
+# Supplement the existing shop/amenity/highway/place nodes and named building
+# ways. No generic name-only pins, private residences or transport track stops.
+PUBLIC = {
+    'amenity': {'college','school','hospital','place_of_worship','public_building','cinema',
+                'post_office','courthouse','driver_training','parking','marketplace','bus_station'},
+    'healthcare': {'blood_bank','centre','hospital'},
+    'tourism': {'hotel','hostel','guest_house','museum','attraction'},
+    'leisure': {'park','pitch','stadium','garden','playground','sports_centre','swimming_pool'},
+    'landuse': {'retail','recreation_ground','community_centre'},
+    'office': {'government','educational_institution','courier'},
+    'historic': {'memorial','monument','castle'},
+    'railway': {'station'},
+    'building': {'college','university','hospital','retail','temple'},
+}
+
+
+def public_kind(t):
+    if t.get('access') in ('no','private') or t.get('building') in ('house','detached','bungalow'):
+        return None
+    if t.get('shop') not in (None,'no','vacant'):
+        return t['shop']
+    if t.get('bus') == 'yes' and t.get('public_transport') == 'station':
+        return 'bus_station'
+    if t.get('junction') and not t.get('highway'):
+        return 'junction'
+    if set(t) <= {'name','name:te','name:en'} and re.search(r'\b(jn|junction|x roads)$', t.get('name',''), re.I):
+        return 'landmark'
+    if t.get('landuse') == 'residential' or t.get('building') == 'apartments':
+        if re.search(r'\b(apartments|towers|quarters|colony|enclave|residency|villas)\b', t.get('name',''), re.I):
+            return 'residential'
+    return next((t[key] for key, values in PUBLIC.items() if t.get(key) in values), None)
+
+
+def anchor(v):
+    if v['type'] == 'node':
+        return pack([xy(v)])[0]
+    if v['type'] == 'relation':
+        shape = multipolygon(v)
+    else:
+        pts = [xy(p) for p in v['geometry']]
+        if len(pts) < 4 or pts[0] != pts[-1]:
+            return None
+        shape = Polygon(pts)
+    if shape.is_empty or not shape.is_valid:
+        return None
+    x,z = pack(shape.representative_point().coords)[0]
+    if shape.contains(Point(x/10,z/10)):
+        return [x,z]
+
+
+def supplement(result, source):
+    # Identity is per OSM type. Area anchors are not tenants or entrances.
+    seen = {p[5]['id'] for p in result['places']}
+    ways = {row[0] for key in ('buildings','roads') for row in result[key]}
+    by_name = {}
+    for x,z,name,_,kind,_ in result['places']:
+        by_name.setdefault(name.casefold(), []).append((x,z,kind))
+    duplicates = set()
+    for v in sorted(source, key=lambda v: (v['type'], v['id'])):
+        typ, t = v['type'], v['tags']
+        if typ == 'way' and v['id'] in ways:
+            continue
+        key = v['id'] if typ == 'node' else f"{typ}/{v['id']}"
+        name = t.get('name:en') or t.get('name') or t.get('name:te')
+        kind = public_kind(t)
+        if key in seen or not name or not kind or (kind == 'landmark' and typ != 'node'):
+            continue
+        point = anchor(v)
+        if point is None:
+            continue
+        w,s,e,n = BOUNDS
+        if not ((w-ORIGIN[0])*EAST <= point[0]/10 <= (e-ORIGIN[0])*EAST and
+                (ORIGIN[1]-n)*NORTH <= point[1]/10 <= (ORIGIN[1]-s)*NORTH):
+            continue
+        matches = by_name.setdefault(name.casefold(), [])
+        if typ == 'way' and matches:
+            area = Polygon([xy(p) for p in v['geometry']])
+            if any((other == kind or (kind == 'residential' and other == 'neighbourhood'))
+                   and area.covers(Point(x/10,z/10)) for x,z,other in matches):
+                duplicates.add(key)
+                continue
+        result['places'].append([*point,name,t.get('name:te',''),kind,dict(id=key,business=False)])
+        matches.append((*point,kind))
+        seen.add(key)
+    return duplicates
 
 
 def enrich(result, area):
@@ -198,6 +296,7 @@ def extract(relation, output):
     shoulders = union_all(edges, grid_size=.04).difference(pavement).simplify(.12, preserve_topology=True)
     result['asphalt'] = list(surfaces(pavement))
     result['edges'] = list(surfaces(shoulders))
+    supplement(result, named_source(timestamp))
     print(result['timestamp'], {k:len(v) for k,v in result.items() if isinstance(v,list)})
     enrich(result,area)
     print(ward_name, result['ward']['sqKm'], result['coverage']['totals'])

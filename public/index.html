@@ -1510,8 +1510,10 @@ function routeReview(r){
 }
 const practiceMode=()=>cycling()?'bicycle':'car';
 function changeRouteMode(){
- clearRoute();const mode=$('routeMode').value;
- $('modeNote').textContent=mode==='car'?'Car pins go to OSRM.':`Local map only · ${mode==='skate'?'asphalt or concrete required':mode==='foot'?'local streets and footways':'local streets, following one-way limits'}. Access unverified.`;
+ // Bicycle, walking and skating route only on the Kachiguda extract, so other cities offer Car alone.
+ const local=$('region').selectedIndex===0,select=$('routeMode');for(const o of select.options)o.disabled=!local&&o.value!=='car';if(select.selectedOptions[0].disabled)select.value='car';
+ clearRoute();const mode=select.value;
+ $('modeNote').textContent=mode==='car'?'Car pins go to OSRM.'+(local?'':' Bicycle, walking and skating are only mapped around Kachiguda, Hyderabad.'):`Local map only · ${mode==='skate'?'asphalt or concrete required':mode==='foot'?'local streets and footways':'local streets, following one-way limits'}. Access unverified.`;
  $('returnPlan').textContent=mode==='car'?'Plan return drive':'Plan return route';
  statusText('Choose pins and select Show route.')
 }
@@ -4174,7 +4176,7 @@ function savedRun(place){const a=favorite('Home'),b=favorite(place);if(!a||!b)re
 function selectPin(i){stopMarking();activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
 function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;$('carRouteChoice').hidden=true;$('carRoutes').onchange=null;$('carRoutes').replaceChildren();markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
-function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
+function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});changeRouteMode();statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
 $('region').onchange=changeRegion;
 fields.forEach((f,i)=>{f.onfocus=()=>selectPin(i);f.oninput=()=>{clearRoute();pins[i]=null;selectPin(i);markers[i]?.remove();statusText('Press Return to find this place.')};f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}}});
 function setPin(coords,label){
@@ -4376,7 +4378,7 @@ async function planTrip(preset){
    const data=await loadNeighborhood();if(req.signal.aborted)return;
    const ends=pins.map(([p])=>p);
    const result=data&&ends.every(inNeighborhood)&&localRoute(data,mode,ends);
-   if(!result){statusText(`No ${$('routeMode').selectedOptions[0].text.toLowerCase()} route found. Try distinct local street pins within 50 m of eligible vertices. Access, sidewalks and crossings unverified.`);return}
+   if(!result){const kind=$('routeMode').selectedOptions[0].text.toLowerCase();statusText(data&&!ends.every(inNeighborhood)?`${kind[0].toUpperCase()+kind.slice(1)} routes are only mapped around Kachiguda. Move both pins inside the local map, or switch Route mode to Car.`:`No ${kind} route found. Try distinct local street pins within 50 m of eligible vertices. Access, sidewalks and crossings unverified.`);return}
    trip={...result,...preset};reviewPlan(trip,trip.notes);
    city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
    $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(`${round(trip.length)} m · simulation only`);

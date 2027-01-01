@@ -118,7 +118,7 @@ The game requires internet access. MapLibre displays OpenFreeMap / OpenStreetMap
 
 Three.js renders approximations of the streets and building footprints. Street traffic is simulated. Driving routes do not establish bicycle or skating access or whether a child is ready for an unsupervised journey.
 
-The city cards adapt React Bits SpotlightCard by David Haz. License and image credits are in the game source.
+The city cards adapt React Bits SpotlightCard by David Haz. License and image credits are in the game source. See [licensing and third-party terms](docs/licensing.md) for every source and its redistribution terms; the project licence is awaiting an owner decision.
 
 ## Contributing
 

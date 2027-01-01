@@ -154,9 +154,28 @@ async function check(browser,name,options){
  assert.match(await page.locator('#startNote').textContent(),/Practice.*Memory/);
  await start(page);
  assert.equal(await page.evaluate(()=>trip.memory),true,'route practice remains distinct from exploration');
+ // A reload mid-ride (e.g. a discarded phone tab) keeps the practice route and offers Resume from its start (#329).
+ const practiceTo=await page.evaluate(()=>trip.to);
+ await page.reload();
+ await pauseRendering(page);
+ const resume=page.getByRole('button',{name:/^Resume /});
+ assert.match(await resume.textContent(),new RegExp(`^Resume ${practiceTo}( from .+)? · Memory$`),'Home offers the interrupted ride');
+ assert.equal(await page.locator('#rideTo').inputValue(),'0','the practice route stays selected after reload');
+ assert.equal(await page.locator('input[name=style]:checked').inputValue(),'memory');
+ const box=await resume.boundingBox();assert.ok(box.height>=44,`Resume is ${box.height}px tall`);
+ await resume.click({noWaitAfter:true});
+ await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000});
+ assert.deepEqual(await page.evaluate(()=>[trip.to,trip.memory,Math.round(trip.d||0)]),[practiceTo,true,0],'Resume restarts the same route from its start');
  if(options.hasTouch)await page.locator('#moreControls').click({noWaitAfter:true});
  await page.locator('#rideHome').click({noWaitAfter:true});
  assert.equal(await page.evaluate(()=>state),'home');
+ assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),1,'leaving mid-ride still offers Resume');
+ await page.getByRole('button',{name:/^Resume /}).click({noWaitAfter:true});
+ await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000});
+ await page.evaluate(()=>routeScreen('arrived'));
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(storage)).lastRide),undefined,'finishing clears Resume');
+ await page.evaluate(()=>home());
+ assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),0,'no Resume after the ride was finished');
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
 }

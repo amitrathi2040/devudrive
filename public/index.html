@@ -5174,10 +5174,12 @@ function beginRide(){
  enterMap(0,false,!route);
 }
 function home(){
+ // Backing out of Controls, Settings or the garage keeps the chosen practice destination and leaves speech alone; leaving a ride clears both (#268).
+ const browsing=state==='home'||state==='garage';if(!browsing)rideIndex=-1;
  if(crash)endCrash();
- stopGesture('',true);if(trip)halt(trip);releaseHorn();stopSpeech();keys={};wheel=0;trip=null;
+ stopGesture('',true);if(trip)halt(trip);releaseHorn();if(!browsing)stopSpeech();keys={};wheel=0;trip=null;
  positionMarker?.remove();$('roamPanel').hidden=true;$('local').hidden=true;
- pendingRide=null;rideIndex=-1;state='home';hud.hidden=true;menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
+ pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
  menu.innerHTML=`<header><h1>DEVU <em>DRIVE</em></h1><div class="row">${btn('Controls','help()')}${btn('Settings','settings()')}</div></header>
  <div class="scene-layout"><section class="home-story" aria-labelledby="rideTitle">
   <small>Your city. Your adventure.</small><h2 id="rideTitle">Ready, <br>set, <em>explore.</em></h2>

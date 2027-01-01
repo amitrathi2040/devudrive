@@ -39,6 +39,11 @@ async function setupRide(page, touch) {
     assert.equal(await page.isVisible('#rideTo'),true);
     await page.selectOption('#rideTo','1');
     await page.getByRole('radio',{name:'Memory',exact:true}).check();
+    // Backing out of Settings collapses the card but keeps the chosen destination (#289).
+    await page.getByRole('button', {name:'Settings', exact:true}).press('Enter');
+    await page.getByRole('button', {name:'← Back'}).press('Enter');
+    assert.equal(await page.inputValue('#rideTo'),'1');
+    assert.match(await page.locator('#startNote').textContent(),/^Practice to /);
     const lighting=page.getByRole('switch',{name:'Night mode'});
     await lighting.press('Space');
     assert.equal(await lighting.getAttribute('aria-checked'),'true');

@@ -34,4 +34,4 @@ function gameServer(pages) {
 }
 
 const gameRoute = pages => route => route.fulfill(gameAsset(route.request().url(), pages));
-module.exports = {gameServer, gameRoute};
+module.exports = {gameAsset, gameServer, gameRoute};

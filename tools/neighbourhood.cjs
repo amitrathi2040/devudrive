@@ -4,6 +4,7 @@
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
 const {createServer}=require('node:http');
+const {gameAsset}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
 const pack=arg('--pack')||'public/kachiguda.json',capture=arg('--capture'),out='docs/review/22-neighbourhood-1';
@@ -11,9 +12,9 @@ const hoods=JSON.parse(readFileSync('tools/neighbourhoods.json','utf8'));
 // Driver views: public side street opposite DMart (#116) and a colony lane north of Station Road.
 const views=[[355695964,'dmart-side-street'],[281764103,'station-lane']];
 const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?pack:'public/index.html'));
+ if(req.url==='/kachiguda.json'){res.setHeader('Content-Type','application/json');return res.end(readFileSync(pack))}
+ const {status,contentType,body}=gameAsset(req.url);
+ res.writeHead(status,contentType?{'Content-Type':contentType}:{}).end(body);
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));

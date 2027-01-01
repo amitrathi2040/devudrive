@@ -30,8 +30,8 @@ const server=gameServer();
     const centre=(x,z)=>{r.position=[r.points[0][0]+x/r.east,r.points[0][1]-z/111195];buildStreets(x,z);r.tilePos=[x,z];r.lastBuild=clock;dirtyCity=false};
     let last=null;
     for(let d=0;d<r.length;d+=3){const [x,z]=worldPoint(locationAt(d));if(!last||hypot(x-last[0],z-last[1])>60){centre(x,z);last=[x,z]}
-     const road=nearestSegment(r.driveways,x,z,0);
-     if(!road||road.gap>-.35){const any=nearestSegment(r.mapStreets,x,z,0);res.off.push({d,way:any?.s.id,restricted:!!any?.s.restricted})}
+     // Any drivable surface counts: at a junction the nearest-by-heading segment can be the crossing lane.
+     if(!r.driveways.some(s=>closestOn(s,x,z).d-s.w/2<=-.35)){const any=nearestSegment(r.mapStreets,x,z,0);res.off.push({d,way:any?.s.id,restricted:!!any?.s.restricted})}
      for(const g of r.gates)if(closestOn(g,x,z).d<1.2&&!res.closed.some(c=>abs(c-d)<10))res.closed.push(d)
     }
     return res},id));

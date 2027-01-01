@@ -1,5 +1,6 @@
 """Offline tests for per-neighbourhood footprint-fitted widths (#22)."""
 import copy
+import json
 import unittest
 
 import neighbourhood
@@ -56,6 +57,21 @@ class ApplyTest(unittest.TestCase):
         again = copy.deepcopy(data)
         self.assertEqual(neighbourhood.apply(again, [hood]), 0)
         self.assertEqual(again, data)
+
+
+class ManifestTest(unittest.TestCase):
+    def test_neighbourhoods_do_not_refit_each_other(self):
+        hoods = json.loads(neighbourhood.MANIFEST.read_text(encoding='utf-8'))
+        rows = {str(r[0]): r for r in json.loads(neighbourhood.PACK.read_text(encoding='utf-8'))['roads']}
+        seen = set()
+        for hood in hoods:
+            ways = set(hood['widths'])
+            self.assertFalse(ways & seen, hood['id'])
+            seen |= ways
+            for way, fitted in hood['widths'].items():
+                self.assertEqual((rows[way][3], rows[way][8]), (fitted['width'], 'footprints'), way)
+            for way, _ in hood['views']:
+                self.assertIn(str(way), ways)
 
 
 if __name__ == '__main__':

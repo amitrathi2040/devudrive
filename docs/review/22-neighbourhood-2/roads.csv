@@ -1,0 +1,87 @@
+way,name,kind,width,source,metres,frontage
+28110952,,tertiary,6.8,class,280,0.2
+28110954,,residential,5.4,class,380,0.46
+28110958,,residential,3.2,footprints,331,0.7
+28110959,,residential,5.4,class,307,0.62
+28110960,Sahitya Mandira Road,residential,5.4,class,140,0.35
+142300744,,residential,5.4,class,176,0.75
+142300746,Street No 1,residential,5.4,class,162,0.72
+142300815,,residential,5.4,class,179,0.32
+142300816,Street No 1,residential,5.4,class,124,0.74
+142300817,,residential,5.4,class,182,0.58
+142301217,,residential,3.2,footprints,248,0.94
+280699589,,tertiary,6.8,class,52,1.0
+281764049,,residential,5.4,class,40,1.0
+281764054,,residential,3.2,footprints,82,0.83
+281764060,,residential,3.2,footprints,61,1.0
+281764070,,residential,3.93,footprints,98,0.8
+281764073,,residential,3.2,footprints,63,0.94
+281764084,,residential,5.4,class,229,0.68
+281764092,,residential,3.2,footprints,115,0.88
+281764107,,residential,3.2,footprints,68,0.91
+281764108,,residential,5.4,class,72,0.75
+281764126,,residential,3.2,footprints,73,1.0
+281764128,,residential,3.2,footprints,477,0.79
+281764137,,tertiary,6.8,class,112,0.81
+281764148,,residential,5.4,class,156,0.89
+281764155,,residential,3.44,footprints,25,1.0
+310298369,,residential,5.4,class,61,0.87
+310300109,,residential,3.2,footprints,133,1.0
+312540040,,secondary,6.3,lanes,200,0.11
+312540656,,residential,5.4,class,338,0.14
+312541040,,secondary,6.24,class,47,0.0
+313328643,Kachiguda Station Road,secondary,6.24,class,455,0.3
+313328645,Kachiguda Station Road,secondary,6.24,class,456,0.01
+313328715,Kachiguda Station Road,secondary,6.24,class,127,0.23
+313328716,Kachiguda Station Road,secondary,6.24,class,125,0.1
+313328847,Basant Talkies Road,tertiary,6.8,class,386,0.54
+315704395,Sultan Bazar road,secondary,6.3,lanes,43,0.0
+355689039,,residential,5.4,class,13,1.0
+355689200,,residential,3.2,footprints,30,1.0
+355689791,,residential,3.2,footprints,78,0.9
+355690531,,residential,4.44,footprints,39,0.85
+355692840,,residential,3.2,footprints,57,1.0
+355694693,,residential,3.2,footprints,50,0.88
+355697703,,residential,3.94,footprints,58,1.0
+355699269,,residential,3.2,footprints,71,0.78
+355699691,,residential,4.1,footprints,102,0.43
+355699960,,residential,5.4,class,99,0.94
+355700026,,residential,3.2,footprints,75,0.95
+355702323,,residential,5.4,class,46,0.12
+355703308,,residential,3.2,footprints,33,1.0
+355703640,,residential,3.2,footprints,51,1.0
+355705031,,residential,3.2,footprints,180,0.82
+355706431,,residential,3.2,footprints,109,1.0
+355706629,,residential,3.2,footprints,47,0.75
+355706824,,residential,3.2,footprints,41,0.86
+355707383,Police Quarters Rd,residential,4.94,footprints,142,0.94
+355707596,,residential,3.2,footprints,71,0.97
+355707834,,residential,3.2,footprints,88,0.95
+355708179,,residential,5.4,class,67,0.12
+355708367,,residential,3.2,footprints,184,0.57
+363208524,,residential,4.42,footprints,67,0.97
+398639709,,living_street,4.2,class,40,0.95
+398639713,,residential,5.4,class,15,1.0
+399627219,,residential,3.2,footprints,80,0.83
+419174032,,residential,3.2,footprints,164,0.93
+419852428,Police Quarters Rd,residential,5.4,class,40,1.0
+419852436,,residential,5.4,class,28,0.07
+544989341,,living_street,3.2,width,78,0.95
+550410802,,residential,3.2,footprints,44,1.0
+747373024,,secondary,6.3,lanes,46,0.48
+822802062,,residential,5.4,class,20,0.0
+822820673,,residential,3.2,footprints,43,0.82
+824655344,,residential,4.65,footprints,153,0.7
+995461020,,living_street,3.2,footprints,35,0.94
+995462023,,residential,3.2,footprints,24,1.0
+1119782850,,residential,3.2,footprints,87,1.0
+1119782851,,residential,4.3,footprints,48,0.88
+1201006292,,residential,5.4,class,13,1.0
+1201006293,,residential,3.21,footprints,37,0.74
+1201010483,,residential,3.2,footprints,28,1.0
+1243377790,,residential,5.4,class,29,0.67
+1288037498,,secondary,6.24,class,13,0.0
+1318600447,,secondary,6.3,lanes,154,0.52
+1331875528,,service,3.2,footprints,42,0.62
+1413415136,,secondary,6.24,class,16,0.0
+1551232103,,living_street,3.2,width,40,0.9

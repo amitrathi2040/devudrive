@@ -16,8 +16,9 @@ This process rebuilds one neighbourhood at a time from evidence that is already 
    - `python3 tools/neighbourhood_test.py` and `python3 tools/kachiguda_test.py`.
    - `node tools/check.cjs`.
    - `node tools/neighbourhood.cjs`: in Chrome, runtime widths must match the manifest, and fewer than 1% of kerb samples outside alignment leads may fall inside a solid building.
-   - `node tools/gates.cjs`: every preset stays drivable.
-5. **Review it.** Run `python3 tools/neighbourhood.py report <id> --out docs/review/...` for the width and frontage table. Then capture top-down and driver views: see `tools/neighbourhood.cjs --capture before|after --pack <old pack>`. Post the alignment leads and the route turns for owner review (#130, #150).
+   - `node tools/gates.cjs`: every preset stays drivable. A route point counts if any drivable segment covers it, so a narrowed crossing lane doesn't hide the main road.
+   - `neighbourhood_test.py` also checks that no way is fitted by two neighbourhoods, so a later neighbourhood never refits an earlier one or its alignment leads.
+5. **Review it.** Run `python3 tools/neighbourhood.py report <id> --out docs/review/...` for the width and frontage table. Then capture top-down and driver views: see `tools/neighbourhood.cjs --hood <id> --capture before|after --pack <old pack>`, which writes the manifest's `views` to `docs/review/22-neighbourhood-<id>/`. Post the alignment leads and the route turns for owner review (#130, #150).
 
 Browser checks need Chrome and playwright-core. Python needs Shapely 2 and NumPy.
 
@@ -30,6 +31,15 @@ The area covers 200 m cells x 13–15 and z −7 to −5: the Kacheguda station 
 - In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 506 to 18 of 4,682, away from alignment leads. On the 10 alignment-lead lanes it fell from 571 to 277.
 - Alignment leads for review: ways 281764126, 398639714, 1188232568, 1188573453, 1188574611, 1188574612, 1300471174, 1322058917, 1448010932 and 1448010933.
 - Building frontage lines 37% of public road length, measured as a mapped footprint within 3 m of the kerb. The remaining gaps are open plots, the station yard, or buildings missing from OSM. They aren't filled with invented buildings.
+
+## Neighbourhood 2: Station Road west
+
+The area covers 200 m cells x 10–12 and z −7 to −5: Kachiguda Station Road west of neighbourhood 1, toward Maheshwari Parmeshwari Mall, with the Police Quarters and Basant Talkies Road lanes either side. The mall and stationMarket presets use it, about 1.2 km between them. It uses the same rule and OSM snapshot as neighbourhood 1. [Evidence and tables](review/22-neighbourhood-2/).
+
+- 52 minor ways now have fitted widths. 49 residential lanes went from 5.4 m to 3.2–4.9 m, and three living-street or service lanes went from 4.2 m to 3.2 m. Station Road, Basant Talkies Road and the other main carriageways are unchanged. Neighbourhood 1's ways, including its 10 alignment leads, are untouched.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 426 to 41 of 10,348, away from alignment leads. On the 32 alignment-lead lanes it fell from 1,850 to 796.
+- Alignment leads for review are listed in `tools/neighbourhoods.json` (id 2). Most are short colony lanes whose mapped centreline runs within 1.6 m of a footprint.
+- Building frontage lines 62% of public road length.
 
 ## What this doesn't establish
 

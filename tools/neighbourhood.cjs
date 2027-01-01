@@ -7,10 +7,8 @@ const {createServer}=require('node:http');
 const {gameAsset}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
-const pack=arg('--pack')||'public/kachiguda.json',capture=arg('--capture'),out='docs/review/22-neighbourhood-1';
-const hoods=JSON.parse(readFileSync('tools/neighbourhoods.json','utf8'));
-// Driver views: public side street opposite DMart (#116) and a colony lane north of Station Road.
-const views=[[355695964,'dmart-side-street'],[281764103,'station-lane']];
+const pack=arg('--pack')||'public/kachiguda.json',capture=arg('--capture'),only=arg('--hood');
+const hoods=JSON.parse(readFileSync('tools/neighbourhoods.json','utf8')).filter(h=>!only||h.id===+only);
 const server=createServer((req,res)=>{
  if(req.url==='/kachiguda.json'){res.setHeader('Content-Type','application/json');return res.end(readFileSync(pack))}
  const {status,contentType,body}=gameAsset(req.url);
@@ -26,6 +24,7 @@ const server=createServer((req,res)=>{
   await page.getByRole('button',{name:/Start ride/}).click();
   await page.waitForFunction(()=>trip?.loaded,null,{timeout:60000});
   for(const hood of hoods){
+   const views=hood.views||[],out=`docs/review/22-neighbourhood-${hood.id}`;
    const result=await page.evaluate(({hood,views})=>{
     const r=trip,fitted=new Map(Object.entries(hood.widths).map(([k,v])=>[+k,v]));
     const centre=(x,z)=>{r.position=[r.points[0][0]+x/r.east,r.points[0][1]-z/111195];buildStreets(x,z);r.tilePos=[x,z];r.lastBuild=clock;dirtyCity=false};

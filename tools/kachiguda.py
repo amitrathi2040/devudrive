@@ -286,7 +286,7 @@ def extract(relation, output):
             private = t.get('access') in ('private','no') or t.get('motor_vehicle') in ('private','no')
             if t.get('oneway') == '-1':
                 coords.reverse()
-            attrs = {k:t[k] for k in ('surface','sidewalk','name:te','lit','lanes','oneway')+ACCESS if k in t}
+            attrs = {k:t[k] for k in ('surface','sidewalk','name:te','name:hi','lit','lanes','oneway')+ACCESS if k in t}
             result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'class',attrs])
             lanes.append(line.buffer(width/2, quad_segs=4))
             if t.get('sidewalk') != 'no':

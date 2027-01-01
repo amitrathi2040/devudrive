@@ -73,3 +73,11 @@ Traffic paints lean toward the common colours on Hyderabad roads: white, silver 
 | Splendor-class | [Hero Splendor Plus i3s and IBS 2018.jpg](https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg) | Sonachalam 2k Ramalingame | CC BY-SA 4.0 |
 | Jupiter-class | [TVS Jupiter Scooter.jpg](https://commons.wikimedia.org/wiki/File:TVS_Jupiter_Scooter.jpg) | SnapMeUp | CC BY 4.0 |
 | Classic 350-class | [Royal Enfield Classic 350 SideView.JPG](https://commons.wikimedia.org/wiki/File:Royal_Enfield_Classic_350_SideView.JPG) | Tirthrajnbarot | CC BY-SA 3.0 |
+
+## Wheel roll and steering · #163
+
+`rollWheels(g,dist,steer)` moves the wheels of every vehicle: the player in both drive modes, mapped-street traffic, highway traffic and the ambulance.
+- **Roll:** each wheel turns by the distance actually moved divided by its own radius, which is its hub height at rest. A 0.5 m bus wheel therefore turns more slowly than a 0.27 m auto wheel. Reversing turns the wheels backwards, and parked wheels stay still.
+- **Steering:** front wheels (local −z) yaw with the player's steering input. For AI vehicles and the ambulance, the angle comes from yaw rate × wheelbase ÷ distance.
+- **Steering lock:** 0.55 rad for cars and autos, 0.3 rad for the long bus, which limits clipping into its flat sides, and 0.25 rad for two-wheelers, whose forks stay fixed.
+- **Ambulance wheels:** they are now separate instanced groups. `node tools/wheels.cjs` checks every class, live traffic, the player and the ambulance.

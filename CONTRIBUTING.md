@@ -14,4 +14,10 @@ Start with [the Kachiguda roadmap](https://github.com/amitrathi2040/devudrive/is
 2. Apply one priority (`priority: now` or `priority: next`) and at least one area: `geography`, `architecture`, `vehicles`, `characters`, `simulation`, `learning`, `audio`, `engineering`, or `validation`. Use `bug` for regressions and `release hold` for work awaiting owner approval.
 3. Branch from the current base using `<area>/<issue>-<short-name>`. Keep changes focused. Open a draft PR with matching labels and `Refs #number` links. For stacked work, name the dependency and target its branch until it merges.
 4. Record checks, failures, source rights and known gaps. For visual work, compare matching views and state what was inferred. Post decisions and follow-ups on the issue. Only use a closing reference when all criteria are satisfied.
-5. Mark the PR ready after checking its scope and testing. Merge verified work unless an explicit release hold applies. Monitor the main workflow and verify the public site. Track geographic gaps across the neighborhood in #22 and visual recognition independently in #13.
+5. Wait for the required checks. These must pass before merging, and the `main` ruleset (default-1) enforces them once the owner has applied [#304](https://github.com/amitrathi2040/devudrive/issues/304):
+   - `check` — page and data checks in the [site workflow](.github/workflows/site.yml).
+   - `python-tests` — the offline Python regression suite in the same workflow (`python -m unittest discover -s tools -p '*test*.py'` on Python 3.11).
+   - `images` — the embedded-evidence check in the [PR visual evidence workflow](.github/workflows/evidence.yml).
+
+   Fix failures rather than bypassing them. CodeQL must also report no high or error alerts. No human approval is required, so experimental work can still merge once checks pass. Renaming any of these jobs breaks the ruleset, so update the ruleset in the same change.
+6. Mark the PR ready after checking its scope and testing. Merge verified work unless an explicit release hold applies. Monitor the main workflow and verify the public site. Track geographic gaps across the neighborhood in #22 and visual recognition independently in #13.

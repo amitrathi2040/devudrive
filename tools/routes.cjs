@@ -345,13 +345,15 @@ async function test(page, touch = false) {
   const remaining=await rowNames();
   await page.locator('#savedList > div').last().getByText('Remove').focus();
   for (let left=remaining.length; left>0; left--) {
-    await page.keyboard.press('Enter');
+    if (left>1) await page.keyboard.press('Enter');
+    else {await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter')}
     assert.equal(await page.locator('#savedList > div').count(), left-1);
     if (remaining[left-1]==='Grocery') assert.equal(await page.isVisible('#groceryTrip'), false);
     if (left>1) assert.equal(await focusedRow(), remaining[left-2]);
   }
   assert.equal(await page.isVisible('#manage'), false);
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Save start');
+  assert.equal(await page.isVisible('#placeEditor'), false, 'holding Enter on the last Remove should not open Save start');
   assert.deepEqual(errors, []);
   console.log('Four favorites, alternate car practice, fresh return and supervised grocery planning passed');
 }

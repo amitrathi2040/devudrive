@@ -82,6 +82,10 @@ async function check(browser,name,options){
  console.log(`${name}: home layout and saved lighting passed.`);
  await page.locator('.route-card > summary').press('Enter');
  await page.locator('#gearLabel').press('Enter');
+ for(const element of await page.locator('#gearLabel, #gearChoice button').all()){
+  const box=await element.boundingBox();
+  assert(box.height>=44,`route practice gear control must have a 44px target: ${JSON.stringify(box)}`);
+ }
  for(const mode of ['Stick shift','Automatic']){
   await page.locator('#gearChoice').getByRole('button',{name:mode}).click();
   assert.equal(await page.locator('#gearChoice .on:focus').textContent(),mode);

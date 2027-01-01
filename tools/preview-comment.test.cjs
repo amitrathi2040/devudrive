@@ -2,45 +2,61 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {previewComment, MARKER} = require('./preview-comment.cjs');
 
+const url = 'https://calm-meadow-00b30ae00-42.eastasia.3.azurestaticapps.net/';
 const env = {
   GITHUB_REPOSITORY: 'amitrathi2040/devudrive', PR_NUMBER: '42', HEAD_SHA: 'a'.repeat(40),
-  GITHUB_RUN_ID: '7', PREVIEW_STATE: 'ready', PREVIEW_URL: 'https://calm-meadow-00b30ae00-42.eastasia.3.azurestaticapps.net'
+  GITHUB_RUN_ID: '7', PREVIEW_STATE: 'ready', PREVIEW_URL: url.slice(0, -1)
 };
-function fixture(ids = '') {
+const closed = {...env, PREVIEW_STATE: 'closed', PREVIEW_URL: ''};
+const existing = JSON.stringify({id: 99, body: `${MARKER}\n**Preview:** ${url}\n\nCurrent build`});
+function fixture(lines = '') {
   const calls = [];
-  return {calls, gh(args) { calls.push(args); return args.includes('--paginate') ? ids : '{}'; }};
+  return {calls, gh(args) { calls.push(args); return args.includes('--paginate') ? lines : '{}'; }};
 }
 const body = args => args[args.indexOf('-f') + 1].slice('body='.length);
+const never = () => assert.fail('must not probe');
+const noWait = async () => {};
 
-test('posts one marked comment with the stable preview origin', () => {
+test('posts one marked comment with the stable preview origin', async () => {
   const {gh, calls} = fixture();
-  assert.equal(previewComment(env, gh), 'Posted preview comment');
+  assert.equal(await previewComment(env, gh, never), 'Posted preview comment');
   assert.match(calls[0].at(-1), /github-actions\[bot\]/);
   assert.deepEqual(calls[1].slice(0, 4), ['api', '--method', 'POST', 'repos/amitrathi2040/devudrive/issues/42/comments']);
-  assert(body(calls[1]).startsWith(`${MARKER}\n**Preview:** ${env.PREVIEW_URL}/`));
+  assert(body(calls[1]).startsWith(`${MARKER}\n**Preview:** ${url}`));
   assert(body(calls[1]).includes(env.HEAD_SHA));
 });
 
-test('later pushes and closing edit the existing comment instead of adding more', () => {
-  const push = fixture('99\n');
-  previewComment(env, push.gh);
-  assert.deepEqual(push.calls[1].slice(0, 4), ['api', '--method', 'PATCH', 'repos/amitrathi2040/devudrive/issues/comments/99']);
-  const close = fixture('99\n');
-  previewComment({...env, PREVIEW_STATE: 'closed', PREVIEW_URL: ''}, close.gh);
-  assert.match(body(close.calls[1]), /Preview closed/);
-  assert(!body(close.calls[1]).includes('azurestaticapps'));
+test('later pushes edit the existing comment instead of adding more', async () => {
+  const {gh, calls} = fixture(`${existing}\n`);
+  await previewComment(env, gh, never);
+  assert.deepEqual(calls[1].slice(0, 4), ['api', '--method', 'PATCH', 'repos/amitrathi2040/devudrive/issues/comments/99']);
 });
 
-test('closing a PR that never had a preview posts nothing', () => {
-  const {gh, calls} = fixture();
-  assert.equal(previewComment({...env, PREVIEW_STATE: 'closed'}, gh), 'No preview comment to update');
+test('closing marks the comment closed only after the advertised preview stops serving', async () => {
+  const probes = [];
+  const {gh, calls} = fixture(existing);
+  await previewComment(closed, gh, async site => { probes.push(site); return probes.length === 3; }, noWait);
+  assert.deepEqual(probes, [url, url, url]);
+  assert.match(body(calls[1]), /Preview closed/);
+  assert(!body(calls[1]).includes('azurestaticapps'));
+});
+
+test('a preview still served after cleanup fails and keeps the live link', async () => {
+  const {gh, calls} = fixture(existing);
+  await assert.rejects(previewComment(closed, gh, async () => false, noWait), /still being served/);
   assert.equal(calls.length, 1);
 });
 
-test('rejects non-Azure or malformed preview addresses before calling GitHub', () => {
-  for (const url of ['http://x.azurestaticapps.net', 'https://evil.example/', 'https://x.azurestaticapps.net.evil.example', '']) {
+test('closing a PR that never had a preview posts nothing', async () => {
+  const {gh, calls} = fixture();
+  assert.equal(await previewComment(closed, gh, never), 'No preview comment to update');
+  assert.equal(calls.length, 1);
+});
+
+test('rejects non-Azure or malformed preview addresses before calling GitHub', async () => {
+  for (const bad of ['http://x.azurestaticapps.net', 'https://evil.example/', 'https://x.azurestaticapps.net.evil.example', '']) {
     const {gh, calls} = fixture();
-    assert.throws(() => previewComment({...env, PREVIEW_URL: url}, gh), /Azure Static Web Apps/);
+    await assert.rejects(previewComment({...env, PREVIEW_URL: bad}, gh, never), /Azure Static Web Apps/);
     assert.equal(calls.length, 0);
   }
 });

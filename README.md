@@ -101,6 +101,12 @@ After production verification succeeds, the workflow publishes [release notes](h
 
 The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit credentials. To roll back, revert the problematic change through a PR and verify the deployment run. Vercel is an alternative configuration, not a second active deployment.
 
+### PR previews
+
+Each open PR from a branch in this repository gets its own Azure Static Web Apps preview. The PR must pass `check` and `python-tests` first. Its address has the form `https://calm-meadow-00b30ae00-<PR number>.<region>.azurestaticapps.net/` and stays the same for the life of the PR. Each push replaces the preview with that PR's merged `public/` folder. The workflow checks that the preview serves the same four files as production: `index.html`, `kachiguda.json`, `sw.js` and `manifest.webmanifest`. It then posts or updates a single **Preview** comment on the PR. Reviewers, look-checks in [#150](https://github.com/amitrathi2040/devudrive/issues/150) and QA should use that address instead of commit-specific CDN links. A preview uses the production headers and registers the service worker, but its origin is separate, so it has its own installed app, saved progress and offline cache.
+
+When the PR is closed or merged, the workflow removes the preview environment and marks the comment closed. PRs from forks and Dependabot never receive the deploy token, so they get no preview. The Free plan allows at most three preview environments at a time. If three PRs already have previews, deploying a fourth fails with a red `preview` check; the production deployment and other PRs are unaffected. To free a slot, close an unused PR, or delete its environment in the Azure portal under **Environments**, then rerun the failed job.
+
 ### Slack release notifications
 
 The independent [release observer](.github/workflows/release-slack.yml) reports

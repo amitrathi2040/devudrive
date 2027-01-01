@@ -5,8 +5,8 @@ const {readFileSync,mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
-const capture=process.argv[2]==='--capture';
-const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
+const capture=process.argv[2]==='--capture',skipShots=process.argv[2]==='--skip-shots';
+const before=(capture||skipShots)&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const out='docs/review/crash-scene';
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
@@ -15,8 +15,8 @@ const server=createServer((req,res)=>{
 });
 // Public streets near named Kachiguda landmarks.
 const places={station:[78.49855,17.38985],market:[78.4751,17.3913]};
-async function open(browser,base=false){
- const page=await browser.newPage({viewport:{width:1280,height:800}});
+async function open(browser,base=false,phone=false){
+ const page=await browser.newPage({hasTouch:phone,isMobile:phone,viewport:phone?{width:390,height:844}:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>{if(!errors.length)console.error(e);errors.push(e.message)});
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
  await page.getByRole('button',{name:/Start ride/}).click();
@@ -77,6 +77,40 @@ async function check(browser){
  }
  assert.deepEqual(errors,[]);await page.close();
 }
+async function skipCheck(browser,phone,base=false){
+ const {page,errors}=await open(browser,base,phone);
+ const press=selector=>phone?page.tap(selector):page.click(selector);
+ const shot=async stage=>{if(skipShots)await page.screenshot({path:`docs/review/skip-crash/${phone?'phone':'desktop'}-${stage}.jpg`,quality:86})};
+ await collide(page,places.station,9);
+ await run(page,6,null);
+ assert(await page.evaluate(()=>!!crash?.amb));
+ await shot(base?'before':'after');
+ if(!base){
+  const damage=await page.evaluate(()=>damageLevel());assert(damage>0);
+  await press('#skipCrash');
+  assert(await page.evaluate(()=>!crash&&!siren&&!trip.police&&!crashGroup.children.length&&$('incident').hidden&&!trip.walkers.some(p=>p.crowd||p.temp)));
+  assert.equal(await page.evaluate(()=>damageLevel()),damage);
+  assert.equal((await collide(page,places.station,5)).tier,1);
+  await press('#alwaysSkipCrash');
+  assert(await page.evaluate(()=>!crash&&JSON.parse(localStorage.getItem(storage)).skipCrashes));
+  await page.reload();await page.getByRole('button',{name:/Start ride/}).click();await page.waitForFunction(()=>trip?.loaded);
+  const prior=await page.evaluate(()=>damageLevel());
+  assert.equal((await collide(page,places.station,9)).tier,0);
+  assert(await page.evaluate(n=>damageLevel()>n&&!trip.v&&!crash&&$('incident').hidden,prior));
+  if(phone){
+   await press('#moreControls');await press('#phoneRideSettings summary');
+   await press('[data-setting="skipCrashes"]');await press('#moreControls');
+  }else{
+   await page.reload();await page.getByRole('button',{name:'Settings',exact:true}).click();
+   await page.getByRole('button',{name:/Skip crash scenes/}).click();
+   await page.reload();await page.getByRole('button',{name:/Start ride/}).click();await page.waitForFunction(()=>trip?.loaded);
+  }
+  assert.equal((await collide(page,places.station,9)).tier,2);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(storage)).skipCrashes),false);
+  console.log(phone?'phone':'desktop','skip once, always skip, damage, reload and settings reset passed');
+ }
+ assert.deepEqual(errors,[]);await page.close();
+}
 async function views(browser,base){
  const {page,errors}=await open(browser,base);mkdirSync(out,{recursive:true});
  if(base){
@@ -101,6 +135,7 @@ server.listen(0,'127.0.0.1',async()=>{
  try{
   browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   await check(browser);
+  for(const phone of [false,true]){if(skipShots)await skipCheck(browser,phone,true);await skipCheck(browser,phone)}
   if(capture){await views(browser,false);await views(browser,true)}
  }catch(error){console.error(error);process.exitCode=1}finally{await browser?.close();server.close()}
 });

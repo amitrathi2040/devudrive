@@ -23,6 +23,9 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Camera / look around | C / Q / E | View selector / left and right |
 | Manual shift | Shift + ↑ or ↓ | + / − |
 | Stop and fix the vehicle in one go | G | Repair |
+| Skip the current crash scene | K | Skip |
+
+**Always skip** skips this scene and future crash scenes in this browser. Turn **Skip crash scenes** off in Settings (on a phone, **⋯ → Settings & tips**) to see them again. Skipping keeps collision damage; use Repair to fix it.
 
 Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Turn on **Three-step repair game** there if you want the workshop instead of one-tap repairs. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
 

@@ -40,7 +40,11 @@ const centre=(page,id)=>page.evaluate(id=>{const b=$(id).getBoundingClientRect()
   const hint=await page.evaluate(()=>({walk:$('dismount').innerText.trim(),shown:[...document.querySelectorAll('.keyhint')].some(e=>e.offsetParent)}));
   assert.equal(hint.walk,'Walk');assert(!hint.shown,'no visible key hints on touch');
   // Phones render lighter, and slow frames step resolution then shadows down.
-  const load=await page.evaluate(()=>{const first={ratio:renderer.getPixelRatio(),shadows:renderer.shadowMap.enabled,soft:renderer.shadowMap.type===T.PCFSoftShadowMap};
+  const load=await page.evaluate(()=>{
+   // The preceding drive may already have triggered the governor on a busy GPU.
+   // Start the synthetic frame sequence from the same state as a quality reset.
+   renderScale=1;slowShadows=false;frameSamples=[];resize();
+   const first={ratio:renderer.getPixelRatio(),shadows:renderer.shadowMap.enabled,soft:renderer.shadowMap.type===T.PCFSoftShadowMap};
    const steps=[];for(let k=0;k<4;k++){frameSamples=[];for(let i=0;i<90;i++)governFrames(40);steps.push([+renderer.getPixelRatio().toFixed(2),renderer.shadowMap.enabled])}
    frameSamples=[];for(let i=0;i<90;i++)governFrames(16);return {first,steps,after:+renderer.getPixelRatio().toFixed(2)}});
   assert(load.first.ratio<=1.25&&load.first.shadows&&!load.first.soft,`phone start ${JSON.stringify(load.first)}`);

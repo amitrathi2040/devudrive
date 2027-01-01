@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright-core');
 const assert=require('node:assert/strict');
 
-async function drive(reduce){
+async function drive({reduce,phone}){
   await loadNeighborhood();
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
   const rows=[],dt=1/30,origin=[78.498936,17.38936];
@@ -77,10 +77,15 @@ async function drive(reduce){
   check(brake.v===0&&brake.travel>8&&brake.travel<10&&coast.v>10&&coast.v<12&&squeals===1,'brake/coast/audio');
   rows.push(`Brake: ${brake.travel.toFixed(1)} m vs coast ${coast.travel.toFixed(1)} m / pitch ${pitch} rad / 1 tone`);
 
+  if(phone){
+    const fast=reset();save.damage[0]=100;fast.v=32;tick();
+    check(fast.v>=32&&save.damage[0]===100,'desktop wear slowed phone');
+  }
   const hit=reset(),target=traffic(15);hit.v=10;
   for(let i=0;i<90&&hit.v;i++)tick();
   check(hit.v===0&&target.v===0&&target.progress>16&&target.contactCar===streetCar&&
-    -hit.z<target.progress&&damageLevel()>0&&streetCar.userData.scuffs.visible,'direct hit');
+    -hit.z<target.progress,'direct hit');
+  check(phone?!damageLevel()&&!streetCar.userData.scuffs:damageLevel()>0&&streetCar.userData.scuffs.visible,'impact wear');
   tick();const kick=feedback('impact');
   check(impacts===1,'expected one impact burst');
   rows.push(`Contact: both stopped / damage ${damageLevel()} / pitch ${kick} rad / 1 burst`);
@@ -115,7 +120,7 @@ async function main(){
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute());
       await page.goto('http://localhost/');
-      lines.push('',`${profile} · ${reduce?'Reduced motion':'Standard motion'}`,...await page.evaluate(drive,reduce));
+      lines.push('',`${profile} · ${reduce?'Reduced motion':'Standard motion'}`,...await page.evaluate(drive,{reduce,phone:!!options.hasTouch}));
       assert.deepEqual(errors,[]);await page.close();
     }
     console.log(lines.join('\n'));

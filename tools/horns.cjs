@@ -92,8 +92,8 @@ async function check(browser){
    await page.evaluate(()=>{save.tips=false;trip.tipAt=clock-1;rideTips(trip)});
    assert.equal(await page.locator('#rideTip').isVisible(),false);
    await page.evaluate(()=>{leaveCity();start(-1)});
-   await page.keyboard.press('KeyR');
-   assert.equal(await page.evaluate(()=>player.gear),-1,'Academy R still selects reverse');
+   await page.keyboard.press('KeyB');
+   assert.equal(await page.evaluate(()=>player.gear),-1,'Academy B still selects reverse');
    await page.keyboard.down('h');await page.waitForFunction(()=>hornVoice!==null);
    await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>hornVoice),null,'Academy pause stops sound');
   }

@@ -199,7 +199,47 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 <canvas id="cluster" width="840" height="364" hidden aria-label="Movable speed, RPM, gear, fuel and odometer display" title="Drag to move · double-click to reset"></canvas>
 <section id="local" hidden aria-label="Real route practice">
  <div id="cityMap"></div>
-  <article id="rideLoading" hidden style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:9"><small>Devu Drive</small><p id="loadText" role="status">Loading streets…</p><button onclick="leaveCity()">Menu</button></article>
+  <style>
+   #rideLoading{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse at 50% 46%,#194359,#071422 72%);text-align:center}
+   #rideLoading svg{width:min(420px,88vw,100vh);height:auto;max-height:46vh}
+   #loadText{max-width:min(90vw,440px);color:#f7ffef;font:800 clamp(20px,4vw,29px)/1.2 system-ui;letter-spacing:-.03em}
+   #rideLoading button{min-width:86px;min-height:44px;background:#0b1b29;color:#d1ff48}
+   @keyframes autoBounce{to{transform:translateY(-2px)}}
+   @keyframes streetPass{to{transform:translateX(-420px)}}
+   @keyframes dashPass{to{stroke-dashoffset:56}}
+   @media(prefers-reduced-motion:no-preference){
+    #rideLoading:not(.failed) .rickshaw{animation:autoBounce .24s ease-in-out infinite alternate}
+    #rideLoading:not(.failed) .skyline{animation:streetPass 6s linear infinite}
+    #rideLoading:not(.failed) .laneDash{animation:dashPass .38s linear infinite}
+   }
+  </style>
+  <section id="rideLoading" hidden>
+   <svg viewBox="0 0 420 180" aria-hidden="true">
+    <defs>
+     <clipPath id="rideWindow"><rect x="3" y="3" width="414" height="174" rx="54"/></clipPath>
+     <g id="rideSkyline" fill="#34707c">
+      <path d="M0 144V90h44V63h40v50h29V82h56v28h55V68h40v22h32V58h68v48h56v38Z"/>
+      <path stroke="#80b9b0" stroke-width="10" stroke-dasharray="8 7" d="M50 76h29m222-4h60m-60 18h60M118 95h42"/>
+      <path fill="#143948" d="M0 144v-28h78V93h48v19h43V91h36v30h52v-17h72v15h91v25Z"/>
+      <g fill="#efbb7c"><path d="M10 144V86h22v58m44 0V86h22v58M14 86V60q7-20 14 0v26m52 0V60q7-20 14 0v26M25 96h60v48H72v-18q-17-34-34 0v18H25Z"/><path stroke="#ffdf9f" stroke-width="5" d="M8 85h26m40 0h26M10 68h22m44 0h22"/></g>
+     </g>
+    </defs>
+    <g clip-path="url(#rideWindow)">
+     <rect width="420" height="180" fill="#68b8c1"/><circle cx="318" cy="58" r="37" fill="#ffe295"/>
+     <g class="skyline"><use href="#rideSkyline"/><use href="#rideSkyline" x="420"/></g>
+     <path fill="#091d2c" d="M0 143h420v37H0z"/><path class="laneDash" stroke="#e4f2da" stroke-width="4" stroke-dasharray="30 26" d="M0 164h420"/>
+     <g class="rickshaw" stroke="#091d2c" stroke-width="4" stroke-linejoin="round">
+      <path fill="#ffbf31" d="M158 134V88q0-14 15-14h58q11 0 15 12l12 30 10 5v14Z"/>
+      <path fill="#132835" d="M156 95V81q0-14 15-14h60q14 0 17 15h-83v13Z"/>
+      <path fill="#254658" d="M171 88h42v28h-42zM223 88h16l10 24h-26Z"/>
+      <path stroke="#96d5cf" d="M178 92h23m28 0h7"/><path stroke="#165a44" stroke-width="7" d="M159 124h81"/>
+      <circle cx="179" cy="137" r="12" fill="#bbcbd1" stroke-width="8"/><circle cx="249" cy="137" r="12" fill="#bbcbd1" stroke-width="8"/>
+      <circle cx="261" cy="121" r="5" fill="#fff5bc" stroke-width="2"/>
+     </g>
+    </g>
+   </svg>
+   <p id="loadText" role="status">Beep beep!</p><button onclick="leaveCity()">Menu</button>
+  </section>
   <article id="workshop" hidden role="dialog" aria-modal="true" aria-labelledby="repairName"><header><small>Devu Garage · Pit stop</small><button id="leaveShop" onclick="exitShop()">Leave</button></header><h3 id="repairName"></h3><div id="repairTasks"></div><div id="bench"></div><p id="repairStatus" aria-live="polite"></p><progress id="repairProgress" max="3" value="0" aria-label="Repair progress"></progress><button class="primary" id="repairDone" onclick="finishRepair()" hidden disabled>Back to street</button></article>
  <article id="roamPanel" hidden><small>Explore · Kachiguda</small><h3 id="hereLabel"></h3><p id="inspectPlace" aria-live="polite">Tap a street to learn its name. The blue pin is where you paused.</p><div class="row"><button class="primary" onclick="resumeRoam()">Resume</button><button onclick="centerRoam()">Find me</button><button onclick="endRoam(true)">Rides</button><button onclick="endRoam(false)">Menu</button></div>
   <style>
@@ -1492,13 +1532,17 @@ async function enterMap(index,school=false,roam=false){
  closeAtlas();quickSchool=school;$('region').selectedIndex=index;$('cityName').textContent=atlasCities[index][0];
   state='plan';menu.hidden=true;$('local').hidden=false;
  const direct=!!pendingRide||roam;
- $('rides').hidden=true;$('planner').hidden=direct;$('rideLoading').hidden=!direct;$('loadText').textContent='Loading streets…';
+  $('rides').hidden=true;$('planner').hidden=direct;$('rideLoading').hidden=!direct;$('rideLoading').classList.remove('failed');$('loadText').textContent='Beep beep!';
   if(city){city.resize();if(cityReady)openRegion();return}
  try{await loadMapLibrary();if(state!=='plan'||city)return;
   city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
-  city.on('error',()=>{$('cityAlert').hidden=false;$('cityAlert').textContent='Some map data could not load. Check your connection and reload if streets are missing.'});
-  city.on('load',()=>{
+  city.on('error',()=>{
+   if(!cityReady&&!$('rideLoading').hidden){$('rideLoading').classList.add('failed');$('loadText').textContent='Map unavailable. Try reloading.';return}
+   $('cityAlert').hidden=false;$('cityAlert').textContent='Some map data could not load. Check your connection and reload if streets are missing.'
+  });
+  // Local rides use the bundled streets. Do not wait for remote basemap tiles to paint.
+  city.once('style.load',()=>{
    city.addSource('practice',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    city.addSource('jolts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
    city.addLayer({id:'jolt-areas',type:'circle',source:'jolts',paint:{'circle-color':['match',['get','severity'],'SEVERE','#ff532e','MAJOR','#fa9731','#fbc651'],'circle-opacity':.16,'circle-stroke-color':'#d34b21','circle-stroke-opacity':.58,'circle-stroke-width':1,'circle-radius':['interpolate',['exponential',2],['zoom'],10,1.03,22,4216]}},'building');
@@ -1513,7 +1557,7 @@ async function enterMap(index,school=false,roam=false){
    if(city.getLayer('local-labels')&&!$('conditions').open){const hit=city.queryRenderedFeatures(e.point,{layers:['local-labels']})[0];if(hit){setPin(hit.geometry.coordinates,hit.properties.name);return}}
    const report=areaSummary(coords);if(report||$('conditions').open){$('conditions').open=true;$('joltNote').textContent=report||'No recent area report here.'}
   }})
- }catch(e){library=null;statusText(e.message);$('loadText').textContent=e.message}
+ }catch(e){library=null;statusText(e.message);$('rideLoading').classList.add('failed');$('loadText').textContent=e.message}
 }
 function openRegion(){
  const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;
@@ -4041,8 +4085,8 @@ function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planne
  if(volume){volume.gain.value=0;wind.gain.value=0}city.setPadding({top:0,bottom:0,left:0,right:0});placing=false;activePhoto=null;$('photoCue').hidden=true;$('roadWheel').hidden=mode!=='ride';[...markers,...photoPins].forEach(m=>{const e=m.getElement();e.hidden=mode==='ride'||'failed' in e.dataset});stopSpeech()
 }
 async function startRoam(direct=false){
- const status=direct?$('loadText'):$('rideReady');status.textContent='Loading streets…';const data=await loadNeighborhood();if(state!=='plan'||(!direct&&$('rides').hidden))return;
- if(!data){status.textContent='Local map unavailable. Check your connection and try again.';return}
+ const status=direct?$('loadText'):$('rideReady');if(!direct)status.textContent='Beep beep!';const data=await loadNeighborhood();if(state!=='plan'||(!direct&&$('rides').hidden))return;
+ if(!data){$('rideLoading').classList.add('failed');status.textContent='Map unavailable. Go back and retry.';return}
  $('rides').hidden=true;clearRoute();markers.forEach(m=>m.remove());markers=[];pins=[];
    const abids=direct&&rideIndex===-2,origin=abids?[78.476217926,17.390675390]:[78.498936,17.38936];
   trip={roam:true,from:abids?'Abids Road':'Kacheguda Railway Station',spawnHeading:abids?3.057899197:undefined,points:[origin],distances:[0],length:0,turns:[]};ride(false,true)
@@ -4144,23 +4188,30 @@ const mobility=document.createElement('div');mobility.id='mobility';$('guidance'
 mobility.innerHTML='<select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
 const honk=document.createElement('button');honk.id='honk';honk.title='Hold to sound the selected vehicle’s horn or bell';honk.setAttribute('aria-keyshortcuts','H');honk.setAttribute('aria-pressed','false');$('repair').before(honk);
 // Reports of what doesn't match the real street, kept on this device (#130). Agents turn exported reports into tested corrections.
-const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
+const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['width','Road width is wrong'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
 function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey));return Array.isArray(list)?list:[]}catch{return []}}
 for(const w of wrongReports())if(w.kind==='noDivider')for(const id of w.ways||[])undividedWays.add(id);
 const wrongButton=document.createElement('button');wrongButton.id='wrongHere';wrongButton.textContent='Wrong here?';wrongButton.title='Tell us what doesn’t match the real street';$('repair').before(wrongButton);
 const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';document.body.append(wrongDialog);
 wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3>
- <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin" required> ★ Save a landmark here</label>
+ <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin"> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
  <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
- <textarea id="wrongNote" aria-label="Optional report note" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
+ <div id="wrongHelp">Choose an option or type a note. A note alone saves as Other.</div>
+ <textarea id="wrongNote" aria-label="Optional report note" aria-describedby="wrongHelp" maxlength="200" rows="2" placeholder="What is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
  <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
 const wrongForm=wrongDialog.querySelector('form');
+function reportKind(){
+ const kind=wrongForm.elements.wrongKind.value;
+ if(kind==='pin')return $('wrongName').value.trim()?'pin':'';
+ return kind||($('wrongNote').value.trim()?'other':'');
+}
 function wrongChoice(){
- const kind=wrongForm.elements.wrongKind.value,pin=kind==='pin';
+ const pin=wrongForm.elements.wrongKind.value==='pin';
+ $('wrongHelp').hidden=pin;
  $('wrongPin').hidden=!pin;$('wrongNote').hidden=pin;$('wrongError').textContent='';
- $('wrongSave').textContent=pin?'Save landmark':'Save report';$('wrongSave').disabled=!kind||pin&&!$('wrongName').value.trim()
+ $('wrongSave').textContent=pin?'Save landmark':'Save report';$('wrongSave').disabled=!reportKind()
 }
 wrongForm.oninput=wrongChoice;
 wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -4183,7 +4234,7 @@ function reportWrong(r){
  $('wrongDownload').textContent=`Download reports (${wrongReports().length})`;$('wrongDownload').disabled=!wrongReports().length;
  wrongForm.onsubmit=e=>{
   if(e.submitter?.value==='cancel')return;
-  e.preventDefault();const kind=wrongForm.elements.wrongKind.value;if(!kind)return;
+  e.preventDefault();const kind=reportKind();if(!kind)return;
   if(kind==='pin'){
    if(!position?.every(Number.isFinite)){$('wrongError').textContent='Position unavailable. Try again after the ride starts.';return}
    if(!saveFavorite($('wrongName').value.trim(),position,$('wrongError')))return;
@@ -4905,6 +4956,10 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);
+// Warm the default ride while choosing a vehicle. Reuse the in-flight request on Start.
+if(!navigator.connection?.saveData&&location.protocol!=='file:')requestAnimationFrame(()=>{
+ if(state==='home')loadNeighborhood();
+});
 </script>
 <script>
 if(typeof window.THREE?.Vector3==='function'){

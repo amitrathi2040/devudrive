@@ -39,6 +39,8 @@ test('closing marks the comment closed only after the advertised preview stops s
   assert.deepEqual(probes, [url, url, url]);
   assert.match(body(calls[1]), /Preview closed/);
   assert(!body(calls[1]).includes('azurestaticapps'));
+  assert.match(body(calls[1]), /Removed by \[cleanup run 7\]/);
+  assert(!/Last build/.test(body(calls[1])));
 });
 
 test('a preview still served after cleanup fails and keeps the live link', async () => {

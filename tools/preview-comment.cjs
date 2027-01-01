@@ -44,7 +44,7 @@ async function previewComment(env = process.env, gh = github, gone = previewGone
       `This address stays the same for this PR. Each push replaces its contents. Current build: PR head \`${sha}\`, [run ${run}](${runLink}).`,
       'Use it for review and look-checks instead of commit-specific links. It uses the production headers and service worker, with its own origin and offline cache.'].join('\n')
     : [MARKER, '**Preview closed.** This PR was closed, so its Azure preview environment was removed.',
-      `Last build: PR head \`${sha}\`, [run ${run}](${runLink}).`].join('\n');
+      `Removed by [cleanup run ${run}](${runLink}) when the PR closed at head \`${sha}\`.`].join('\n');
   if (ids.length) {
     gh(['api', '--method', 'PATCH', `repos/${repo}/issues/comments/${ids[0]}`, '-f', `body=${body}`]);
     return `Updated preview comment ${ids[0]}`;

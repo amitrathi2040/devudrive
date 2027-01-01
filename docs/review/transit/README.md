@@ -12,7 +12,13 @@ Each polyline follows selected vertices on one track, rounded to microdegrees re
 
 The top-right dashboard map and its enlarged view now draw dashed Indian Railways tracks from the local pack and solid Hyderabad Metro tracks from the mapped running lines, before the deck offset. The key shows only lines in view. These are orientation aids, not routing or platform data; the [business audit](../../business-coverage.md) does not justify new shop pins.
 
-Run `node tools/rail-map.cjs` with Chrome and `playwright-core`. It checks top-right placement, visible rail styles and labels at Kacheguda Railway Station, Sultan Bazar and Gandhi Bhavan, and phone tap-to-enlarge. `--capture 7fb70dc` also saves matched mini-map evidence.
+## Pillar identifiers (#208)
+
+The checked-in rail layer contains 92 railway and 11 platform polylines, with no support coordinates or identifiers. The separate Metro extract above contains running lines and station nodes, not surveyed pillars. The model starts its support estimate 12 m along the line and repeats it every 26 m; this spacing cannot establish pillar locations or IDs.
+
+The [operator's network map](https://ltmetro.com/metro-network-map/) and [Chikkadpally station page](https://ltmetro.com/stations/chikkadpally/) are useful for stations and access, not a reusable georeferenced pillar inventory. A [third-party directory](https://hyderabadmetromap.com/hyderabad-metro-station-list/) advertises pillar numbers for station orientation but does not establish surveyed support positions or reuse rights. No rights-cleared source pairing in-scope pillar IDs with individual positions was verified. Metro supports remain unnumbered, and the map key marks them as estimated without implying that the mapped track is surveyed support data. Field verification is tracked in [#150](https://github.com/amitrathi2040/devudrive/issues/150).
+
+Run `node tools/rail-map.cjs` with Chrome and `playwright-core`. It checks rail styles, the Metro-only estimate notice, and phone map opening. `--capture-pillars b5c44c9` saves matched desktop and emulated phone views near Sultan Bazar.
 
 ## Matching Chrome captures
 

@@ -136,7 +136,15 @@ async function quickRepair(browser,mobile){
       const t=streetFleet[0];t.v=0;trip.impactUntil=0;trip.v=10;mappedImpact(t);
     },model);
     await page.waitForFunction(()=>crash?.smoke.some(m=>m.material.opacity>0)&&damageLevel()>0);
-    if(mobile)await page.tap('#repair');else await page.keyboard.press('g');
+    if(mobile){
+      const menu=page.getByRole('button',{name:'Ride menu'});
+      const repair=page.getByRole('button',{name:/^\d+% damage · Repair$/});
+      assert.equal(await menu.getAttribute('aria-expanded'),'false');
+      assert.equal(await repair.isVisible(),false);
+      await menu.tap();
+      await repair.tap();
+      if(await menu.getAttribute('aria-expanded')==='true')await menu.tap();
+    }else await page.keyboard.press('g');
     await page.waitForFunction(()=>!$('repairNotice').hidden,null,{timeout:3000});
     assert.deepEqual(await page.evaluate(()=>{
       const saved=JSON.parse(localStorage.getItem(storage)).damage;
@@ -148,7 +156,7 @@ async function quickRepair(browser,mobile){
   await page.reload();
   assert.deepEqual(await page.evaluate(()=>[save.damage[7],save.damage[0],save.damage[5]]),[0,0,17]);
   assert.deepEqual(errors,[]);await page.close();
-  return `${mobile?'Touch':'Keyboard'}: mapped car/motorcycle repair cleared crash smoke and survived reload`;
+  return `${mobile?'Touch Ride menu':'Keyboard'}: mapped car/motorcycle repair cleared crash smoke and survived reload`;
 }
 
 async function slowGrid(browser,mobile){
@@ -203,8 +211,9 @@ server.listen(0,'127.0.0.1',async()=>{
     const lines=[`Vehicle contact and repair / Chrome ${browser.version()}`];
     for(const mobile of [false,true])lines.push(await check(browser,mobile),await quickRepair(browser,mobile),await slowGrid(browser,mobile));
     console.log(lines.join('\n'));
-    if(process.argv.includes('--capture')){
-      const dir='docs/review/vehicle-contact';
+    const capture=process.argv.indexOf('--capture');
+    if(capture!==-1){
+      const dir=process.argv[capture+1]||'docs/review/vehicle-contact';
       fs.mkdirSync(dir,{recursive:true});
       const report=await browser.newPage({viewport:{width:1080,height:240}});
       await report.setContent('<style>body{background:#122034;color:#bcffe0;margin:26px}pre{font:17px/1.55 monospace}</style><pre></pre>');

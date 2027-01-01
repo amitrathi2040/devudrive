@@ -6,7 +6,7 @@ The Commons [entrance steps photograph](https://commons.wikimedia.org/wiki/File:
 
 The 2026-12-31 08:36 UTC extract (© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL) associates [Shree Shyam Baba Mandir](https://www.openstreetmap.org/node/2447311750) and [Hanuman Temple](https://www.openstreetmap.org/node/2447312068) with [way 351125336](https://www.openstreetmap.org/way/351125336). The second pin is about 43 m east and 27 m north of the first. These are worship points, not surveyed entrances. Shared access, separate gates and visibility from the road remain open questions.
 
-The scene keeps both places as mapped pins within an estimated generic shell, not as named street entrances. The earlier version rendered a striped tower beside the Shyam pin and attached a Hanuman nameboard to a procedurally selected wall. The sources do not support either placement or the tower design. The shared block also does not receive estimated shops.
+Before #211 the scene kept both places as mapped pins within an estimated generic shell. A still earlier version rendered a striped tower beside the Shyam pin and attached a Hanuman nameboard to a procedurally selected wall. The sources do not support either placement or the tower design. The shared block receives no estimated shops.
 
 ## Shyam photo references (#53, 1 January 2027)
 
@@ -14,11 +14,17 @@ In **Plan your drive**, scroll below **Try Kachiguda → Jagdish Market** and ex
 
 These three Telugu-titled files and the 2012 shrine above were all four files in the [Commons category](https://commons.wikimedia.org/wiki/Category:Shri_Shyam_Baba_Mandir,_Kachiguda) at review. The [committee history](https://www.shyammandirkachiguda.com/about-us) dates the consecration, not the exterior. Its [gallery](https://www.shyammandirkachiguda.com/gallery) supplied no dated street comparison. Camera offsets and headings relative to the road remain unknown. Do not project the canopy, pillars or flags onto the shared street wall.
 
+## Inferred courtyard (#211)
+
+The 2024 steps view shows dark treads, a centre rail, a curved ribbed cover with bright strips and yellow flags. The courtyard view shows painted column bands and an arched detail above them; the detail view shows the ringed gold-coloured shaft, stepped base and alternating floor tiles. The committee homepage shows devotional imagery, not a street approach. The game uses original primitives, no photo pixels. Flags may be temporary.
+
+The west courtyard is anchored to the Shyam point. Its orientation, heights, spacing, colours, pavilion silhouette, lighting and low perimeter are **inferred for visibility**. The closed collision polygon stays intact. There is no street opening. A plain estimated volume encloses the eastern Hanuman point. Generated trees are omitted in the immediate approach sightline. This does not verify an actual view, access route or entrance.
+
 ## Repeat the comparison
 
-From the root with Node 22+, Chrome, resolvable `playwright-core` and network for the game's libraries, run `node docs/temple-check.cjs`. Add `--compare 7fb70dc` to save a label-free, before-and-after comparison across revisions. The script uses a temporary loopback port, seeded contexts, baked geometry, hidden traffic fleet and no external photo pixels. It checks road vertices, pin associations, the shared outline, absence of named street geometry, walking camera, browser errors, and blank or duplicate frames. It prints longitude/latitude, heading clockwise from north and pitch in radians, and vertical FOV in degrees.
+From the root with Node 22+, Chrome, resolvable `playwright-core` and network for the game's libraries, run `node docs/temple-check.cjs`. Add `--compare 9bc084a` to save label-free driving comparisons under `docs/review/shyam/`. Each pair shows the eastbound chase camera on way 312540652 (look left of the road), then a westbound right glance on way 238196322. Day precedes night. Portrait crops the forward view; use the glance to see the full court. These are staged WebGL frames with the traffic fleet hidden, without the HUD, on desktop and emulated Pixel 7. The script checks both worship pins, the shared outline, the inset model bounds, camera, browser errors and blank or duplicate frames. It measures visibility by hiding the model and individual cue batches and comparing pixels at the same pose.
 
-Compare [street before](review/temples/street-before.jpg) and [street after](review/temples/street-after.jpg). Each cell is 720 × 405 at 1.62 m. Rows move east to west along [Station Road](https://www.openstreetmap.org/way/238196322); columns face Shyam and Hanuman respectively. In rows 3 and 4 the invented tower is gone; a camera aimed at a pin is not necessarily aimed at a door. The earlier [labelled](review/temples/before.jpg) and [label-free](review/temples/after.jpg) views from the same `a3abaf2` build are retained as historical evidence.
+Historical #6 comparison: [street before](review/temples/street-before.jpg) and [street after](review/temples/street-after.jpg). Each cell is 720 × 405 at 1.62 m. Rows move east to west along [Station Road](https://www.openstreetmap.org/way/238196322); columns face Shyam and Hanuman respectively. In rows 3 and 4 the invented tower is gone; a camera aimed at a pin is not necessarily aimed at a door. The earlier [labelled](review/temples/before.jpg) and [label-free](review/temples/after.jpg) views from the same `a3abaf2` build are retained as historical evidence.
 
 ## Evidence needed before changing geometry
 

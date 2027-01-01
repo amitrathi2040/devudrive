@@ -2,14 +2,9 @@
 // Rider contact and steered front ends (#7): hands stay on the grips through full lock, feet on the pegs,
 // hips on the seat, commuter forks turn about the front axle, and car calipers steer without spinning.
 const {chromium}=require('playwright-core');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):readFileSync('public/index.html'));
-});
+const server=gameServer();
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});

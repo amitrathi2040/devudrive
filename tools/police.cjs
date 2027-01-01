@@ -7,10 +7,7 @@ const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/inde
 async function check(browser,phone,view){
  const page=await browser.newPage({viewport:phone?{width:844,height:390}:{width:1280,height:800},isMobile:phone,hasTouch:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('http://localhost:8119/**',route=>{
-  if(route.request().url().endsWith('kachiguda.json'))return route.fulfill({path:'public/kachiguda.json'});
-  return route.fulfill({contentType:'text/html; charset=utf-8',...view?{body:before}:{path:'public/index.html'}})
- });
+ await page.route('http://localhost:8119/**',require('./game-fixture.cjs').gameRoute({'/':view&&before}));
  await page.goto('http://localhost:8119/');
  await page.getByRole('button',{name:/Start ride/}).click();
  await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length);

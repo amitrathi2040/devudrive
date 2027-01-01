@@ -2,17 +2,13 @@
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv.includes('--capture'),out='docs/review/vehicle-horns';
 const html=readFileSync('public/index.html','utf8');
 const before=capture?execFileSync('git',['show','HEAD:public/index.html'],{maxBuffer:4000000}):null;
 const source=html.slice(html.indexOf('const hornProfiles='),html.indexOf('function hornFrame('));
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:html);
-});
+const server=gameServer({'/before':before,'/':html});
 async function open(browser,phone=false,base=false){
  const page=await browser.newPage({viewport:phone?{width:412,height:915}:{width:1280,height:800},hasTouch:phone,isMobile:phone});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));

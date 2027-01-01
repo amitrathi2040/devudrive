@@ -1,15 +1,10 @@
 // Chrome + playwright-core. Public examples only; --capture BASE_SHA records the planner comparison.
 const {chromium}=require('playwright-core');
-const {readFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const server=require('node:http').createServer((req,res)=>{
-  const map=req.url==='/kachiguda.json';
-  res.setHeader('Content-Type',map?'application/json':'text/html; charset=utf-8');
-  res.end(req.url==='/before'?before:readFileSync(map?'public/kachiguda.json':'public/index.html'));
-});
+const server=require('./game-fixture.cjs').gameServer({'/before':before,'/after':()=>require('node:fs').readFileSync('public/index.html')});
 async function check(browser,mobile,version){
   const page=await browser.newPage({hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
   const errors=[];let online=0;

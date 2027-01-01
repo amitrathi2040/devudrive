@@ -43,6 +43,12 @@ The local game uses `public/index.html` and `public/kachiguda.json`. Run `node p
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
 
+### Install and ride offline
+
+Open Devu Drive online first. On Chrome, open **Controls** and choose **Install Devu Drive** when available; on iOS Safari use **Share → Add to Home Screen**. Open the installed app online and wait until **Controls** shows **Offline ride ready**. Afterward, the local ride and its street data work offline. Live basemap tiles, city search, online routing, and reports still need a connection. When **Update available** appears in the menu, choose **Reload** when you're ready; the game won't interrupt a ride.
+
+With Chrome and `playwright-core` installed, run `node tools/pwa.cjs` to rehearse installability, offline play and updates on a fresh localhost origin. `--capture --baseline SHA` also writes comparison screenshots under `docs/review/pwa/`. The online warm-up needs jsDelivr. The hot-reload server (`node preview.cjs`) intentionally does not register a worker.
+
 With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally.
 
 ## Neighborhood coverage

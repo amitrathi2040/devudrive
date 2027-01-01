@@ -1,6 +1,5 @@
 // Run from the repository root with Chrome and playwright-core installed.
 const { chromium } = require('playwright-core');
-const http = require('node:http');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
@@ -198,12 +197,7 @@ async function slowGrid(browser,mobile){
   return `${mobile?'Touch bicycle':'Keyboard car'}: 125 ms grid callbacks, head-on stop (${hit}% damage), hold and reload`;
 }
 
-const server=http.createServer((req,res)=>{
-  const map=req.url==='/kachiguda.json';
-  if(!map&&req.url!=='/')return res.writeHead(404).end();
-  res.setHeader('Content-Type',map?'application/json':'text/html; charset=utf-8');
-  fs.createReadStream(map?'public/kachiguda.json':'public/index.html').pipe(res);
-});
+const server=require('./game-fixture.cjs').gameServer();
 server.listen(0,'127.0.0.1',async()=>{
   let browser;
   try {

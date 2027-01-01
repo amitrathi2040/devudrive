@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture',out='docs/review/transport';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
@@ -12,11 +12,7 @@ if(process.env.MODEL_SHA){
  const source=execFileSync('git',['show',`${process.env.MODEL_SHA}:public/index.html`],{encoding:'utf8',maxBuffer:4000000});
  html=html.replace(/function ambulanceModel\(\)[\s\S]*?(?=function sirenSound)/,()=>source.slice(source.indexOf('function ambulanceSigns()'),source.indexOf('function sirenSound')));
 }
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:html);
-});
+const server=gameServer({'/before':before,'/':html});
 async function run(browser,mobile,base){
  const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:844,height:390}:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));

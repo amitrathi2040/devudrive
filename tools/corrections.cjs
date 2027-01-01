@@ -3,13 +3,9 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const capture=process.argv.includes('--capture');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(req.url==='/before'?execFileSync('git',['show','origin/main:public/index.html'],{maxBuffer:1e7}):readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer({'/before':()=>execFileSync('git',['show','origin/main:public/index.html'],{maxBuffer:1e7})});
 async function check(browser,mobile,before=false){
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));

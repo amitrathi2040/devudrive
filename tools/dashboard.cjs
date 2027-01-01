@@ -1,15 +1,10 @@
 // Run with Chrome and playwright-core. Optional --capture writes public example views only.
 const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const file=process.env.GAME_FILE;
-const server=createServer((req,res)=>{
- const json=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',json?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(json?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer();
 async function check(browser,mobile){
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);

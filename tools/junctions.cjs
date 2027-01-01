@@ -65,7 +65,7 @@ async function mappedJunction(){
 async function check(browser,mobile){
   const page=await browser.newPage({hasTouch:mobile,isMobile:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('http://localhost/**',route=>route.fulfill({path:route.request().url().endsWith('/kachiguda.json')?'public/kachiguda.json':'public/index.html'}));
+  await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute());
   await page.addInitScript(()=>{
     const voice={lang:'en-IN',name:'Test navigation',localService:true,voiceURI:'fixture'};
     window.navigationCalls=0;

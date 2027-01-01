@@ -3,16 +3,12 @@
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture'&&process.argv[3];
 const before=capture&&execFileSync('git',['show',`${capture}:public/index.html`],{maxBuffer:4000000});
 const out='docs/review/street-names',station=[78.498936,17.38936];
-const server=createServer((req,res)=>{
- const data=['/kachiguda.json','/street-names.json'].includes(req.url);
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public'+req.url):req.url==='/before'?before:readFileSync('public/index.html'));
-});
+const server=gameServer({'/before':before});
 const phone={viewport:{width:390,height:844},hasTouch:true,isMobile:true},desktop={viewport:{width:1280,height:800}};
 // Hyderguda Main Road (OSM way 316767842) carries name:te in the bundled extract.
 const hyderguda=[78.483238,17.397653],telugu='హైదర్ గుడా రోడ్డు';

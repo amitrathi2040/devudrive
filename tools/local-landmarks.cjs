@@ -1,13 +1,8 @@
 // node tools/local-landmarks.cjs — Chrome, playwright-core, fresh public station rides.
 const {chromium,devices}=require('playwright-core');
 const assert=require('node:assert/strict');
-const {createServer}=require('node:http');
-const {readFileSync}=require('node:fs');
-const server=createServer((req,res)=>{
- const map=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',map?'application/json':'text/html;charset=utf-8');
- res.end(readFileSync(map?'public/kachiguda.json':'public/index.html'));
-});
+const {gameServer}=require('./game-fixture.cjs');
+const server=gameServer();
 // Shared MapLibre glyph ranges carry no position or typed text; anything else leaving the device fails.
 const glyphs=/^https:\/\/tiles\.openfreemap\.org\/fonts\/[^/?#]+\/\d+-\d+\.pbf$/;
 const localOnly=url=>url.startsWith('http://127.0.0.1:')||glyphs.test(url);

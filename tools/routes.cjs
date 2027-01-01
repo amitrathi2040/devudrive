@@ -1,14 +1,9 @@
 // node tools/routes.cjs — requires playwright-core, installed Chrome and the game's JS CDN.
 const assert = require('node:assert/strict');
-const http = require('node:http');
-const fs = require('node:fs');
+const {gameServer} = require('./game-fixture.cjs');
 const { chromium, devices } = require('playwright-core');
 
-const server = http.createServer((req, res) => {
-  const map = req.url === '/kachiguda.json';
-  res.setHeader('Content-Type', map ? 'application/json' : 'text/html;charset=utf-8');
-  fs.createReadStream(map ? 'public/kachiguda.json' : 'public/index.html').pipe(res);
-});
+const server = gameServer();
 
 async function setupRide(page, touch) {
   const key = code => page.keyboard.press(code);

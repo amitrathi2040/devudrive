@@ -46,8 +46,7 @@ function fleetCheck(){
 async function run(browser,mobile,before){
  const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1200,height:720}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('http://localhost/**',r=>r.fulfill(r.request().url().endsWith('kachiguda.json')?{path:'public/kachiguda.json'}:
-  before?{contentType:'text/html',body:baseline}:{path:'public/index.html'}));
+ await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute({'/':before&&baseline}));
  await page.goto('http://localhost/');
  if(!before){
   for(const id of [11,12]){

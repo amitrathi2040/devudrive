@@ -188,6 +188,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <div id="rideReady" role="status"></div><div id="rideGrid"></div>
   <p>Route shapes face north. Green is the start, orange is the finish. Routes end on nearby roads, not necessarily at entrances. These are simulated drives, not child-safe cycling directions.</p>
   <p>Roads and landmarks © <a style="color:#cff86a" href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> · Driving routes via OSRM</p>
+  <p>Reliance Digital, Kachiguda · Store location only, entrance unverified. Microsoft via Overture Maps · <a style="color:#cff86a" href="./CDLA-Permissive-2.0.txt" target="_blank">CDLA Permissive 2.0</a></p>
  </div></section>
  <article id="planner">
   <button id="moreRides" class="primary" onclick="showRides()" hidden>Short rides · Kachiguda</button>
@@ -1217,9 +1218,14 @@ let localMap,localRequest,roamRequested=false,positionMarker;
 // [node, packed position in the 2026-12-31 extract]. Newer bakes list them in data.openGates.
 const openGates=[[3612570052,[31144,-24872]],[7010429439,[-923,-18271]],[7010429454,[-409,-20833]],[11036696003,[17888,-6675]],[11142873787,[25577,-18920]],
  [11173414055,[5885,-4942]],[12025515859,[36933,-10891]],[12048730960,[25819,-19213]],[12084721405,[37312,-21393]],[12872529619,[28627,-17469]]];
+// Packed store points, not entrances. See docs/review/reliance/README.md for provenance.
+const publicLandmarks=[
+ [21701,-11518,'Reliance Digital','','electronics',{id:'fd3d8e62-4ced-43b4-9496-61296dc323d4',business:true,source:'Microsoft via Overture Places 2026-12-16.0',entranceVerified:false}]
+];
 async function loadNeighborhood(){
  if(localMap)return localMap;
  if(!localRequest)localRequest=fetch('./kachiguda.json').then(res=>{if(!res.ok)throw Error('Map data unavailable');return res.json()}).then(data=>{
+  data.places.push(...publicLandmarks);
   const cells=new Map();
   const open=new Set([...openGates.map(([,at])=>String(at)),...(data.openGates||[]).map(String)]);
   const kept=[],openAt=new Map();for(const g of [...data.gates,...(data.openGates||[])])open.has(String(g))?openAt.set(String(g),g):kept.push(g);data.gates=kept;data.openGates=[...openAt.values()];

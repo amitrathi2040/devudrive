@@ -16,6 +16,33 @@ vm.runInContext(`
  const start=edge(0,0,0,-1),left=edge(0,-40,-1,0),right=edge(0,-40,1,0),straight=edge(0,-40,0,-1);
 `,ctx);
 const run=s=>vm.runInContext(s,ctx);
+for(const startClock of [.05,.65,.75,.95])for(const side of [-1,1]){
+ const result=run(`(()=>{
+  const lead=edge(0,0,0,-1),short=edge(0,-40,0,-1,6),exit=edge(0,-46,${side},0);
+  lead.next='short';short.next='turn';exit.next='end';
+  clock=${startClock};
+  const lamps=[0,0],blink=lamps.map((_,i)=>({color:{set:value=>lamps[i]=value}}));
+  const p={x:-1.65,z:-37,set(x,y,z){this.x=x;this.z=z}};
+  const g={visible:true,position:p,rotation:{y:0},userData:{w:1.7,d:4,wheels:[],blink,brake:{color:{set(){}}}}};
+  const t={edge:lead,progress:37,v:6,speed:6,g};
+  const r={x:0,z:-40,edges:[lead,short,exit],links:new Map([['short',[short]],['turn',[exit]]])};
+  streetFleet=[t];
+  let firstFlash=null,firstSteer=null,maxYaw=0,maxMove=0,cancelled=false;
+  for(let i=0;i<480;i++){
+   const {x,z}=p,yaw=g.rotation.y;
+   clock+=1/60;roamingTraffic(r,1/60);
+   if(lamps[${side===1?1:0}]===0xffb000&&firstFlash===null)firstFlash=clock;
+   if(Math.abs(g.rotation.y)>.002&&firstSteer===null)firstSteer=clock;
+   maxYaw=max(maxYaw,abs(g.rotation.y-yaw));maxMove=max(maxMove,hypot(p.x-x,p.z-z));
+   if(t.edge===exit&&!t.turn&&lamps.every(l=>l===0x613319)){cancelled=true;break}
+   if(!g.visible||lamps[${side===1?0:1}]===0xffb000)break;
+  }
+  return {firstFlash,firstSteer,maxYaw,maxMove,cancelled};
+ })()`);
+ if(process.argv.includes('--short-report'))console.log(JSON.stringify({startClock,side,...result}));
+ assert(result.firstFlash!==null&&result.firstSteer-result.firstFlash>=.25,'Correct indicator must visibly lead steering by at least 250 ms');
+ assert(result.cancelled&&result.maxYaw<.12&&result.maxMove<.2,'Turn must follow a continuous curve and cancel its indicator');
+}
 assert.equal(run('trafficTurn(start,left).signal'),-1);
 assert.equal(run('trafficTurn(start,right).signal'),1);
 assert.equal(run('trafficTurn(start,straight).signal'),0);

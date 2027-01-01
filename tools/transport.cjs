@@ -125,9 +125,9 @@ async function run(browser,mobile,base){
    check(!ambulance.userData.doors.some(d=>d.rotation.y)&&!save.skipCrashes,'one-off skip left doors open or persisted');
    strike();damageVehicle(streetCar,8);tick()
   });
-  await page.keyboard.press('g');
+   if(mobile)await page.tap('#skipCrash');else await page.keyboard.press('r');
   assert.equal(await page.evaluate(()=>!crash&&!damageLevel()&&!$('rideControls').inert&&!siren),true);
-  console.log(mobile?'phone':'desktop','sweeps, escort, boarding, ride, walking return, repair passed at frame',moment);
+   console.log(mobile?'phone skip':'desktop repair','sweeps, escort, boarding, ride, walking return passed at frame',moment);
   if(capture)await run(browser,mobile,moment);
  }
  assert.deepEqual(errors,[]);await page.close();

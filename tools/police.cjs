@@ -36,7 +36,7 @@ async function check(browser,phone,view){
   const fs=require('node:fs');fs.mkdirSync('docs/review/police',{recursive:true});
   fs.writeFileSync(`docs/review/police/${label}-${view?'before':'after'}.jpg`,Buffer.from(jpg,'base64'))
  }
- if(!view)console.log(label,await page.evaluate(()=>{
+ if(!view)console.log(label,await page.evaluate(phone=>{
   const r=trip,c=crash,g=c.officer,{x,z}=g.position,arm=g.userData.arm.rotation.z;
   const expect=(ok,message)=>{if(!ok)throw Error(message)};
   expect(!policePost({...c,trip:{...r,solidAt:()=>true}}),'no safe shoulder');
@@ -63,12 +63,13 @@ async function check(browser,phone,view){
   for(const t of streetFleet)t.g.visible=false;
   c.other.g.visible=true;c.other.g.position.set(2*c.x-r.x,0,2*c.z-r.z);
   startCrash(r,c.other,9);clock+=3;updateCrash(r,.1);expect(crash.officer===g,'second response');
-  save.repairGame=false;serviceVehicle();expect(!damageLevel()&&!crash&&!g.parent&&!r.police&&!crashGroup.children.length,'repair cleanup');
+  save.repairGame=false;if(phone)skipCrash(false);else serviceVehicle();
+  expect(!damageLevel()&&!crash&&!g.parent&&!r.police&&!crashGroup.children.length,'scene cleanup');
   startCrash(r,c.other,9);clock+=3;updateCrash(r,.1);expect(crash.officer===g,'obstruction fixture');
   c.other.g.position.copy(g.position);updateCrash(r,.1);
   expect(!g.parent&&!r.police&&crash,'occupied post not withdrawn');endCrash();
-  return 'minor exclusion, approach, gesture, stationary clearance, ambulance, timeout and repair passed'
- }));
+  return 'minor exclusion, approach, gesture, stationary clearance, ambulance, timeout and cleanup passed'
+ },phone));
  assert.deepEqual(errors,[]);await page.close();return pose
 }
 (async()=>{

@@ -4667,10 +4667,11 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
   r.edge=outsideRide(r,x,z);r.gated=approachingGate(r,x,z);r.blocked=r.edge||r.gated||!road||road.gap>limit;
   r.surface=r.edge?'edge':r.gated?'gate':r.blocked?'kerb':'road';
   if(r.blocked&&!r.edge&&!r.gated&&road&&offroadAllowed(r)){r.surface=openGround(r,x,z,r.heading+delta,road);if(r.surface==='open')r.blocked=false}
+  let held='';
   if(r.blocked&&!r.gated&&!r.edge&&!r.offroad&&road&&distance&&(r.surface==='kerb'||road.gap<1.5)){
    if(gesture?.gas&&abs(input)<.12){const a=Math.atan2(road.s.dx,-road.s.dz),turn=angle(a-r.heading);delta=clamp(angle((abs(turn)>PI/2?a+PI:a)-r.heading),-dt*1.9,dt*1.9)}
    const slide=slideKerb(r,road,x,z,r.heading+delta,limit);
-   if(slide){[x,z]=slide;r.blocked=false;r.surface='road'}
+   if(slide){[x,z]=slide;held=r.surface;r.blocked=false;r.surface='road'}
   }
   // Entering a median is blocked; a vehicle already overlapping one (spawn, rebuild) may drive out.
   if(!r.blocked&&r.medianAt){const {w,d}=streetCar.userData;
@@ -4680,7 +4681,9 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    // Cap wheel spin only after impact handling has seen the incoming speed.
    if(moved<abs(distance)*.25)r.v=abs(r.steer)>.02?clamp(r.v,-2,2):0;
    r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)
-  }else r.v=0;
+   // A slide with no real progress is still a stop at the kerb; keep its reason for the notice.
+   r.held=held&&moved<abs(distance)*.25;if(r.held)r.surface=held
+  }else{r.v=0;r.held=false}
   if(abs(distance)>.001||r.blocked)surfaceNotice(r);
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
@@ -4726,7 +4729,8 @@ const surfaceNotes={
  learn:'Guided and memory runs stay on real roads'
 };
 function surfaceNotice(r){
- const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':r.blocked&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:r.blocked&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
+ const stopped=r.blocked||r.held;
+ const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
  if(note){if(status.textContent!==note)status.textContent=note;status.dataset.surface=key}
  else if(status.dataset.surface){status.textContent='';delete status.dataset.surface}

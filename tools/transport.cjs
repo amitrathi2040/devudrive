@@ -119,6 +119,14 @@ async function run(browser,mobile,base){
    check(c.contact==='foot'&&boarded&&departed&&!crash&&r.walking,'108 impact did not resolve '+[c.contact,boarded,departed]);
    onFoot();check(!r.walking,'108 return');
    strike();crash.route=null;cleanup();check(!document.body.classList.contains('pickup'),'unmapped lock');
+   strike();
+   for(let n=0;n<600&&crash?.transport?.phase!=='boarding';n++)tick();
+   check(crash?.transport?.phase==='boarding','skip fixture did not reach boarding');
+  });
+  if(mobile)await page.tap('#skipCrash');else await page.keyboard.press('k');
+  await page.evaluate(()=>{
+   check(!crash&&!siren&&!crashGroup.children.length&&!document.body.classList.contains('pickup')&&!$('rideControls').inert,'skip failed to restore controls');
+   check(!ambulance.userData.doors.some(d=>d.rotation.y)&&!save.skipCrashes,'one-off skip left doors open or persisted');
    strike();damageVehicle(streetCar,8);tick()
   });
   await page.keyboard.press('g');

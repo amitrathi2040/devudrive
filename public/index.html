@@ -49,10 +49,14 @@
 #local #dismount:is(:hover,:active){background:#d1ff48;color:#08131c}
 #rideTip{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(430px,38vw);display:flex;gap:10px;align-items:center;background:#0a192af2;border:1px solid #d1ff4870;border-radius:12px;padding:7px 7px 7px 14px;font:600 14px/1.3 system-ui;color:#f2f7fa;pointer-events:auto;box-shadow:0 6px 18px #0006}#rideTip[hidden]{display:none}#rideTip button{padding:6px 10px;font-size:12px;min-height:36px;flex:none}
 @media(pointer:coarse),(max-width:760px){#rideTip{top:auto;bottom:calc(24% + 132px);max-width:92vw;font-size:13px}}
-#incident{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:8;max-width:min(480px,42vw);background:#3a0f14f2;border:2px solid #ff6b5f;border-radius:12px;padding:10px 16px;font:700 15px/1.35 system-ui;color:#fff;text-align:center;pointer-events:none;box-shadow:0 6px 22px #0008}#incident[hidden]{display:none}
-@media(pointer:coarse),(max-width:760px){#incident{top:auto;bottom:calc(24% + 190px);max-width:92vw;font-size:14px}}
+#incident{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;width:min(390px,94vw);background:#3a0f14f2;border:2px solid #ff6b5f;border-radius:12px;padding:9px;font:700 15px/1.35 system-ui;color:#fff;text-align:center;pointer-events:none;box-shadow:0 6px 22px #0008}
+#incident[hidden],body:not(.pickup) #local.phone-ride:has(#guidance.more) #incident{display:none}
+#incidentActions{display:flex;justify-content:center;gap:8px;margin-top:6px}
+#local #incidentActions button{min-height:44px;padding:6px 12px;pointer-events:auto;touch-action:manipulation}
+#local.phone-ride #incident{top:calc(var(--ride-top) + 54px);font-size:13px}
+@media(max-width:600px) and (orientation:portrait){#local.phone-ride.free-ride #incident{top:calc(var(--ride-top) + 103px)}}
 body.pickup :is(#cluster,#rideControls,#roadWheel,#exploreMap,#rideTip,#guidance){visibility:hidden!important}
-body.pickup #incident{top:12px;bottom:auto}
+body.pickup #local #incident{top:max(12px,env(safe-area-inset-top))}
 body.pickup #repair{visibility:visible}
 #impactFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:6;background:radial-gradient(circle,#fff0 35%,#ff3b2fa0)}#impactFlash.on{animation:impactFlash .7s ease-out}@keyframes impactFlash{0%{opacity:1}100%{opacity:0}}
 #mobility{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}#local #mobility button,#local #mobility select{padding:7px;font:600 13px system-ui;color:#fff;background:#223747;border:1px solid #607789;border-radius:9px}#local #mobility button:hover{color:#dcff7a}#local #mobility select{max-width:145px}#wrongDialog{max-width:min(440px,94vw);background:#0f2232;color:#f7fafc;border:1px solid #376783;border-radius:14px}#wrongDialog label{display:block;padding:7px 2px;min-height:40px}#wrongDialog textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;border-radius:9px;padding:8px}#wrongDialog .row{display:flex;gap:6px;flex-wrap:wrap}#mobility output{width:100%;font-size:13px;color:#ffdc81}#mobility output:empty{display:none}#workshop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,92%);z-index:6}#workshop progress{width:100%;accent-color:#d1ff48}#workshop p{margin:10px 0}
@@ -310,7 +314,9 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
   <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
   <p class="phone-only" id="phoneTripStats"></p>
-  <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label><label>Street names<select id="rideStreetLang" class="street-lang" onchange="changeStreetLanguage(this.value)"><option value="en">English</option><option value="te" lang="te">తెలుగు · Telugu</option><option value="hi" lang="hi">हिन्दी · Hindi</option></select></label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
+  <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label>
+   <label><input type="checkbox" data-setting="skipCrashes">Skip crash scenes</label>
+   <label>Street names<select id="rideStreetLang" class="street-lang" onchange="changeStreetLanguage(this.value)"><option value="en">English</option><option value="te" lang="te">తెలుగు · Telugu</option><option value="hi" lang="hi">हिन्दी · Hindi</option></select></label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
  </article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><details id="landmarkQuiz" hidden><summary>Try landmark recall</summary><p id="landmarkQuestion"></p><div id="landmarkAnswers" class="row"></div><p id="landmarkResult" role="status"></p></details><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
@@ -2014,9 +2020,21 @@ function mappedImpact(other,struck=abs(other.v)>.1&&abs(trip.v)<.1,priorPose){
 // Crash aftermath (#94): harder impacts draw people over; a big crash brings a 108 ambulance. Nobody is shown hurt.
 let crash=null,siren=null,ambulance=null;
 const crashGroup=new T.Group();crashGroup.name='Crash scene';
-const incident=document.createElement('div');incident.id='incident';incident.hidden=true;incident.setAttribute('role','status');$('local').append(incident);
+const incident=document.createElement('div');incident.id='incident';incident.hidden=true;
+incident.innerHTML=`<div id="incidentText" role="status"></div><div id="incidentActions">
+ <button id="skipCrash" class="primary" aria-keyshortcuts="K">Skip<span class="keyhint"> · K</span></button>
+ <button id="alwaysSkipCrash">Always skip</button></div>`;
+$('local').append(incident);
+$('skipCrash').onclick=()=>skipCrash(false);
+$('alwaysSkipCrash').onclick=()=>skipCrash(true);
+function skipCrash(remember){
+ if(!crash)return;
+ if(crash.transport)finishPickup(crash);
+ endCrash();stopDialogue();
+ if(remember){save.skipCrashes=true;persist()}
+}
 const impactFlash=document.createElement('div');impactFlash.id='impactFlash';$('local').append(impactFlash);
-function crashNews(text){if(incident.textContent!==text)incident.textContent=text;incident.hidden=!text}
+function crashNews(text){const message=$('incidentText');if(message.textContent!==text)message.textContent=text;incident.hidden=!text&&!crash}
 const crashTier=speed=>speed>=7?2:speed>=4?1:0;
 const hazardOn=0xffa21c,hazardOff=0x613319;
 // Original reflective-style markings. Keep each rear graphic on its own leaf.
@@ -2225,7 +2243,7 @@ function policeLimit(post,t){
 // A person walks from where they are to a spot near the crash and back, never through a building or a prop.
 function walkable2(r,ax,az,bx,bz){const d=hypot(bx-ax,bz-az);for(let t=0;t<=d;t+=.5){const x=ax+(bx-ax)*t/max(d,1e-6),z=az+(bz-az)*t/max(d,1e-6);if(r.solidAt(x,z,.25)||r.propAt(x,z,0,.4,.4,.02)&&t>.6&&t<d-.6)return false}return true}
 function startCrash(r,other,speed,walkerHit=false){
- const tier=crashTier(speed);if(!tier||!r.loaded)return;
+ const tier=crashTier(speed);if(!tier||!r.loaded||save.skipCrashes)return;
   if(crash?.transport||!walkerHit&&crash&&crash.trip===r&&clock-crash.at<45&&tier<=crash.tier)return;
  if(crash)endCrash();
   const x=walkerHit?r.x:(r.x+other.g.position.x)/2,z=walkerHit?r.z:(r.z+other.g.position.z)/2;
@@ -2451,7 +2469,7 @@ function endCrash(){
  for(const m of c.smoke)m.material.dispose();
  if(ambulance)crashGroup.remove(ambulance);
  for(const o of crashGroup.children.slice())crashGroup.remove(o);
- sirenOff();crashNews('');crash=null
+ sirenOff();impactFlash.classList.remove('on');crash=null;crashNews('')
 }
 // Caption pair followed by the same exchange in the voice's script.
 const dakhniLines=[
@@ -4495,8 +4513,9 @@ function setRideMenu(open){
 $('moreControls').onclick=()=>{setRideMenu(!$('guidance').classList.contains('more'));if(!phoneRideActive())$('moreControls').blur()};
 $('phoneMap').onclick=()=>{if(trip.loaded){setRideMenu(false);toggleMapSize()}};
 $('phoneRideSettings').onchange=e=>{
- const key=e.target.dataset.setting;if(!['sound','voice'].includes(key))return;
+ const key=e.target.dataset.setting;if(!['sound','voice','skipCrashes'].includes(key))return;
  save[key]=e.target.checked;
+ if(key==='skipCrashes'&&save.skipCrashes)skipCrash(false);
  if(key==='voice'&&!save.voice)stopSpeech();
  if(key==='sound'&&!save.sound)stopDialogue(false);
  persist()
@@ -4560,6 +4579,8 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  const walkKey=e.code==='KeyF'||e.key==='f'||e.key==='F';
  if(e.target.matches?.('select')&&!walkKey)return;
  if(e.target===$('dismount')&&['Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)onFoot();return}
+ if(incident.contains(e.target)&&['Enter','Space'].includes(e.code))return;
+ if(crash&&e.code==='KeyK'){e.preventDefault();if(!e.repeat)skipCrash(false);return}
  if(e.target.matches?.('button')&&e.target!==honk&&e.code==='Enter')return;
  e.preventDefault();if(e.repeat)return;
  if(crash?.transport&&!['KeyG','KeyM','Escape','KeyR'].includes(e.code))return;
@@ -4643,7 +4664,7 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',repairGame:'Three-step repair game'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',skipCrashes:'Skip crash scenes',repairGame:'Three-step repair game'};
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small><button aria-pressed="${save.night}" onclick="setNight(!save.night);settings()">Night mode<span class="right">${save.night?'On':'Off'}</span></button><p>Automatic headlights and clear road lighting. Night academy missions stay at night even with this setting off.</p>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');

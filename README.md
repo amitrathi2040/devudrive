@@ -110,20 +110,22 @@ A Slack administrator should create an incoming webhook for an approved release
 channel, then a repository administrator should store it directly as the
 repository Actions secret `RELEASE_SLACK_WEBHOOK`. Never paste it into chat,
 issues, code or logs. The observer must be merged to the default branch and
-Actions enabled; no live delivery is configured by this change.
+Actions enabled. Without the secret, the observer exits successfully before
+calling either the GitHub API or Slack.
 
 Start messages mean the release pipeline is running, not that upload has begun.
 Outcome messages identify the target, commit, attempt and Actions run; skipped
-or missing deployment jobs are not reported as success. Notification errors
+or missing deployment jobs are not reported as success. A failed `check` or
+`python-tests` is reported as blocked before deployment. An `action_required`
+attempt with no jobs points to GitHub Actions for owner review. Notification errors
 fail only the observer, leaving deployment unchanged. It never retries an
 uncertain Slack write; check Slack before manually rerunning to avoid duplicates.
 Verify the next authorized release's start/outcome messages and confirm PR
 validation sends none. These alerts are not uptime monitoring.
 
-The workflow is generated from amitrathi2040/ai-workspace's
-`release-notifications.json` and `release_notify.py` using
-`onboard_releases.py --repo amitrathi2040/devudrive --target /path/to/devudrive --apply`.
-Review generated changes in a PR; do not hand-edit the embedded reporter.
+The observer started from amitrathi2040/ai-workspace's release reporter.
+Preserve Devu Drive's missing-secret and prerequisite handling when syncing
+changes from that project.
 
 - Azure Static Web Apps: publish `public` as the static output. To update the current production site after signing in with Azure CLI: `npx @azure/static-web-apps-cli deploy ./public --app-name devudrive --resource-group devudrive-rg --env production`.
 - Vercel: import this GitHub repository. `vercel.json` selects the `public` directory and skips building.

@@ -1,4 +1,4 @@
-# Managed by ai-workspace onboard_releases.py
+# Based on ai-workspace's release observer; keep Devu Drive's local behavior when syncing.
 name: Release deployment Slack notifications
 on:
   workflow_run:
@@ -9,7 +9,9 @@ permissions:
   actions: read
 jobs:
   notify:
-    if: github.event.workflow_run.head_repository.full_name == github.repository
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["push","workflow_dispatch","schedule"]'), github.event.workflow_run.event)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -133,16 +135,27 @@ jobs:
                   if not isinstance(conclusion, str) or not conclusion:
                       raise NotificationError("Missing pipeline conclusion")
                   pipeline = text(conclusion.replace("_", " "))
-                  jobs = [job for job in client.jobs(repo, run_id, attempt)
-                          if job.get("name") == deployment["job"]]
+                  attempt_jobs = client.jobs(repo, run_id, attempt)
+                  jobs = [job for job in attempt_jobs if job.get("name") == deployment["job"]]
                   if len(jobs) > 1:
                       raise NotificationError("Ambiguous deployment job result")
-                  if not jobs:
+                  blockers = sorted(job["name"] for job in attempt_jobs
+                                    if job.get("name") in {"check", "python-tests"}
+                                    and job.get("conclusion") in {"failure", "timed_out",
+                                                                  "startup_failure", "action_required"})
+                  result = jobs[0].get("conclusion") if jobs else None
+                  if result in {None, "skipped"} and blockers:
+                      outcome = "Release blocked before deployment"
+                      detail = f"Failed checks: {', '.join(blockers)}. Pipeline: {pipeline}."
+                  elif not jobs and not attempt_jobs and conclusion == "action_required":
+                      outcome = "Release needs attention before deployment"
+                      detail = ("Pipeline: action required. No jobs ran in this attempt; "
+                                "inspect GitHub Actions before rerunning.")
+                  elif not jobs:
                       outcome = "Deployment outcome unconfirmed"
                       detail = (f"Pipeline: {pipeline}. No deployment job in this attempt; "
                                 "inspect the run and earlier attempts.")
                   else:
-                      result = jobs[0].get("conclusion")
                       if result == "success":
                           outcome = "Deployment succeeded"
                       elif result in {"failure", "timed_out", "action_required", "stale", "startup_failure"}:
@@ -167,6 +180,10 @@ jobs:
 
 
           def main():
+              webhook = os.environ.get("RELEASE_SLACK_WEBHOOK", "")
+              if not webhook:
+                  print("RELEASE_SLACK_WEBHOOK is not configured; skipping Slack notification.")
+                  return 0
               try:
                   event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
                   config = json.loads(os.environ["RELEASE_CONFIG"])
@@ -175,7 +192,7 @@ jobs:
                   if payload is None:
                       print("Not an approved production release run; no notification sent.")
                       return 0
-                  client.send(os.environ.get("RELEASE_SLACK_WEBHOOK", ""), payload)
+                  client.send(webhook, payload)
                   print("Slack confirmed release notification delivery.")
                   return 0
               except (KeyError, TypeError, OSError, ValueError):

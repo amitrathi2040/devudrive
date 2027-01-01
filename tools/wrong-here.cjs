@@ -24,6 +24,36 @@ const park=page=>page.evaluate(async()=>{
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];buildStreets(r.x,r.z);r.tilePos=[r.x,r.z];r.lastBuild=clock;dirtyCity=false;clock+=1;driveTrip(0);
  return nearbyDividerWays(r);
 });
+async function checkNote(browser,mobile){
+ const device=mobile?'phone':'desktop',page=await browser.newPage(mobile?devices['Pixel 7']:{viewport:{width:1280,height:800}});
+ const press=l=>mobile?l.tap():l.click(),hit=id=>press(page.locator('#'+id));
+ const note='No divider by the demo landmark',capture=process.env.CAPTURE;
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);await start(page,mobile);
+ const before=await park(page);assert(before.length);
+ await hit('moreControls');await hit('wrongHere');
+ await page.fill('#wrongNote','   ');assert(await page.isDisabled('#wrongSave'));
+ await page.fill('#wrongNote',`  ${note}  `);
+ assert.equal(await page.locator('#wrongKinds :checked').count(),0);
+ if(['before','after'].includes(capture)){
+  await page.evaluate(()=>$('wrongSave').scrollIntoView({block:'end'}));
+  await page.screenshot({path:`docs/review/227-report/${device}-${capture}.jpg`,quality:90});
+ }
+ if(capture==='before'){assert(await page.isDisabled('#wrongSave'));await page.close();return}
+ assert(await page.isEnabled('#wrongSave'));await hit('wrongSave');
+ const [report]=await page.evaluate(()=>wrongReports());
+ assert.equal(report.kind,'other');assert.equal(report.note,note);assert.equal(report.way,27934051);
+ assert(!('ways' in report));assert.deepEqual(await page.evaluate(()=>nearbyDividerWays(trip)),before);
+ await hit('wrongHere');assert(await page.isDisabled('#wrongSave'));
+ await press(page.getByLabel(/Road width/));await hit('wrongSave');
+ await hit('wrongHere');
+ const file=page.waitForEvent('download');await hit('wrongDownload');
+ const exported=JSON.parse(readFileSync(await (await file).path(),'utf8'));
+ assert.deepEqual(exported[0],report);assert.equal(exported[1].kind,'width');assert(!('ways' in exported[1]));
+ await page.reload();await start(page,mobile);
+ assert.deepEqual(await park(page),before);assert.deepEqual(await page.evaluate(()=>wrongReports()),exported);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(favoritesKey)||'[]')),[]);
+ await page.close();console.log(device,'note and width saved, downloaded and reloaded without divider or pin changes');
+}
 async function check(browser,mobile){
  const ctx=await browser.newContext(mobile?devices['Pixel 7']:{viewport:{width:1280,height:800},acceptDownloads:true});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -64,15 +94,19 @@ async function check(browser,mobile){
  await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
  await press(page.getByLabel('Gate or blockage is wrong'));await press(page.locator('#wrongSave'));
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('devudrive.wrongHere.v1')).length===2);
+ await press(page.locator('#wrongHere'));
+ await page.fill('#wrongNote','Demo step note');await press(page.locator('#wrongSave'));
  if(await page.locator('#wrongHere').isHidden())await press(page.locator('#moreControls'));
  await press(page.locator('#wrongHere'));
- assert.equal(await page.locator('#wrongDownload').innerText(),'Download reports (2)');
+ assert.equal(await page.locator('#wrongDownload').innerText(),'Download reports (3)');
  const file=page.waitForEvent('download');await press(page.locator('#wrongDownload'));
  const exported=JSON.parse(readFileSync(await (await file).path(),'utf8'));
  await page.keyboard.press('Escape');
- assert.deepEqual(exported.map(r=>r.kind),['noDivider','gate']);
+ assert.deepEqual(exported.map(r=>r.kind),['noDivider','gate','other']);
  for(const r of exported)for(const k of ['way','street','lat','lon','heading','route','turn','date'])assert(k in r,`${k} exported`);
  assert.deepEqual([exported[1].routeId,exported[1].step,exported[1].turn,exported[1].note],['return',1,'Turn left','']);
+ assert.deepEqual([exported[2].routeId,exported[2].step,exported[2].turn,exported[2].note],['return',1,'Turn left','Demo step note']);
+ await page.reload();assert.deepEqual(await page.evaluate(()=>wrongReports()),exported);
  assert.deepEqual(errors,[]);await ctx.close();
  return {fit,report,exported:exported.length};
 }
@@ -80,6 +114,8 @@ async function check(browser,mobile){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
+  for(const mobile of [false,true])await checkNote(browser,mobile);
+  if(process.env.CAPTURE==='before')return;
   const desk=await check(browser,false);
   console.log(`#130 desktop: Wrong here on way ${desk.report.way} at ${desk.report.lat}, ${desk.report.lon}; "no divider" removed ${desk.report.ways.length} paired ways at once and after reload; typing doesn't drive; ${desk.exported} reports exported as JSON`);
   const phone=await check(browser,true);

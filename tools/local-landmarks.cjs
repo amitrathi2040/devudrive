@@ -11,6 +11,8 @@ const server=createServer((req,res)=>{
 async function check(browser,mobile){
  const device=mobile?'phone':'desktop',page=await browser.newPage(mobile?devices['Pixel 7']:{viewport:{width:1280,height:800}});
  const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
+ // Use a tile-free basemap so camera movement cannot mask requests from local entry.
+ await page.route('https://tiles.openfreemap.org/styles/liberty',route=>route.fulfill({json:{version:8,sources:{},layers:[]}}));
  const press=l=>mobile?l.tap():l.click(),hit=id=>press(page.locator('#'+id));
  const shot=async name=>{if(process.env.CAPTURE==='after')await page.screenshot({path:`docs/review/188-landmarks/${device}-after-${name}.jpg`,quality:88})};
  async function start(){
@@ -25,10 +27,11 @@ async function check(browser,mobile){
  const monitor=req=>{if(!req.url().startsWith('http://127.0.0.1:'))requests.push(new URL(req.url()).host)};
  page.on('request',monitor);
  assert.equal(await page.locator('#wrongKinds :checked').count(),0);
- await page.fill('#wrongNote','Demo report 17.38936, 78.498936');assert(await page.isDisabled('#wrongSave'));
+ await page.fill('#wrongNote','Demo report');assert(await page.isEnabled('#wrongSave'));
  await press(page.getByLabel('Landmark wrong or missing'));await hit('wrongSave');
  assert.deepEqual(await saved(),[]);await hit('wrongHere');assert(await page.isDisabled('#wrongSave'));
- await press(page.getByLabel('Save a landmark here'));await page.fill('#wrongName','  ');assert(await page.isDisabled('#wrongSave'));
+ await page.fill('#wrongNote','Demo note');await press(page.getByLabel('Save a landmark here'));
+ await page.fill('#wrongName','  ');assert(await page.isDisabled('#wrongSave'));
  await page.fill('#wrongName','Demo kiosk');await hit('wrongSave');
  assert.deepEqual(await saved(),[{name:'Demo kiosk',pos:initial,region:0}]);
  assert.deepEqual(await page.evaluate(()=>wrongReports().map(w=>w.kind)),['landmark']);

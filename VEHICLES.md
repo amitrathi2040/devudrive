@@ -73,4 +73,3 @@ Traffic paints lean toward the common colours on Hyderabad roads: white, silver 
 | Splendor-class | [Hero Splendor Plus i3s and IBS 2018.jpg](https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg) | Sonachalam 2k Ramalingame | CC BY-SA 4.0 |
 | Jupiter-class | [TVS Jupiter Scooter.jpg](https://commons.wikimedia.org/wiki/File:TVS_Jupiter_Scooter.jpg) | SnapMeUp | CC BY 4.0 |
 | Classic 350-class | [Royal Enfield Classic 350 SideView.JPG](https://commons.wikimedia.org/wiki/File:Royal_Enfield_Classic_350_SideView.JPG) | Tirthrajnbarot | CC BY-SA 3.0 |
-

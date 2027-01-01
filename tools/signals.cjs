@@ -109,10 +109,14 @@ async function audit({moving,capture,focus}){
             check(light.lenses.every((l,n)=>l.material===(n===lit?litLenses[n]:mat(0x292f34))),'wrong aspect');
           }
           if(moving){
+            // Start from the driver's lane; if a mapped footprint covers it, the nearest clear pose on the same carriageway.
+            const {w:carW,d:carD}=streetCar.userData,h=Math.atan2(dx,-dz),start=Math.min(5,len),edgeOff=width/2-carW/2;
+            const clear=o=>[0,.6,1.2].every(t=>footprintClear(r.solidAt,x-dx*(start-t)+dz*o,z-dz*(start-t)-dx*o,h,carW+.3,carD+.3,.2));
+            let lane=null;for(let o=off;o>=-edgeOff-1e-9;o-=.05)if(clear(o)){lane=+o.toFixed(2);break}
+            check(lane!==null,`no clear pose on the carriageway ${id}/${way}`);
             for(const night of [false,true]){
               save.night=night;clock=61-shift;
-              const start=Math.min(5,len);
-              r.x=x-dx*start+dz*off;r.z=z-dz*start-dx*off;
+              r.x=x-dx*start+dz*lane;r.z=z-dz*start-dx*lane;
               r.heading=Math.atan2(dx,-dz);r.tilePos=[r.x,r.z];r.v=4;r.travel=0;
               const samples=[];
               for(let frame=0;frame<3;frame++){
@@ -125,7 +129,7 @@ async function audit({moving,capture,focus}){
                 }
                 samples.push(visiblePixels(light.lenses[0]));
               }
-              rows.push({id,way,night,pixels:Math.min(...samples)});
+              rows.push({id,way,night,pixels:Math.min(...samples),lane,off:+off.toFixed(2)});
             }
             continue;
           }
@@ -174,10 +178,13 @@ async function main(){
       if(capture)mkdirSync(out,{recursive:true});
       for(const [i,time] of ['day','night'].entries()){
         const views=rows.filter(r=>r.night===!!i);
-        console.log(device,time,views.filter(r=>r.pixels>=10).length,'/',views.length,'visible throughout');
-        if(capture)writeFileSync(`${out}/${device}-${time}${focus?'':baseline?'-before':'-after'}.jpg`,Buffer.from(photos[i],'base64'));
+        console.log(device,time,views.filter(r=>r.pixels>=10).length,'/',views.length,'visible throughout'+(focus?` from ${views[0].lane} m (lane ${views[0].off} m)`:''));
+        if(capture)writeFileSync(`${out}/${device}-${time}${focus?'-after':baseline?'-before':'-after'}.jpg`,Buffer.from(photos[i],'base64'));
       }
-      if(!baseline)assert.deepEqual(rows.filter(r=>r.pixels<10&&!(r.id===10727855887&&r.way===280699549)),[]);
+      if(!baseline)assert.deepEqual(rows.filter(r=>r.pixels<10),[]);
+      // #228: the mapped facade of building 357141045 covers the left lane, so this approach starts on the clear side.
+      for(const r of rows.filter(r=>r.id===10727855887&&r.way===280699549))assert(r.lane<r.off&&r.lane>=-2.7,`#228 pose ${r.lane}`);
+      assert(rows.filter(r=>r.lane!==r.off).every(r=>r.id===10727855887&&r.way===280699549),'only #228 needed a clear pose');
       return;
     }
     console.table(rows);

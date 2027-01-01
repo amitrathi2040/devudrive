@@ -58,6 +58,16 @@ function pilot(maxFrames){
   r.drag=Math.max(-1,Math.min(1,steer));
   // Slow for the sharpest bend still to come, measured against the car's own heading so it stays slow mid-corner.
   let turn=0;for(let d=2;d<=20;d+=2)turn=Math.max(turn,Math.abs(wrap(bearing(at(s+d-2),at(s+d))-r.heading)));
+  // Pure pursuit can see the exit too late to make a sharp turn. Lead it by
+  // the tangent distance of a full-lock arc, leaving 45 cm for inside clearance
+  // and capping the lead so near-hairpins don't cut across the junction.
+  const i=stats.seg;
+  if(i+1<P.length){
+   const out=bearing(P[i],P[i+1]),bend=wrap(out-bearing(P[i-1],P[i]));
+   const radius=2.55/Math.tan(.61/(1+.012*v*v));
+   const lead=Math.min(5.6,radius*Math.tan(Math.abs(bend)/2)-.45);
+   if(Math.abs(bend)>1.4&&D[i]-s<lead&&Math.abs(wrap(out-r.heading))>.3)r.drag=Math.sign(bend);
+  }
   const left=total-s,target=Math.min(Math.abs(r.drag)>.5?2:7.5,7.5-5.5*Math.min(1,turn/1.2),Math.sqrt(Math.max(0,2*1.8*(left-2.5))));
   r.gas=v<target-.3;r.brake=v>target+.6||left<2.5;
   const slides=window.kerbContacts;
@@ -88,6 +98,8 @@ async function drive(browser,index,style){
   await page.locator('#plan').click();
   await page.getByRole('button',{name:'Guided',exact:true}).click();
  }else{
+  const summary=page.locator('.route-card:not([open]) > summary');
+  if(await summary.count())await summary.press('Enter');
   await page.selectOption('#rideTo',{label});
   await page.locator(`input[name=style][value=${style}]`).check({force:true});
   await page.getByRole('button',{name:/Start ride/}).first().click();
@@ -96,7 +108,13 @@ async function drive(browser,index,style){
  await page.evaluate(src=>{window.tick=driveTrip;driveTrip=()=>{};window.pilot=(0,eval)('('+src+')');
   // Only fixed pilot steps advance the simulation clock; animation frames still render and deliver input.
   const render=frame;frame=now=>{const c=clock;try{render(now)}finally{clock=c}};
-  const slide=slideKerb;window.kerbContacts=0;slideKerb=(...a)=>{window.kerbContacts++;return slide(...a)}},pilot.toString());
+  const slide=slideKerb;window.kerbContacts=0;slideKerb=(...a)=>{window.kerbContacts++;return slide(...a)};
+  // Set the stationary fixture's left-lane start from the road width. The default
+  // 1.5 m offset puts the car outside the legal driving strip on a 3.2 m road.
+  const r=trip,road=nearestSegment(r.driveways,0,0,r.heading);
+  if(road&&-r.offset>road.s.w/4){
+   r.offset=-road.s.w/4;r.x=Math.cos(r.heading)*r.offset;r.z=Math.sin(r.heading)*r.offset;
+  }},pilot.toString());
  const len=await page.evaluate(()=>trip.length);let res;
  // 600 frames = 10 simulated seconds per round trip; budget at least 2.5 m/s plus a minute.
  for(let i=0,rounds=Math.ceil((len/2.5+60)/10);i<rounds;i++){res=await page.evaluate(n=>pilot(n),600);if(res.state!=='ride')break}

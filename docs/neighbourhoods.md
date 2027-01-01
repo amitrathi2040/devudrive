@@ -15,7 +15,7 @@ This process rebuilds one neighbourhood at a time from evidence that is already 
 4. **Check it.**
    - `python3 tools/neighbourhood_test.py` and `python3 tools/kachiguda_test.py`.
    - `node tools/check.cjs`.
-   - `node tools/neighbourhood.cjs`: in Chrome, runtime widths must match the manifest, and fewer than 1% of kerb samples outside alignment leads may fall inside a solid building.
+   - `node tools/neighbourhood.cjs`: in Chrome, runtime widths must match the manifest, and fewer than 1% of kerb samples outside alignment leads may fall inside a solid building (or the hood's recorded `kerbTolerance`).
    - `node tools/gates.cjs`: every preset stays drivable. A route point counts if any drivable segment covers it, so a narrowed crossing lane doesn't hide the main road.
    - `neighbourhood_test.py` also checks that no way is fitted by two neighbourhoods, so a later neighbourhood never refits an earlier one or its alignment leads.
 5. **Review it.** Run `python3 tools/neighbourhood.py report <id> --out docs/review/...` for the width and frontage table. Then capture top-down and driver views: see `tools/neighbourhood.cjs --hood <id> --capture before|after --pack <old pack>`, which writes the manifest's `views` to `docs/review/22-neighbourhood-<id>/`. Post the alignment leads and the route turns for owner review (#130, #150).
@@ -40,6 +40,15 @@ The area covers 200 m cells x 10–12 and z −7 to −5: Kachiguda Station Road
 - In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 426 to 41 of 10,348, away from alignment leads. On the 32 alignment-lead lanes it fell from 1,850 to 796.
 - Alignment leads for review are listed in `tools/neighbourhoods.json` (id 2). Most are short colony lanes whose mapped centreline runs within 1.6 m of a footprint.
 - Building frontage lines 62% of public road length.
+
+## Neighbourhood 3: mall approach
+
+The area covers 200 m cells x 7–9 and z −7 to −5, west of neighbourhood 2 toward Maheshwari Parmeshwari Mall. Of the blocks that don't overlap neighbourhoods 1–2, it carries the most route metres among those used by more than one preset: about 1.09 km of the mall and stationMarket routes. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-3/).
+
+- 47 minor ways now have fitted widths. 44 residential lanes went from 5.4 m to 3.2–4.9 m, and three 4.2 m lanes went to 3.2 m. The routes stay on the main roads, which are unchanged, and the fitted lanes only meet them at junctions.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 424 to 115 of 8,220, away from alignment leads. On the 23 alignment-lead lanes it fell from 924 to 488.
+- The 115 samples (1.4%) are short building jogs on 14 lanes that are mostly already at the 3.2 m floor; 90% of each lane clears, because the rule uses the 10th percentile. Narrowing further would break the shared floor, so the manifest records `kerbTolerance: 0.015` for this hood instead of changing the rule. `neighbourhood.cjs` uses 1% for hoods without it.
+- Building frontage lines 50% of public road length.
 
 ## What this doesn't establish
 

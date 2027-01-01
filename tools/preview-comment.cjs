@@ -1,6 +1,7 @@
 const {execFileSync} = require('node:child_process');
 
 const MARKER = '<!-- devudrive-pr-preview -->';
+const LIVE = /\*\*Preview:\*\* (https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.azurestaticapps\.net\/)/;
 
 function github(args) {
   return execFileSync('gh', args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']});
@@ -31,8 +32,7 @@ async function previewComment(env = process.env, gh = github, gone = previewGone
     `.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("${MARKER}"))) | {id, body} | @json`])
     .trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   const ids = comments.map(comment => comment.id);
-  const posted = comments.length
-    && /\*\*Preview:\*\* (https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.azurestaticapps\.net\/)/.exec(comments[0].body);
+  const posted = comments.length && LIVE.exec(comments[0].body);
   if (state === 'closed' && posted) {
     let removed = false;
     for (let attempt = 0; attempt < 8 && !(removed = await gone(posted[1])); attempt++) await wait(8000);
@@ -57,4 +57,4 @@ async function previewComment(env = process.env, gh = github, gone = previewGone
 if (require.main === module) {
   previewComment().then(console.log, error => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = {previewComment, previewGone, MARKER};
+module.exports = {previewComment, previewGone, MARKER, LIVE};

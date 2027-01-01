@@ -2,6 +2,7 @@ name: Check and host Devu Drive
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   schedule:
@@ -10,19 +11,21 @@ on:
 permissions:
   contents: read
 concurrency:
-  # PR runs share a per-PR group with preview-cleanup.yml and never queue behind or displace production.
+  # PR runs (including close cleanup) use a per-PR group and never queue behind or displace production.
   group: site-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: false
 jobs:
   check:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs && node --test tools/publish-release.test.cjs tools/preview-comment.test.cjs
+      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs && node --test tools/publish-release.test.cjs tools/preview-comment.test.cjs tools/preview-reconcile.test.cjs
   python-tests:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -68,7 +71,7 @@ jobs:
     needs: [check, python-tests]
     # Forks and Dependabot receive no deploy token, so they get no preview.
     if: >-
-      github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
@@ -112,6 +115,34 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PREVIEW_STATE: ready
           PREVIEW_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: node tools/preview-comment.cjs
+  close-preview:
+    # Conflicted PRs get no pull_request runs; preview-reconcile.yml cleans those up from main.
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1 branch head (2024); the same-named v1 tag is a stale 2021 commit, so keep this SHA rather than @v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: close
+          app_location: public
+      - name: Confirm removal and mark the preview link closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_STATE: closed
         run: node tools/preview-comment.cjs
   release:
     needs: production

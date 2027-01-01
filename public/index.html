@@ -57,7 +57,7 @@
 #hud.mobile #touch>.row:first-child{flex-direction:column;align-items:center}
 #hud.mobile #touch [data-key=KeyH]{min-width:64px;min-height:52px}
 #hud.mobile #touch{z-index:8}
-#hud.mobile #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none}
+#hud.mobile #gestureBar:not(:has(#gestureStop:not([hidden]))):not(:has(#gestureStatus:not(:empty))){display:none}
 #hud.mobile #gestureBar :is(#quickDrag,#quickCamera,#gestureOptions){display:none}
 #local #dismount{min-width:44px;min-height:44px;padding:6px 8px;color:#d1ff48;border-color:#d1ff48}
 #local #dismount:is(:hover,:active){background:#d1ff48;color:#08131c}

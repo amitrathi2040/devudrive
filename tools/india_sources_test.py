@@ -1,4 +1,4 @@
-"""Synthetic road records, in decimetres."""
+"""Offline source coverage tests using synthetic roads in decimetres."""
 import runpy
 import unittest
 from pathlib import Path

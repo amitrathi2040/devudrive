@@ -1,6 +1,6 @@
 # Devu Drive
 
-[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
+[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Release notes](https://github.com/amitrathi2040/devudrive/releases) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
 
 ![Checks and hosting](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml/badge.svg?branch=main)
 
@@ -77,6 +77,8 @@ Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_
 ## Hosting
 
 The [site workflow](.github/workflows/site.yml) checks pull requests, deploys checked `main` changes and redeploys Sundays at 08:00 India time (GitHub schedules can be delayed). It compares both public files against the release. A weekly rebuild checks for changes to the map and reports differences on [#4](https://github.com/amitrathi2040/devudrive/issues/4); updated geography goes through a PR instead of replacing the reviewed snapshot automatically. Use **Actions → Check and host Devu Drive → Run workflow** to retry on `main`.
+
+After production verification succeeds, the workflow publishes [release notes](https://github.com/amitrathi2040/devudrive/releases) for that exact revision. Notes link the deployment and merged PRs since the previous published production release, grouped into Fixes, Improvements and Other changes using PR labels. The first release includes earlier project history. Redeploying the same revision does not create another release. See [publication and recovery](docs/release-checks.md#release-notes).
 
 The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit credentials. To roll back, revert the problematic change through a PR and verify the deployment run. Vercel is an alternative configuration, not a second active deployment.
 

@@ -35,7 +35,7 @@ In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn t
 
 ## What is real?
 
-The route and building geometry comes from maps. A footprint does not identify the real facade, entrance, colour or inventory of a building. Landmark studies and generic geometry are **not a photographic reconstruction**. Traffic and pedestrians are simulated. Use [the area-wide data issue](https://github.com/amitrathi2040/devudrive/issues/22) to follow coverage and [the recognition benchmark](https://github.com/amitrathi2040/devudrive/issues/13) for visual validation. These remain open even when a build is live.
+The route and building geometry comes from maps. A footprint does not identify the real facade, entrance, colour or inventory of a building. Landmark studies and generic geometry are **not a photographic reconstruction**. Traffic and pedestrians are simulated. Use [the area-wide data issue](https://github.com/amitrathi2040/devudrive/issues/22) to follow coverage and the [recognition benchmark kit](docs/recognition-benchmark.md) for visual validation. The [benchmark issue](https://github.com/amitrathi2040/devudrive/issues/13) stays open until an owner-led test passes with reviewed real photos.
 
 ## Run locally
 

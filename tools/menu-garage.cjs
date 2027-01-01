@@ -196,6 +196,19 @@ async function check(browser,name,options){
  assert.match(await page.getByRole('button',{name:/^Resume /}).textContent(),/ · Learn$/);
  await page.evaluate(()=>{home();localStorage.setItem(storage,JSON.stringify({...JSON.parse(localStorage.getItem(storage)),lastRide:undefined}));save.lastRide=undefined;home()});
  assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),0,'no Resume without an unfinished ride');
+ await page.evaluate(()=>{settings();menu.scrollTop=menu.scrollHeight});
+ const toggles=await page.locator('#menu.panel button[onclick^="changeSetting"],#menu.panel button[onclick^="setNight"]').evaluateAll(els=>els.map(e=>e.getAttribute('onclick')));
+ assert.ok(toggles.length>=10,JSON.stringify(toggles));
+ for(const action of [...toggles,...toggles]){
+  const control=page.locator(`#menu.panel [onclick="${action}"]`);await control.scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>menu.scrollTop);
+  if(options.hasTouch)await control.tap();else{await control.focus();await page.keyboard.press('Enter')}
+  assert.equal(await page.evaluate(()=>menu.scrollTop),scroll,`${action} keeps the Settings scroll position`);
+  if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('onclick')),action,`${action} keeps keyboard focus`);
+ }
+ await page.evaluate(()=>profile());const tips=page.locator('#menu.panel button[onclick*="save.tips"]');
+ for(let i=0;i<2;i++){await tips.focus();await page.keyboard.press('Enter');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('onclick')||''),/save\.tips/,'profile tips toggle keeps keyboard focus')}
+ await page.evaluate(()=>help());assert.equal(await page.evaluate(()=>menu.scrollTop),0,'a different panel opens at the top');
+ await page.evaluate(()=>home());
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
 }

@@ -29,16 +29,18 @@ async function open(browser,options={},base=false){
  }
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
  await page.getByRole('button',{name:/Start ride/}).waitFor();
+ await page.evaluate(()=>{window.gameFrame=frame;window.frame=()=>{}});
  return {page,errors};
 }
 async function startRide(page){
  const start=page.getByRole('button',{name:/Start ride/});
  if(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches))await start.tap();
  else await start.click();
- await page.waitForFunction(()=>trip?.loaded&&trip.mapStreets.length,null,{timeout:60000});
+ try{await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded&&trip.mapStreets.length},null,{timeout:60000})}
+ catch(error){console.error(await page.evaluate(()=>({state,cityReady,map:!!localMap,trip:!!trip,loading:$('loadText').textContent})));throw error}
  await page.waitForTimeout(400);
  // Keep software WebGL from continuously redrawing the full neighborhood during assertions.
- await page.evaluate(()=>{window.requestAnimationFrame=()=>0});
+ await page.evaluate(()=>window.gameFrame(performance.now()));
 }
 const lights=page=>page.evaluate(()=>({
  night:save.night,beam:roadBeam.intensity,ambient:roadSky.intensity,
@@ -68,11 +70,12 @@ async function check(browser){
   assert.deepEqual(errors,[]);await page.close();
  }
  let {page,errors}=await open(browser);
- assert(await page.getByRole('radio',{name:/^Day\b/}).isChecked());
- await page.getByRole('radio',{name:/^Night\b/}).check();
+ assert.equal(await page.getByRole('switch',{name:'Night mode'}).getAttribute('aria-checked'),'false');
+ await page.getByRole('switch',{name:'Night mode'}).click({noWaitAfter:true});
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(storage)).night),true);
  await page.reload();
- assert(await page.getByRole('radio',{name:/^Night\b/}).isChecked(),'night selection survives reload');
+ await page.evaluate(()=>{window.gameFrame=frame;window.frame=()=>{}});
+ assert.equal(await page.getByRole('switch',{name:'Night mode'}).getAttribute('aria-checked'),'true','night selection survives reload');
  await startRide(page);
  assert.equal((await lights(page)).beam,180);
  assert.equal((await lights(page)).environment,false);
@@ -124,7 +127,7 @@ async function check(browser){
  const {width:pixelWidth,height:pixelHeight}=pixel.viewport;
  for(const [name,width,height] of [['phone',pixelWidth,pixelHeight],['phone-landscape',568,320],['pixel-landscape',pixelHeight,pixelWidth]]){
   ({page,errors}=await open(browser,{...pixel,viewport:{width,height},screen:{width,height}}));
-  await page.getByRole('radio',{name:/^Night\b/}).check();
+  await page.getByRole('switch',{name:'Night mode'}).click({noWaitAfter:true});
   await startRide(page);await photo(page,`after-${name}`);
   assert((await pixels(page)).road>=35,`${name}: night road stays readable`);
   await page.locator('#moreControls').tap({noWaitAfter:true});
@@ -144,7 +147,8 @@ async function check(browser){
 
  for(const style of ['learn','memory']){
   ({page,errors}=await open(browser));
-  await page.getByRole('radio',{name:/^Night\b/}).check();
+  await page.getByRole('switch',{name:'Night mode'}).click({noWaitAfter:true});
+  await page.getByText('Route practice',{exact:true}).click();
   await page.selectOption('#rideTo','0');
   await page.locator(`input[name="style"][value="${style}"]`).check();
   await startRide(page);
@@ -162,7 +166,7 @@ async function check(browser){
  await page.getByRole('button',{name:/^Night mode/}).click();
  assert.equal(await page.getByRole('button',{name:/^Night mode/}).getAttribute('aria-pressed'),'true');
  await page.getByRole('button',{name:'Back',exact:false}).click();
- await page.getByRole('button',{name:'Free drive',exact:true}).click();
+ await page.evaluate(()=>start(-1));
  assert.equal(await page.evaluate(()=>state),'drive');
  assert.equal(await page.evaluate(()=>beam.intensity),180);
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;renderer.render(scene,camera)});

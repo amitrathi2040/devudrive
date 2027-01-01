@@ -201,6 +201,62 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #pwaUpdate{position:fixed;z-index:9;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 12px;background:#0a192a;border:1px solid #d1ff48;border-radius:12px}
 #pwaUpdate[hidden],body:not(:has(#menu:not([hidden])):has(#local[hidden])) #pwaUpdate{display:none}
 #pwaUpdate button{margin-left:8px;padding:8px 12px}
+#menu.scene-menu{padding:clamp(16px,3vh,32px) 4vw;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-content:stretch;gap:18px;background:linear-gradient(90deg,#071b2af5, #071b2acc 35%,#102f4230 75%),linear-gradient(0deg,#071b2aeb,transparent 60%)}
+.scene-menu header{gap:12px}.scene-menu header h1{font-size:clamp(25px,3vw,42px);margin:0;letter-spacing:-.065em}
+.scene-menu header button,.scene-menu footer button{min-height:44px;padding:9px 12px;background:#102a3abf}
+.scene-menu :is(button,summary,select):focus-visible,.scene-menu label:has(input:focus-visible){outline:3px solid #a4e9ff;outline-offset:4px}
+.scene-layout{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:4vw;align-items:center;min-height:auto}
+.home-story{display:grid;gap:16px}.home-story>small{color:#81e6d0}.home-story h2{font-size:clamp(42px,5.8vw,84px);line-height:.98;letter-spacing:-.065em}
+.home-story>p{max-width:350px}.home-story>.primary{width:100%;min-height:60px;font-size:23px;border-radius:20px;box-shadow:0 5px #7f9f2c}
+.home-story .start-note{font-size:13px;color:#bedbdc;margin-top:-4px}
+.home-paths{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.home-paths .path-card{padding:16px;border:1px solid #a9e2dc38;border-radius:20px;background:#173447d9;color:white;text-align:left;min-width:0}
+.path-card small{display:block;color:#81e6d0;font-size:10px;letter-spacing:1px;margin-bottom:8px}.path-card strong{font-size:20px;display:block}.path-card p{font-size:12px;margin-top:7px}
+.path-card svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;margin-bottom:8px}
+button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
+.route-card>summary{cursor:pointer;list-style:none;min-height:100px}.route-card>summary::-webkit-details-marker{display:none}.route-card>summary:after{content:'Open +';display:block;font-size:12px;color:#a4e9ff;margin-top:10px}
+.route-card[open]{grid-column:1/-1}.route-card[open]>summary{min-height:0}.route-card[open]>summary:after{content:'Close -'}
+.route-card .rideBox{width:100%;background:none;border:0;border-radius:0;box-shadow:none;padding:16px 0 0;gap:12px}
+.route-card .rideBox legend{font-size:15px}.route-card .pick{min-height:44px}
+.vehicle-stage{position:relative;align-self:stretch;min-height:320px;border:1px solid #c9ffed35;border-radius:36px;background:radial-gradient(ellipse at 50% 65%,#79e9c617,transparent 65%);box-shadow:inset 0 0 60px #8cded409;pointer-events:none}
+.vehicle-stage:after{content:'';position:absolute;left:15%;right:15%;bottom:18%;height:20%;border:2px solid #b2ffe13d;border-radius:50%;transform:rotate(-8deg);z-index:-1}
+.ride-caption{position:absolute;left:24px;bottom:24px;right:24px}.ride-caption small{color:#81e6d0}.ride-caption h3{font-size:clamp(20px,2.5vw,32px);margin:6px 0}.ride-caption p{font-size:13px}
+.world-switch{position:absolute;top:20px;right:20px;display:flex;align-items:center;gap:12px;min-height:54px;border-radius:30px;background:#123647e8;padding:9px 16px;color:white;pointer-events:auto}
+.world-switch:hover{background:#245367;color:white;border-color:#a4e9ff}.world-switch svg{width:26px;height:26px;fill:none;stroke:#ffdb81;stroke-width:2}.world-switch span{text-align:left}.world-switch small{display:block;color:#bfd6dc;font-size:9px;letter-spacing:1px}
+.scene-menu.moonlit .vehicle-stage{background:radial-gradient(ellipse at 50% 65%,#9a9ce524,transparent 65%)}.scene-menu.moonlit .world-switch svg{stroke:#c9c0ff}
+.scene-menu footer{justify-content:flex-start}.scene-menu footer p{font-size:12px;margin-left:auto}
+.studio{display:grid;gap:14px;padding:22px;background:#0d2939e8;border:1px solid #9ee5d64a;border-radius:28px}
+.studio h2{font-size:34px}.studio>p{font-size:14px}.studio fieldset{border:0;padding:0;margin:0;min-width:0}.studio legend{font-weight:800;margin-bottom:10px}
+.ride-families{display:flex;gap:6px;flex-wrap:wrap}.ride-families button{min-height:44px;padding:9px 12px;font-size:13px;border-radius:22px}
+#menu .ride-shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 2px 12px;touch-action:pan-x}
+#menu .ride-shelf *{touch-action:pan-x}.ride-shelf button{flex:0 0 150px;min-height:96px;padding:12px;text-align:left;scroll-snap-align:start;display:grid;gap:8px;font-size:13px}
+.ride-shelf svg{height:30px;width:52px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.paint-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:8px}
+.paint-chip{display:grid;justify-items:center;gap:4px;min-width:0}.paint-chip input{position:absolute;opacity:0;width:44px;height:44px;margin:0;padding:0;cursor:pointer}
+.paint-chip .paint-dot{display:grid;place-items:center;width:44px;height:44px;border:3px solid #ffffff35;border-radius:50%;background:var(--paint);color:white;text-shadow:0 1px 4px #000;font-weight:900}
+.paint-chip:has(:checked) .paint-dot{border-color:#d1ff48;box-shadow:0 0 0 2px #071b2a}.paint-chip:has(:checked) .paint-dot:after{content:'✓'}
+.paint-chip>span:last-child{font-size:10px;color:#c9dfe4}.studio-status{font-size:13px;min-height:20px;color:#81e6d0}
+.studio .primary{min-height:52px;font-size:19px}.preview-turns{position:absolute;top:20px;left:20px;display:flex;gap:6px;pointer-events:auto}.preview-turns button{width:44px;height:44px;padding:0;background:#123647e8}
+#local.phone-ride #rideHome{display:none}
+#local.phone-ride.free-ride #rideHome{display:block;position:fixed;top:var(--ride-top);left:auto;right:calc(var(--ride-right) + 56px);width:64px;min-height:44px;background:#09161dea;pointer-events:auto}
+#local.phone-ride.free-ride #phoneSurfaceNotice{right:calc(var(--ride-right) + 128px)}
+#local.phone-ride #guidance.more #rideHome{display:block;position:static;pointer-events:auto}
+@media(max-width:760px){
+ #menu.scene-menu{padding:14px;gap:14px;grid-template-rows:auto auto auto;background:linear-gradient(#071b2aab,#071b2ae8 60%)}
+ .scene-layout{grid-template-columns:1fr;gap:16px}.vehicle-stage{grid-row:1;min-height:240px}.home-story{gap:12px}.home-story h2{font-size:42px}.home-story h2 br{display:none}.home-story>p{max-width:none;font-size:14px}
+ .ride-caption{left:18px;right:18px;bottom:14px}.ride-caption h3{font-size:23px}.world-switch{top:12px;right:12px;min-height:48px;padding:7px 12px}.preview-turns{top:12px;left:12px}
+ .studio{padding:18px;gap:12px}.scene-menu footer p{margin-left:0}.home-paths .path-card{padding:14px}.home-story>.primary{min-height:54px;font-size:21px}
+}
+@media(max-height:540px) and (min-width:761px){
+ .scene-layout{align-items:start}.vehicle-stage{position:sticky;top:0;min-height:300px}.home-story h2{font-size:42px}.home-story{gap:12px}
+}
+@media(max-height:440px) and (max-width:760px) and (min-width:500px){
+ .scene-layout{grid-template-columns:minmax(240px,1fr) minmax(0,1fr);gap:16px}.vehicle-stage{grid-row:auto;grid-column:2;position:sticky;top:0;min-height:240px}
+ .home-story,.studio{grid-row:1;grid-column:1}.home-story h2{font-size:34px}.home-paths{grid-template-columns:1fr}.route-card[open]{grid-column:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scene-menu .primary{transition:transform .18s,box-shadow .18s}.scene-menu .primary:hover{transform:translateY(-2px);box-shadow:0 7px #7f9f2c}
+}
 </style></head><body>
 <aside id="pwaUpdate" hidden><span role="status">Update available</span><button id="pwaReload" type="button">Reload</button></aside>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
@@ -318,7 +374,10 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   #local #rideNav #tripInfo{font:700 14px/1.25 system-ui;color:#d9effa;margin:0;font-variant-numeric:tabular-nums}
   #local #mapSize{display:flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;padding:6px 12px;background:#183746;color:#e6fbff;border-color:#77aab3;white-space:nowrap}
   #local #mapSize:is(:hover,:focus-visible),#local #mapSize[aria-expanded=true]{background:#d1ff48;color:#102030}
-  #mapSize::before{content:'⤢';font-size:20px}#mapSize[aria-expanded=true]::before{content:'←'}
+  #local #mapSize[aria-expanded=false]{width:44px;height:44px;padding:0;justify-content:center}
+  #mapSize[aria-expanded=true]::before{content:'←';font-size:20px}
+  #local #mapSize svg{width:22px;height:22px;color:inherit}
+  #mapSize[aria-expanded=true] svg,#mapSize[aria-expanded=false] span{display:none}
   #local #rideNav:has(.large){width:min(94vw,calc((100dvh - 156px)*1.2),800px);top:50%;right:50%;transform:translate(50%,-50%);z-index:14;box-shadow:0 0 0 200vmax #03121ee6}
   #local #rideNav:has(.large) #exploreMap{cursor:crosshair}
   #local #rideNav:has(.large) #turnRoad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -343,12 +402,11 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   #local.phone-ride #navFooter{padding:2px 4px 3px 7px}
   #local.phone-ride #rideNav #tripInfo{font-size:12px}
   #local.phone-ride #mapSize{font-size:13px;padding:4px 8px}
-  #local.phone-ride #rideNav:not(:has(.large)) #mapSize{font-size:12px;padding:4px 6px}
   #local.phone-ride #rideNav:not(:has(.large)) #tripInfo{font-size:11px;text-wrap:balance}
-  #local.phone-ride #rideNav:not(:has(.large)) #mapSize:before{display:none}
   #local.phone-ride.navigating #phoneSurfaceNotice{left:var(--ride-left);right:auto;max-width:44vw}
   @media(max-height:500px){
    #local.phone-ride.navigating #rideNav:not(:has(.large)){top:var(--ride-top);right:calc(var(--ride-right) + 56px);width:clamp(166px,28vw,184px)}
+   #local.phone-ride.free-ride.navigating #guidance:not(.more) #rideHome{right:auto;left:calc(var(--ride-left) + 80px)}
    #local.phone-ride #rideNav:not(:has(.large)) #exploreMap:not(.large){clip-path:inset(0 0 21%);margin-bottom:-17%}
    #local.phone-ride #rideNav:not(:has(.large)) #navFooter{position:relative;background:#071520}
    #local #rideNav:has(.large){display:grid;grid-template-columns:minmax(0,1fr) 160px;grid-template-rows:1fr auto;width:min(94vw,calc(114dvh + 160px),880px)}
@@ -363,7 +421,9 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  <div id="rideNav" hidden class="spotlight-card" aria-label="Street navigation" role="group">
   <div id="turnCue" hidden><svg id="turnArrow" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path id="turnPath"/></svg></div>
   <canvas id="exploreMap" width="720" height="600" hidden role="button" tabindex="0" aria-expanded="false" aria-label="Enlarge street map" title="Open street map"></canvas>
-  <div id="navFooter"><button id="mapSize" aria-controls="exploreMap" aria-expanded="false">Expand map</button></div>
+  <div id="navFooter"><button id="mapSize" aria-controls="exploreMap" aria-expanded="false" aria-label="Expand map">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+   <span>Back to ride</span></button></div>
  </div>
  <section id="rides" hidden aria-label="Kachiguda rides"><div>
   <header><small>Hyderabad · Kachiguda</small><button onclick="backToCities()">← Cities</button><button onclick="customDrive()">Plan my own</button></header>
@@ -444,10 +504,11 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
  <div id="phoneSurfaceNotice" role="status"></div>
  <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
-  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="rideHome" onclick="leaveCity()">Home</button><button id="moreControls" aria-expanded="false" title="More controls: home, night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
   <p class="phone-only" id="phoneTripStats"></p>
   <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label>
    <label><input type="checkbox" data-setting="skipCrashes">Skip crash scenes</label>
+   <label><input type="checkbox" data-setting="roadRage">Road rage · impatient drivers</label>
    <label>Street names<select id="rideStreetLang" class="street-lang" onchange="changeStreetLanguage(this.value)"><option value="en">English</option><option value="te" lang="te">తెలుగు · Telugu</option><option value="hi" lang="hi">हिन्दी · Hindi</option></select></label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
  </article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
@@ -463,7 +524,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 <script type="text/plain" id="gameSource">
 'use strict';
 const $=id=>document.getElementById(id), T=window.THREE, V=T.Vector3, PI=Math.PI, {sin,cos,abs,hypot,round,min,max,floor}=Math, clamp=(v,a,b)=>max(a,min(v,b)), mod=(a,b)=>(a%b+b)%b;
-const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true,night:false};
+const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true,night:false,roadRage:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(storage)))}catch{fail('Storage unavailable. Progress is session-only.')}
 if(!['captions','voice'].includes(save.dialogue))save.dialogue='off';
 save.night=save.night===true;
@@ -760,7 +821,7 @@ function tile(i,j){const x=i*S,z=j*S,g=new T.Group(),batches=new Map(),id=j*16+i
  for(let [material,geos] of batches)for(let [geo,matrices] of geos){let m=new T.InstancedMesh(geo,material,matrices.length);matrices.forEach((v,k)=>m.setMatrixAt(k,v));m.receiveShadow=true;m.castShadow=material!==asphalt;g.add(m)}scene.add(g);tiles.set(id,g)}
 function stream(p){let a=round(p.x/S),b=round(p.z/S);for(let [id,g] of tiles)if(abs(id%16-a)>1||abs(floor(id/16)-b)>1){scene.remove(g);g.children.forEach(m=>m.dispose());tiles.delete(id)}for(let i=max(0,a-1);i<=min(15,a+1);i++)for(let j=max(0,b-1);j<=min(9,b+1);j++)if(!tiles.has(j*16+i))tile(i,j)}
 // Indian-market classes: names describe the size class only; all bodies are original and unbadged.
-const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter','Baleno-class Hatch','Nexon-class SUV','Pulsar 150-class'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124'];
+const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter','Baleno-class Hatch','Nexon-class SUV','Pulsar 150-class'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124','#43d9aa','#ffcf52','#9c75f3','#f783b5'];
 // The bicycle occupies garage slot 10. Traffic mesh IDs 10–14 are buses, trucks and taxis.
 const cycling=()=>save.model===10;
 const electricModel=id=>id===11||id===12,twoWheeler=id=>id>=5&&id<=12&&id!==11||id===15;
@@ -800,12 +861,15 @@ function commuterRider(g,spec,scooter,body,seed){const group=new T.Group();g.add
  oval(jacket,0,seat+.49,neckZ,.248,.106,.132);
  oval(rubber,0,seat+.58,neckZ,.104,.103,.098);
  // Helmet with a separate brow, visor, chin bar and pivots.
- oval(body,0,seat+.737,neckZ-.03,.15,.17,.17);
- oval(glass,0,seat+.74,neckZ-.105,.151,.09,.13);
- oval(rubber,0,seat+.64,neckZ-.078,.139,.054,.137);
- oval(body,0,seat+.817,neckZ-.111,.141,.024,.129);
- for(const s of [-1,1]){
-  oval(polished,s*.148,seat+.742,neckZ-.056,.009,.021,.021);
+  const helmet=new T.Group();helmet.position.set(0,seat+.737,neckZ-.03);g.add(helmet);
+  contact.helmet=helmet;
+  const shell=(c,x,y,z,w,h,d)=>mesh(helmet,c,x,y,z,w,h,d,ball);
+  shell(body,0,0,0,.15,.17,.17);
+  shell(glass,0,.003,-.075,.151,.09,.13);
+  shell(rubber,0,-.097,-.048,.139,.054,.137);
+  shell(body,0,.080,-.081,.141,.024,.129);
+  for(const s of [-1,1]){
+   shell(polished,s*.148,.005,-.026,.009,.021,.021);
   const grip=[s*(spec.width/2-.056),...spec.grip||(scooter?[1.035,-.397]:[1.012,-.437])];
   const elbow=[s*.275,seat+.28,neckZ-.17];
   limb(jacket,.067,[s*.171,seat+.49,neckZ],elbow);oval(jacket,...elbow,.068,.069,.068);
@@ -1168,7 +1232,8 @@ function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g
  part(rubber,0,.6,-d/2,w*.53,.29,.04);part(0xdfe7ed,0,.64,d/2,.52,.15,.035);part(rubber,0,.49,d/2,w*.86,.06,.04);part(0xafb9c0,0,.85,d/2,.17,.06,.05);
  if(big){part(body,0,1.77,.4,w,2,d-.8);part(glass,0,1.95,-3,w*.91,1,.35)}if(type===12){part(0x2340cf,-.32,1.68,0,.64,.18,.28);part(0xe62c33,.32,1.68,0,.64,.18,.28)}
  }
- const merged=[...mergeStatic(g,[...wheels,...(contact?[contact.group]:[]),...(fork?[fork.pivot]:[])]),...wheels.flatMap(wheel=>mergeStatic(wheel,wheel.userData.caliper?[wheel.userData.caliper]:[])),...(contact?mergeStatic(contact.group,contact.arms.flatMap(a=>a.forearm?[a.forearm]:[])):[]),...(fork?mergeStatic(fork.bar,[wheels[0],...fork.arms.map(a=>a.hand)]):[])];
+ const merged=[...mergeStatic(g,[...wheels,...(contact?[contact.group]:[]),...(fork?[fork.pivot]:[])]),...wheels.flatMap(wheel=>mergeStatic(wheel,wheel.userData.caliper?[wheel.userData.caliper]:[])),...(contact?mergeStatic(contact.group,[contact.helmet,...contact.arms.flatMap(a=>a.forearm?[a.forearm]:[])]):[]),...(fork?mergeStatic(fork.bar,[wheels[0],...fork.arms.map(a=>a.hand)]):[])];
+ if(contact)merged.push(...mergeStatic(contact.helmet,[]));
  g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,fork,contact,rider:contact?.group,pegs:frame?.userData.pegs,seatTop:spec?.seat,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
  addRegistration(g,id,electric,big||auto||type===13);scene.add(g);return g}
 const gripAt=new V();
@@ -1309,7 +1374,7 @@ const gearCaps=[0,6,11,16,22,28,120/3.6];
 function gearPanel(){
  if(electricModel(save.model))return '<section id="gearSetup"><small>Single-speed EV</small><p>Quick launch and a quiet motor. Brake to a stop before reversing.</p></section>';
  if(cycling())return '<section id="gearSetup"><small>Hero Stonefang · Bicycle</small><p>Hold ↑ to pedal, release to coast. ↓ brakes. Cycling access is unverified.</p></section>';const scooter=[5,6].includes(save.model);return `<section id="gearSetup"><small>Transmission</small><div class="row">${btn('Automatic','setGearbox(false)',manualMode()?'':'on')}${scooter?'':btn('Stick shift','setGearbox(true)',manualMode()?'on':'')}</div><p>${scooter?'Automatic scooter. ':''}${manualMode()?(coarse()?'Tap − / + to shift.':'Shift + ↑ / ↓ to change gear. '):''}${coarse()?'Use the wheel and pedals.':'↑ drive · ↓ brake · ← → steer. At rest, press ↓ again to reverse.'}</p></section>`}
-function setGearbox(value){save.manual=value;persist();if(menu.classList.contains('setup')&&!menu.hidden){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
+function setGearbox(value){save.manual=value;persist();if(!menu.hidden&&menu.querySelector('#gearChoice')){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
 function shiftGear(p,dir){if(!manualMode()||p.gear<1)return;const g=clamp(p.gear+dir,1,[7,15].includes(save.model)?5:6);if(abs(p.v)<=gearCaps[g]+.1)p.gear=g}
 function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if(save.metres-lastStored>=20){persist();lastStored=save.metres}}
 function mileage(m){return `ODO ${(save.metres/1000).toFixed(2)} km · TRIP ${(m/1000).toFixed(2)} km`}
@@ -1768,6 +1833,8 @@ const eye=new T.PerspectiveCamera(68,1,.055,620),district=new T.Group(),roadSun=
 function setNight(on){
  save.night=on;persist();
  $('rideNight').textContent='Night mode: '+(on?'On':'Off');$('rideNight').setAttribute('aria-pressed',on);
+ menu.classList.toggle('moonlit',on);
+ for(const toggle of menu.querySelectorAll('.world-switch')){toggle.setAttribute('aria-checked',on);toggle.querySelector('strong').textContent=on?'Moonlight':'Sunshine';toggle.querySelector('svg').innerHTML=worldIcon()}
  if(state==='ride'&&trip?.loaded)streetFrame();
  else if(state==='drive'||state==='pause'){academyLights();cameraPose(1);updateHud()}
  else if(!mission)preview()
@@ -1951,6 +2018,42 @@ function spawnStreetTraffic(){
   for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?['#1c2e7a','#b3262b'][+(i>12)]:type===8?'#1e2124':type===6?['#7a5236','#5c6166','#b6babd'][i%3]:type===7?['#1e2124','#a3222c','#1e2124'][i%3]:type===5?['#b6babd','#1e2124','#eeeeea','#a3222c'][i%4]:type===9?'#6e1620':type<5||type===16||type===17?['#eeeeea','#b6babd','#eeeeea','#a3222c','#5c6166','#1f4f8f'][i%6]:type===18?['#1e2124','#1f4f8f','#1e2124'][i%3]:paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
    g.visible=false;streetFleet.push({g,flow,d:floor(i/2)*spacing+(flow===1?14:9),speed:(density===2?4:6)+rand(i)*3,span:spacing*(density===2?10:6),v:0})}
 }
+// One short reply per encounter, independent of the player's held horn.
+let replyTone=null;
+function stopReply(){
+ if(replyTone){replyTone.disconnect();replyTone=null}
+}
+function replyHonk(){
+ if(!audio||!save.sound||document.hidden)return;
+ stopReply();
+ const node=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+ node.type='triangle';node.frequency.value=355;gain.gain.value=0;
+ for(const at of [now,now+.21]){
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.055,at+.012);
+  gain.gain.setValueAtTime(.055,at+.105);gain.gain.linearRampToValueAtTime(0,at+.14)
+ }
+ node.connect(gain).connect(audio.destination);replyTone=node;
+ node.onended=()=>{node.disconnect();gain.disconnect();if(replyTone===node)replyTone=null};
+ node.start(now);node.stop(now+.36)
+}
+function impatientBadge(){
+ const badge=new T.Sprite(new T.SpriteMaterial({map:texture(192,80,c=>{
+  c.fillStyle='#932629';c.beginPath();c.roundRect(2,2,188,64,22);c.fill();
+  c.beginPath();c.moveTo(80,61);c.lineTo(96,79);c.lineTo(112,61);c.fill();
+  c.fillStyle='#fff4ba';c.font='900 37px system-ui';c.textAlign='center';c.fillText('BEEP!',96,47)
+ }),depthWrite:false}));
+ badge.scale.set(1.45,.60,1);return badge
+}
+let replyBadge;
+function showReply(r){
+ if(replyBadge)replyBadge.visible=false;
+ const t=r.replyDriver;
+ if(!t||!t.g.visible||t.edge!==t.hornEdge||!t.angry||clock>=t.hornUntil||crash||!save.roadRage||r.walking){r.replyDriver=null;return}
+ if(clock<t.hornUntil-2.2)return;
+ if(!replyBadge){replyBadge=impatientBadge();streetScene.add(replyBadge)}
+ replyBadge.visible=true;replyBadge.position.copy(t.g.position);replyBadge.position.y=t.g.userData.bike?2.2:2.55;
+ if(!t.replied){t.replied=true;replyHonk()}
+}
 // In free exploration AI follows the street graph, not a player route. Only join shared OSM vertices.
 function trafficGraph(r){const links=new Map(),edges=[];r.closedEdges=0;
  const key=p=>`${round(p[0]*10)}:${round(p[1]*10)}`;
@@ -2005,9 +2108,60 @@ function rightTurnYield(t,dt){
  if(oncoming&&remaining<=v*dt)t.v=0;
  return oncoming
 }
+// A courtesy shift stays on the current straight, with room to return before a bend.
+function courtesyPose(r,t,pose,dt,blocked){
+ const e=t.edge,{w,d,type}=t.g.userData;
+ const prior=t.courtesy||0;
+ const space=e.w/2-min(1.65,e.w*.24)-w/2-.45;
+ const straight=!t.turn&&t.progress>d&&e.len-t.progress>max(12,t.v*1.5)+(t.plan?.radius||0);
+ const playerLeft=(r.x-pose.x)*e.dz-(r.z-pose.z)*e.dx;
+ const responding=t.hornEdge===e&&clock<t.hornUntil&&straight&&!blocked&&t.v>.5&&!r.police&&!crash&&type!==10;
+ let target=0;
+ if(responding&&t.angry){
+  // Narrow the passing gap only while the player is well behind. Never cross the centre.
+  const behind=(pose.x-r.x)*e.dx+(pose.z-r.z)*e.dz;
+  const gap=(d+streetCar.userData.d)/2+3+max(0,(r.v||0)-t.v)*1.5;
+  if(save.roadRage&&!r.walking&&behind>gap&&playerLeft<=.3&&clock<t.hornUntil-.6&&clock>=t.hornUntil-2.2)
+   target=-clamp(min(1.65,e.w*.24)-w/2-.4,0,.6)
+ }else if(responding&&playerLeft<.25)target=clamp(space,0,.75);
+ let shift=prior+clamp(target-prior,-dt*.7,dt*.65);
+ if(abs(shift)<.001&&!prior)return 0;
+ const h=-pose.h,sideX=-Math.cos(h),sideZ=-Math.sin(h);
+ const clear=amount=>{
+  const x=pose.x+sideX*amount,z=pose.z+sideZ*amount;
+  const radius=hypot(w,d)/2+.45;
+  return footprintClear(r.solidAt,x,z,h,w,d,.32)&&!r.propAt?.(x,z,h,w,d,.3)&&!r.medianAt?.(x,z,h,w,d,.3)&&
+   !(r.gates||[]).some(s=>closestOn(s,x,z).d<radius)&&
+   !(r.walkers||[]).some(p=>walkerGap(p,x,z)<radius)&&
+   !touches(x,z,h,{w:w+.5,d:d+.5},streetCar)&&
+   !streetFleet.some(o=>o!==t&&o.g.visible&&touches(x,z,h,{w:w+.5,d:d+.5},o.g))
+ };
+ // Allow time to return before reaching an obstruction, rather than waiting
+ // until the next small sideways step itself would meet the obstacle.
+ if(abs(shift)>abs(prior)){
+  const look=max(2,t.v*1.25),x=pose.x+sideX*target,z=pose.z+sideZ*target;
+  for(let ahead=0;ahead<=look;ahead+=.5){
+   const u=x+e.dx*ahead,v=z+e.dz*ahead;
+   if((r.walkers||[]).some(p=>walkerGap(p,u,v)<hypot(w,d)/2+.65)||
+      !footprintClear(r.solidAt,u,v,h,w,d,.32)||r.propAt?.(u,v,h,w,d,.3)||r.medianAt?.(u,v,h,w,d,.3)){
+    shift=prior+clamp(-prior,-dt*.7,dt*.7);break
+   }
+  }
+ }
+ if(!clear(shift)){
+  if(!prior)return 0;
+  const returning=prior+clamp(-prior,-dt*.7,dt*.7);
+  if(clear(returning))shift=returning;
+  else if(clear(prior))shift=prior;
+  else return null
+ }
+ pose.x+=sideX*shift;pose.z+=sideZ*shift;return shift
+}
 function roamingTraffic(r,dt){
  for(const [i,t] of streetFleet.entries()){
   const p=t.g.position;
+  const helmet=t.g.userData.contact?.helmet;
+  if(helmet){const elapsed=clock-(t.hornUntil-2.5);helmet.rotation.y=elapsed>=0&&elapsed<1.2&&!t.turn?-.95*Math.sin(PI*elapsed/1.2):0}
   if(t.edge&&(!trafficFits(t.edge,t.g.userData)||t.turn&&!trafficFits(t.turn.edge,t.g.userData))){t.g.visible=false;t.edge=null;t.turn=null;t.plan=null}
   // Recovery and street rebuilds can replace a vehicle's edge mid-turn.
   if(t.plan&&(t.plan.edge!==t.edge||!trafficFits(t.plan.next,t.g.userData)))t.plan=null;
@@ -2015,12 +2169,14 @@ function roamingTraffic(r,dt){
   if(t.g.visible&&clock<t.yieldUntil){trafficIndicator(t);t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
   if(!t.edge||hypot(p.x-r.x,p.z-r.z)>140){
    t.g.visible=false;t.edge=null;t.turn=null;t.plan=null;
+   t.courtesy=0;t.hornEdge=null;t.hornUntil=0;t.hornCooldown=0;t.angry=false;if(helmet)helmet.rotation.y=0;
    const eligible=r.edges.filter(s=>trafficFits(s,t.g.userData));
    for(let n=0;n<24&&eligible.length;n++){const s=eligible[floor(rand(i*217+n+floor(clock))*eligible.length)],d=s.len*.4,off=min(1.65,s.w*.24),x=s.start[0]+s.dx*d+s.dz*off,z=s.start[1]+s.dz*d-s.dx*off;
     // Admit only on a legal graph lane, on mapped ground, clear of buildings and other vehicles.
     if(!trafficFits(s,t.g.userData)||hypot(x-r.x,z-r.z)<24||hypot(x-r.x,z-r.z)>110||streetFleet.some(o=>o.g.visible&&hypot(o.g.position.x-x,o.g.position.z-z)<11))continue;
     if(r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195])||!footprintClear(r.solidAt,x,z,Math.atan2(s.dx,-s.dz),t.g.userData.w,t.g.userData.d))continue;
-    t.edge=s;t.progress=d;t.v=t.speed*.6;break
+    t.edge=s;t.progress=d;t.v=t.speed*.6;
+    t.impatient=![10,13].includes(t.g.userData.type)&&rand(i*37+floor(clock)+s.len)<.18;break
    }
    if(!t.edge)continue
   }
@@ -2030,7 +2186,7 @@ function roamingTraffic(r,dt){
   }
   trafficIndicator(t);
   const before={x:p.x,z:p.z,h:t.g.rotation.y,edge:t.edge,progress:t.progress,visible:t.g.visible,turn:t.turn,plan:t.plan};
-  const braking=clock<t.hornUntil||redLightAhead(r,t,dt)||rightTurnYield(t,dt);
+  const braking=redLightAhead(r,t,dt)||rightTurnYield(t,dt);
   // Buses pull up at mapped stops ahead on their own edge, then wait for boarding.
   const stop=t.g.userData.type===10&&!t.turn&&r.busStops?.find(s=>{if(s===t.served)return false;const x=s.x-p.x,z=s.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>-.5&&a<12&&abs(x*t.edge.dz-z*t.edge.dx)<t.edge.w/2+2});
   if(stop&&t.v<.3){t.served=stop;t.yieldUntil=clock+6}
@@ -2048,7 +2204,8 @@ function roamingTraffic(r,dt){
     approachSpeed=Math.sqrt(turnSpeed*turnSpeed+6*max(0,remaining-radius));
    }
   }
-  const target=blocked||stop?0:min(t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
+  const heard=clock<t.hornUntil&&t.hornEdge===t.edge&&!t.turn;
+  const target=blocked||stop?0:min(heard&&!t.angry?t.speed*.78:t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,(t.g.userData.electric?2.4:2)*dt),0,t.speed);
   let limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
   // Keep the first amber pulse visible before steering, even on a short approach.
@@ -2065,9 +2222,10 @@ function roamingTraffic(r,dt){
   const {start,dx,dz,w}=t.edge,off=min(1.65,w*.24);t.g.visible=true;t.flow=1;
   const curve=t.turn&&t.progress<t.turn.radius?t.turn:t.plan&&t.progress>t.edge.len-t.plan.radius?t.plan:null;
   const pose=curve?trafficTurnPose(curve,t.turn?t.progress:t.progress-t.edge.len):{x:start[0]+dx*t.progress+dz*off,z:start[1]+dz*t.progress-dx*off,h:-Math.atan2(dx,-dz)};
+  const shift=t.courtesy||heard?courtesyPose(r,t,pose,dt,blocked||stop||curve):0;
   p.set(pose.x,.05,pose.z);t.g.rotation.y=pose.h;t.g.userData.brake.color.set(blocked||target<t.speed&&t.v>target+.1?0xff1717:0x96211a);
-  if(trafficBlocked(t,r,before)){p.set(before.x,.05,before.z);t.g.rotation.y=before.h;t.g.visible=before.visible;t.edge=before.visible?before.edge:null;t.progress=before.progress;t.turn=before.turn;t.plan=before.plan;t.v=0}
-  else{const moved=hypot(p.x-before.x,p.z-before.z);if(before.visible&&moved<3)rollWheels(t.g,moved);if(t.turn&&t.progress>=t.turn.radius)t.turn=null}
+  if(shift===null||trafficBlocked(t,r,before)){p.set(before.x,.05,before.z);t.g.rotation.y=before.h;t.g.visible=before.visible;t.edge=before.visible?before.edge:null;t.progress=before.progress;t.turn=before.turn;t.plan=before.plan;t.v=0}
+  else{t.courtesy=shift;const moved=hypot(p.x-before.x,p.z-before.z);if(before.visible&&moved<3)rollWheels(t.g,moved);if(t.turn&&t.progress>=t.turn.radius)t.turn=null}
  }
 }
 // Minimum separating vector between oriented vehicle footprints, in world metres.
@@ -3948,7 +4106,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
    }
    eye.lookAt(q.x,1,q.z)
   }
-  streetLighting(r,x,z,h);animateFootTraffic(r);animateMetro();renderer.render(streetScene,eye);if(r.walking||transfer?.route)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
+  streetLighting(r,x,z,h);animateFootTraffic(r);animateMetro();showReply(r);renderer.render(streetScene,eye);if(r.walking||transfer?.route)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
 }
 const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19.076],[77.209,28.614],[78.5,21]],fields=[$('startPlace'),$('endPlace')];let picking=false;
 const favoritesKey='devu-places-v1';let favorites=[];
@@ -4428,7 +4586,18 @@ $('wrongDownload').onclick=()=>{const link=document.createElement('a');link.down
 wrongButton.onclick=()=>reportWrong(trip);
 const hornInputs=new Set();
 function reactToHorn(r,fleet,now){
- for(const t of fleet)if(t.g.visible&&Math.hypot(t.g.position.x-r.x,t.g.position.z-r.z)<=22)t.hornUntil=now+2.5;
+ const dx=Math.sin(r.heading),dz=-Math.cos(r.heading);
+ let nearest=null,range=Infinity;
+ for(const t of fleet){
+  const e=t.edge,p=t.g.position,x=p.x-r.x,z=p.z-r.z;
+  if(!t.g.visible||!e||t.turn||now<t.hornCooldown||Math.hypot(x,z)>22||x*dx+z*dz<=0||
+     e.dx*dx+e.dz*dz<.85||Math.abs(x*dz-z*dx)>Math.min(3,e.w/2))continue;
+  t.hornEdge=e;t.hornUntil=now+2.5;t.hornCooldown=now+5;t.angry=false;
+  const distance=Math.hypot(x,z);if(distance<range){nearest=t;range=distance}
+ }
+ if(save.roadRage&&nearest?.impatient&&!r.police&&!crash&&now>=(r.replyCooldown??0)){
+  nearest.angry=true;nearest.replied=false;r.replyDriver=nearest;r.replyCooldown=now+12
+ }
  for(const p of r.walkers||[]){
   if(p.crowd)continue;
   const {x,z}=walkerPose(p);
@@ -4561,7 +4730,7 @@ for(const card of [$('rideNav'),$('guidance')]){
  for(const part of ['light','edge']){const span=document.createElement('span');span.className='spotlight-card__'+part;card.append(span)}
 }
 function mapSizeLabel(large){
- const button=$('mapSize');button.textContent=large?'Back to ride':'Expand map';button.setAttribute('aria-expanded',String(large));
+ const button=$('mapSize');button.setAttribute('aria-label',large?'Back to ride':'Expand map');button.setAttribute('aria-expanded',String(large));
  dashboardMap.title=large?'Tap a road to inspect it':'Open street map';
 }
 $('mapSize').onclick=toggleMapSize;
@@ -4970,8 +5139,9 @@ function setRideMenu(open){
 $('moreControls').onclick=()=>{setRideMenu(!$('guidance').classList.contains('more'));if(!phoneRideActive())$('moreControls').blur()};
 $('phoneMap').onclick=()=>{if(trip.loaded){setRideMenu(false);toggleMapSize()}};
 $('phoneRideSettings').onchange=e=>{
- const key=e.target.dataset.setting;if(!['sound','voice','skipCrashes'].includes(key))return;
+ const key=e.target.dataset.setting;if(!['sound','voice','skipCrashes','roadRage'].includes(key))return;
  save[key]=e.target.checked;
+ if(!save.roadRage||!save.sound)stopReply();
  if(key==='skipCrashes'&&save.skipCrashes)skipCrash(false);
  if(key==='voice'&&!save.voice)stopSpeech();
  if(key==='sound'&&!save.sound){stopDialogue(false);releaseHorn()}
@@ -5059,7 +5229,7 @@ function lookSide(side){trip.look=trip.look===side?0:side;[...glance.children].f
 for(const side of [-1,1]){const button=document.createElement('button');button.textContent=side<0?'↶ Left':'Right ↷';button.title=side<0?'Look left (Q)':'Look right (E)';button.onclick=()=>lookSide(side);glance.append(button)}
 const roadWheel=$('roadWheel');let dragStart;
 roadWheel.onpointerdown=e=>{roadWheel.setPointerCapture(e.pointerId);dragStart=e.clientX};
-roadWheel.onpointermove=e=>{if(roadWheel.hasPointerCapture(e.pointerId))trip.drag=clamp((e.clientX-dragStart)/45,-1,1)};
+roadWheel.onpointermove=e=>{if(trip&&state==='ride'&&roadWheel.hasPointerCapture(e.pointerId))trip.drag=clamp((e.clientX-dragStart)/45,-1,1)};
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
@@ -5071,7 +5241,7 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  if(e.target===$('dismount')&&['Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)onFoot();return}
  if(incident.contains(e.target)&&['Enter','Space'].includes(e.code))return;
  if(crash&&e.code==='KeyK'){e.preventDefault();if(!e.repeat)skipCrash(false);return}
- if(e.target.matches?.('button')&&e.target!==honk&&e.code==='Enter')return;
+ if(e.target.matches?.('button')&&e.target!==honk&&['Enter','Space'].includes(e.code))return;
  e.preventDefault();if(e.repeat)return;
  if(crash?.transport&&!['KeyG','KeyM','Escape','KeyR'].includes(e.code))return;
  if(dashboardMap.classList.contains('large')){if(['Escape','KeyM','Enter','Space'].includes(e.code))toggleMapSize();return}
@@ -5089,7 +5259,9 @@ window.addEventListener('keyup',e=>{if(trip&&e.code==='Space')trip.handbrake=fal
 window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.handbrake=trip.left=trip.right=trip.auto=trip.brake=trip.gas=false}});
 // Keep quiz controls and optional dialogue inside the existing dashboard, never over the road.
 $('guidance').append($('choices'),$('feedback'));
-let rideIndex=-1,rideStyle='learn',pendingRide=null;
+let rideIndex=-1,rideStyle='learn',pendingRide=null,garageAngle=.8;
+const garageReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const paintNames=['Pearl','Silver','Cherry','Ocean','Graphite','Cocoa','Midnight','Mint','Sunshine','Grape','Bubblegum'];
 const rideStyles={learn:['Learn','You steer. The map shows the route.'],memory:['Memory','You steer from memory, without directions.'],explore:['Explore','Find the yellow marker your own way.']};
 const rideVehicles=[
  [0,'Car','M4 20V12L10 10L15 4H29L35 11L41 13V20H37M15 20H29M13 11H32M22 5V11'],
@@ -5106,6 +5278,7 @@ function updateRideChoice(){
  $('rideFrom').textContent=route?'From '+route[1]:rideIndex===-2?'From Abids Road':'From Kacheguda Railway Station';
  $('stylePicks').closest('fieldset').hidden=!route;
  $('styleHint').textContent=route?rideStyles[rideStyle][1]+(cycling()?' Bicycle links may be unavailable. Access and crossings unverified.':' Car directions.')+' Review with an adult. Scores cannot determine readiness to travel alone.':'';
+ $('startNote').textContent=route?'Practice to '+route[2]+' · '+rideStyles[rideStyle][0]:rideIndex===-2?'Abids · No destination needed':'Kachiguda · No destination needed';
 }
 function beginRide(){
  const route=localRides[rideIndex];
@@ -5113,33 +5286,35 @@ function beginRide(){
  enterMap(0,false,!route);
 }
 function home(){
+ // Backing out of Controls, Settings or the garage keeps the chosen practice destination and leaves speech alone; leaving a ride clears both (#268).
+ const browsing=state==='home'||state==='garage';if(!browsing)rideIndex=-1;
  if(crash)endCrash();
- pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='setup';menu.scrollTop=0;preview();
- const next=missions.find(m=>!save.best[m.i])||missions.at(-1);
- const vehicles=[...rideVehicles,[11,'EV Hatch',rideVehicles[0][2]],[12,'EV Scooter',rideVehicles[1][2]]];
- if(!vehicles.some(([id])=>id===save.model))vehicles.push([save.model,'Custom',rideVehicles[save.model<5||save.model===13||save.model===14?0:save.model===6?1:2][2]]);
+ stopGesture('',true);
+ if(trip)halt(trip);
+ if(cityReady&&(state==='ride'||state==='arrived'))routeScreen('plan');
+ releaseHorn();if(!browsing)stopSpeech();keys={};wheel=0;trip=null;
+ positionMarker?.remove();$('roamPanel').hidden=true;$('local').hidden=true;
+ pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
  menu.innerHTML=`<header><h1>DEVU <em>DRIVE</em></h1><div class="row">${btn('Controls','help()')}${btn('Settings','settings()')}</div></header>
- <section class="rideBox" aria-labelledby="rideTitle">
-  <h2 id="rideTitle"><small>Kachiguda · Hyderabad</small>Set up your ride</h2>
-  <fieldset><legend><b>1</b>Pick your vehicle</legend><div class="picks">${vehicles.map(([id,label,path])=>`
-   <label class="pick"><input type="radio" name="vehicle" value="${id}" ${save.model===id?'checked':''}>
-   <svg aria-hidden="true" viewBox="0 0 44 28"><circle cx="9" cy="19" r="5"/><circle cx="35" cy="19" r="5"/><path d="${path}"/></svg>${label}</label>`).join('')}</div></fieldset>
-  <details><summary id="gearLabel"></summary><div id="gearChoice"></div></details>
-  <fieldset><legend><b>2</b><label for="rideTo">Where to?</label></legend>
+ <div class="scene-layout"><section class="home-story" aria-labelledby="rideTitle">
+  <small>Your city. Your adventure.</small><h2 id="rideTitle">Ready, <br>set, <em>explore.</em></h2>
+  <p>Little turns. New discoveries. Take your favourite ride out on the streets of Hyderabad.</p>
+  ${btn('Start ride →','beginRide()','primary')}<p id="startNote" class="start-note" aria-live="polite"></p>
+  <div class="home-paths"><button class="path-card" onclick="garage()"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 27V12L16 4L28 12V27M9 27V16H23V27M9 21H23M13 16V27M19 16V27"/></svg><small>Make it yours</small><strong>Garage</strong><p>Pick a ride. Splash on some colour.</p></button>
+  <details class="path-card route-card"><summary><small>A little challenge</small><strong>Route practice</strong><p>Learn a journey, then try from memory.</p></summary><section class="rideBox">
+  <fieldset><legend><label for="rideTo">Where to?</label></legend>
    <select id="rideTo" aria-describedby="rideFrom">${localRides.map(([,from,to],i)=>`<option value="${i}">${to}${to===stationStart?' · from '+from:''}</option>`).join('')}<option value="-1">Explore Kachiguda · no destination</option><option value="-2">Explore Abids · no destination</option></select>
    <p id="rideFrom" aria-live="polite"></p></fieldset>
-  <fieldset><legend><b>3</b>How do you want to play?</legend><div class="picks" id="stylePicks">${Object.entries(rideStyles).map(([key,[label]])=>`<label class="pick"><input type="radio" name="style" value="${key}" ${key===rideStyle?'checked':''}>${label}</label>`).join('')}</div>
+  <fieldset><legend>How do you want to play?</legend><div class="picks" id="stylePicks">${Object.entries(rideStyles).map(([key,[label]])=>`<label class="pick"><input type="radio" name="style" value="${key}" ${key===rideStyle?'checked':''}>${label}</label>`).join('')}</div>
    <p id="styleHint" aria-live="polite"></p></fieldset>
-  <fieldset><legend>Lighting</legend><div class="picks">${[false,true].map(n=>`<label class="pick"><input type="radio" name="night" value="${n}" ${save.night===n?'checked':''}>${n?'Night':'Day'}</label>`).join('')}</div><p>Night keeps the road visible with automatic headlights.</p></fieldset>
-  ${btn('Start ride　→','beginRide()','primary')}
- </section>
- <footer>${btn('Garage','garage()')}${btn('Choose map','openCity()')}${btn('160 missions',`levels(${next.chapter})`)}${btn('Free drive','start(-1)')}${btn('★ '+total()+' · Profile','profile()')}</footer>`;
+  <details><summary id="gearLabel"></summary><div id="gearChoice"></div></details>
+ </section></details></div></section>
+ <section class="vehicle-stage" aria-label="Live preview of your ride">${worldTime()}<div class="ride-caption"><small>Your ride</small><h3>${models[save.model]}</h3><p>${paintNames[save.paint]} paint · Ready for adventure</p></div></section></div>
+ <footer>${btn('Choose map','openCity()')}<p>No finish line. Just explore.</p></footer>`;
  $('rideTo').value=rideIndex;updateGearChoice();updateRideChoice();
  menu.querySelector('.rideBox').onchange=({target})=>{
-  if(target.name==='vehicle'){save.model=Number(target.value);persist();preview();updateGearChoice()}
   if(target.id==='rideTo')rideIndex=Number(target.value);
   if(target.name==='style')rideStyle=target.value;
-  if(target.name==='night')setNight(target.value==='true');
   updateRideChoice();
  };
 }
@@ -5147,6 +5322,7 @@ function levels(c){state='levels';panel('Driving Academy',`<div class="row">${ch
 function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Driving tips</small>${btn('Show tips about controls<span class="right">'+(save.tips?'On':'Off')+'</span>','save.tips=!save.tips;persist();profile()')}<small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`);$('name').value=save.name}
 function changeSetting(key,value){
  save[key]=value;
+ if(!save.roadRage||!save.sound)stopReply();
  if(key==='dialogue')stopDialogue(value==='off');
  if(key==='sound'&&!value){stopDialogue(false);releaseHorn()}
  if(key==='voice'&&!value&&!talking){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch{}}
@@ -5154,18 +5330,50 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',skipCrashes:'Skip crash scenes'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',roadRage:'Road rage · impatient drivers',skipCrashes:'Skip crash scenes'};
  if(!handheld)options.repairGame='Three-step repair game';
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small><button aria-pressed="${save.night}" onclick="setNight(!save.night);settings()">Night mode<span class="right">${save.night?'On':'Off'}</span></button><p>Automatic headlights and clear road lighting. Night academy missions stay at night even with this setting off.</p>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');
 }
-function garage(){state='garage';preview();menu.className='';const spec=commuters[save.model];
- const details=spec?`<p>${round(spec.wheelbase*1000)} mm wheelbase · ${round(spec.seat*1000)} mm seat · ${spec.tyres.map(t=>t[0]).join('″ / ')}″ rims</p>`:'';
- menu.innerHTML=`<header>${brand}${btn('Done ✓','home()')}</header><section class="garage"><small>Garage / Free drive</small><h2>${models[save.model]}</h2>${details}<div class="grid">${models.map((n,i)=>btn(n,`save.model=${i};persist();garage()`,i===save.model?'on':'')).join('')}</div><p>Body paint · all modes</p><div class="row">${paints.map((c,i)=>`<button aria-label="Paint ${i+1}" style="background:${c}" class="swatch ${save.paint===i?'on':''}" onclick="save.paint=${i};persist();garage()"></button>`).join('')}</div></section>${btn('Drive '+models[save.model],'start(-1)','primary')}`}
-function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Hold Horn or Bell beside the wheel on a phone. Q / E look around. Learn shows the route; Memory scores the exits you take. Stop at the destination to finish. Use Restart to start the route again.</p><p>Choose Day or Night before a ride, or switch Night mode in Settings or the ride’s ⋯ menu. Headlights turn on automatically at night.</p><p>Free drive and academy: B reverse at rest · F drive · Q / E indicators · H horn · L daytime lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
+function worldIcon(){return save.night?'<path d="M23 17A10 10 0 0 1 11 3A10 10 0 1 0 23 17Z"/>':'<circle cx="14" cy="14" r="5"/><path d="M14 1V5M14 23V27M1 14H5M23 14H27M5 5L8 8M20 20L23 23M5 23L8 20M20 8L23 5"/>'}
+function worldTime(){return `<button class="world-switch" role="switch" aria-label="Night mode" aria-checked="${save.night}" onclick="setNight(!save.night)"><svg viewBox="0 0 28 28" aria-hidden="true">${worldIcon()}</svg><span><small>Time of day</small><strong>${save.night?'Moonlight':'Sunshine'}</strong></span></button>`}
+const rideFamilies=[
+ {name:'Cars',ids:[0,1,2,3,4,11,13,14],icon:0},
+ {name:'Scooters',ids:[5,6,12],icon:1},
+ {name:'Motorbikes',ids:[7,8,9,15],icon:2},
+ {name:'Bicycle',ids:[10],icon:3}
+];
+function garageRides(index){
+ menu.querySelectorAll('[data-family]').forEach((button,i)=>{button.classList.toggle('on',i===index);button.setAttribute('aria-pressed',i===index)});
+ const family=rideFamilies[index],path=rideVehicles[family.icon][2];
+ $('rideShelf').innerHTML=family.ids.map(id=>`<button data-model="${id}" aria-pressed="${save.model===id}" class="${save.model===id?'on':''}" onclick="chooseGarageRide(${id})"><svg aria-hidden="true" viewBox="0 0 44 28"><circle cx="9" cy="19" r="5"/><circle cx="35" cy="19" r="5"/><path d="${path}"/></svg>${models[id]}</button>`).join('');
+ const chosen=$('rideShelf').querySelector('.on');if(chosen)$('rideShelf').scrollLeft=chosen.offsetLeft-$('rideShelf').offsetLeft;
+}
+function studioStatus(){
+ $('studioModel').textContent=models[save.model];$('studioPaint').textContent=paintNames[save.paint]+' paint';
+ $('studioStatus').textContent=paintNames[save.paint]+' paint. Saved for your next adventure.';
+}
+function chooseGarageRide(id){
+ save.model=id;persist();preview();
+ menu.querySelectorAll('[data-model]').forEach(button=>{const chosen=Number(button.dataset.model)===id;button.classList.toggle('on',chosen);button.setAttribute('aria-pressed',chosen)});
+ studioStatus();
+}
+function garage(){
+ state='garage';garageAngle=.8;preview();menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;
+ menu.innerHTML=`<header>${brand}${btn('← Home','home()')}</header><div class="scene-layout">
+ <section class="studio" aria-labelledby="studioTitle"><small>Your happy place</small><h2 id="studioTitle">The colour lab</h2><p>A little colour. A lot of you. Make a ride you love.</p>
+ <fieldset><legend>Find your favourite</legend><div class="ride-families" role="group" aria-label="Vehicle families">${rideFamilies.map((family,i)=>`<button data-family="${i}" aria-pressed="false" onclick="garageRides(${i})">${family.name}</button>`).join('')}</div><div id="rideShelf" class="ride-shelf" role="group" aria-label="Choose your ride"></div></fieldset>
+ <fieldset><legend>Splash on some colour</legend><div class="paint-box">${paints.map((paint,i)=>`<label class="paint-chip" style="--paint:${paint}"><input type="radio" name="paint" value="${i}" aria-label="${paintNames[i]} paint" ${save.paint===i?'checked':''}><span class="paint-dot" aria-hidden="true"></span><span aria-hidden="true">${paintNames[i]}</span></label>`).join('')}</div></fieldset>
+ <p id="studioStatus" class="studio-status" role="status"></p>${btn('Go explore →','rideIndex=-1;beginRide()','primary')}</section>
+ <section class="vehicle-stage" aria-label="Live preview of your ride"><div class="preview-turns"><button aria-label="Turn preview left" onclick="garageAngle-=.5">↶</button><button aria-label="Turn preview right" onclick="garageAngle+=.5">↷</button></div>${worldTime()}
+ <div class="ride-caption"><small>One of a kind. Yours.</small><h3 id="studioModel"></h3><p id="studioPaint"></p></div></section></div><footer><p>Every colour is free. Your choices save automatically.</p></footer>`;
+ garageRides(rideFamilies.findIndex(family=>family.ids.includes(save.model)));studioStatus();
+ menu.querySelector('.paint-box').onchange=({target})=>{save.paint=Number(target.value);persist();preview();studioStatus()};
+}
+function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc opens the street map. Use Home to return to the start screen; on a phone, guided rides keep Home in the ⋯ menu.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Hold Horn or Bell beside the wheel on a phone. Q / E look around. Route practice offers Learn with directions, Memory without them, or Explore. Stop at the destination to finish. Use Restart to start the route again.</p><p>Visit the Garage to choose a ride and paint it. The Sunshine / Moonlight switch previews the time of day before driving; Night mode in the ride’s ⋯ menu changes it without restarting. Headlights turn on automatically at night.</p><details><summary>Past academy progress</summary><p>The fictional academy is no longer on home. Your previous stars and achievements are still saved. Legacy controls: B reverse at rest, F drive, Q / E indicators, H horn and L daytime lights.</p>${btn('View saved profile','profile()')}</details></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${save.night||m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep left and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
-function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
+function start(i){noise();camera.clearViewOffset();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}
 function pause(){state='pause';keys={};releaseHorn();wheel=0;hud.hidden=true;stopSpeech();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
 function resume(){state='drive';menu.hidden=true;hud.hidden=false;controls();applyDamage(car);noise()}
@@ -5184,7 +5392,7 @@ function controls(){const p=player,t=coarse(),manual=manualMode(),bike=car.userD
  hud.querySelectorAll('[data-key]').forEach(el=>{let k=el.dataset.key;el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[k]=true;press(k)};el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>keys[k]=false});
  const w=$('wheel');if(w){let center,angle0,value0;w.onpointerdown=e=>{const r=w.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};angle0=Math.atan2(e.clientY-center.y,e.clientX-center.x);value0=wheel;w.setPointerCapture(e.pointerId)};w.onpointermove=e=>{if(!w.hasPointerCapture(e.pointerId))return;let a=Math.atan2(e.clientY-center.y,e.clientX-center.x);wheel=clamp(value0+angle(a-angle0)/2.1,-1,1)};w.onlostpointercapture=w.onpointercancel=w.onpointerup=()=>{wheel*=.08;if(abs(wheel)<.04)wheel=0}}
  if(!cluster.hidden)placeCluster()}
-window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
+window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>{if(state==='drive')keys[e.code]=false};window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
 function updateHud(){let p=player;if(!free)gps();else{$('turn').textContent=models[p.type];$('eta').textContent=round(travel)+' m travelled';let c=$('map').getContext('2d');c.fillStyle='#152838';c.fillRect(0,0,560,270);c.fillStyle='#60768a';for(let i=0;i<16;i++)c.fillRect(32+i*33,10,3,250);for(let i=0;i<10;i++)c.fillRect(32,10+i*27,498,3);c.fillStyle='#ceff47';c.fillRect(29+p.x*33/S,7+p.z*27/S,10,10)}
  if(save.tips&&time>14&&Date.now()-(save.hornTipAt||0)>300000){hint(coarse()?'Tip · Hold Horn or Bell above the wheel':'Tip · Hold H for your vehicle’s horn or bell',8);save.hornTipAt=Date.now();persist()}
  $('speed').innerHTML=`<small>Limit ${limit(p.z)}　${p.signal<0?'◀':p.signal>0?'▶':''} ${p.lights||academyNight()?'☀':''}</small>${damageLevel()?btn(damageLevel()+'% · Repair (R)','serviceVehicle()'):''}`;
@@ -5217,7 +5425,13 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   }
  }requestAnimationFrame(frame);return}
  if(state==='drive'){for(let left=dt;left>0&&state==='drive';left-=1/60)step(min(left,1/60));if(state==='drive'){cameraPose(dt);if(clock>hudTime){updateHud();hudTime=clock+.11}}}
- else if(!mission){const p=car.position,a=.8+.25*sin(clock*.23),r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));let shift=innerWidth<600?0:min(2.35,innerWidth/innerHeight*1.44);camera.lookAt(p.x-shift*sin(a),p.y+(innerWidth<600?2.2:1),p.z+shift*cos(a))}
+ else if(!mission){
+  const p=car.position,stage=menu.querySelector('.vehicle-stage'),a=(state==='garage'?garageAngle:.8)+(garageReducedMotion.matches?0:.16*sin(clock*.23));
+  if(stage){const box=stage.getBoundingClientRect(),r=max(6,innerHeight/max(180,min(box.width,box.height))*4);
+   camera.setViewOffset(innerWidth,innerHeight,innerWidth/2-box.x-box.width/2,innerHeight/2-box.y-box.height/2,innerWidth,innerHeight);
+   camera.position.set(p.x+r*cos(a),p.y+2.2,p.z+r*sin(a));camera.lookAt(p.x,p.y+.8,p.z);
+  }else{camera.clearViewOffset();const r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));camera.lookAt(p.x,p.y+1,p.z)}
+ }
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);

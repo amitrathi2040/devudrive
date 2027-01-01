@@ -14,14 +14,19 @@ async function setupRide(page, touch) {
   assert.equal(await page.inputValue('#rideTo'), '-1');
   assert.equal(await page.isVisible('#stylePicks'), false);
   assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth));
+  await page.getByRole('button',{name:/Garage/}).click();
+  await page.getByRole('button',{name:touch?'Bicycle':'Scooters',exact:true}).click();
+  await page.getByRole('button',{name:touch?'Hero Stonefang':'Honda Activa',exact:true}).click();
+  await page.getByRole('button',{name:'← Home',exact:true}).click();
+  await page.getByText('Route practice',{exact:true}).click();
   if (touch) {
-    await page.getByLabel('Bicycle', {exact:true}).tap();
     await page.selectOption('#rideTo', '2');
     await page.getByLabel('Explore', {exact:true}).tap();
     await start.tap();
     await page.getByText(/No bicycle route found/).waitFor();
     assert.equal(await page.isVisible('#tripPreview'),false);
     await page.getByRole('button', {name:'Menu', exact:true}).click();
+    await page.getByText('Route practice',{exact:true}).click();
     await page.selectOption('#rideTo', '0');
     await start.tap();
   } else {
@@ -29,13 +34,21 @@ async function setupRide(page, touch) {
       await page.getByRole('button', {name:title, exact:true}).press('Enter');
       await page.getByRole('button', {name:'← Back'}).press('Enter');
     }
-    await page.getByLabel('Car', {exact:true}).focus();
-    for (const code of ['ArrowRight','Tab','Tab','k','Tab','ArrowRight','Tab']) await key(code);
-    assert.equal(await page.evaluate(()=>document.activeElement.matches('input[name="night"]:checked')),true);
-    await key('ArrowRight');
-    assert.equal(await page.inputValue('input[name="night"]:checked'),'true');
-    await key('ArrowLeft');
-    await key('Tab');
+    assert.equal(await page.isVisible('#rideTo'),false);
+    await page.locator('.route-card > summary').press('Enter');
+    assert.equal(await page.isVisible('#rideTo'),true);
+    await page.selectOption('#rideTo','1');
+    await page.getByRole('radio',{name:'Memory',exact:true}).check();
+    // Backing out of Settings collapses the card but keeps the chosen destination (#289).
+    await page.getByRole('button', {name:'Settings', exact:true}).press('Enter');
+    await page.getByRole('button', {name:'← Back'}).press('Enter');
+    assert.equal(await page.inputValue('#rideTo'),'1');
+    assert.match(await page.locator('#startNote').textContent(),/^Practice to /);
+    const lighting=page.getByRole('switch',{name:'Night mode'});
+    await lighting.press('Space');
+    assert.equal(await lighting.getAttribute('aria-checked'),'true');
+    await lighting.press('Space');
+    await start.focus();
     assert.ok(await start.evaluate(el => el === document.activeElement));
     await key('Enter');
   }
@@ -53,7 +66,6 @@ async function setupRide(page, touch) {
   if(await page.locator('#local.phone-ride').count())await page.tap('#moreControls');
   await page.getByRole('button', {name:'Map', exact:true}).click();
   await page.getByRole('button', {name:'Menu', exact:true}).click();
-  await page.selectOption('#rideTo', '-1');
   await start.click();
   await page.waitForFunction(() => state === 'ride' && trip.roam);
   assert.equal(await page.evaluate(()=>window.pickerOpened),false);

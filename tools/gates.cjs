@@ -26,12 +26,15 @@ const server=gameServer();
    await page.evaluate(id=>startSnapshot(routeSnapshot(localRides.find(s=>s[0]===id)),false),id);
    await page.waitForFunction(()=>trip?.loaded,null,{timeout:60000});
    routes.push(await page.evaluate(id=>{
-    const r=trip,res={id,length:round(r.length),closed:[],off:[]};
+    const r=trip,res={id,length:round(r.length),closed:[],off:[],edge:[]};
     const centre=(x,z)=>{r.position=[r.points[0][0]+x/r.east,r.points[0][1]-z/111195];buildStreets(x,z);r.tilePos=[x,z];r.lastBuild=clock;dirtyCity=false};
     let last=null;
     for(let d=0;d<r.length;d+=3){const [x,z]=worldPoint(locationAt(d));if(!last||hypot(x-last[0],z-last[1])>60){centre(x,z);last=[x,z]}
      // Any drivable surface counts: at a junction the nearest-by-heading segment can be the crossing lane.
      if(!r.driveways.some(s=>closestOn(s,x,z).d-s.w/2<=-.35)){const any=nearestSegment(r.mapStreets,x,z,0);res.off.push({d,way:any?.s.id,restricted:!!any?.s.restricted})}
+     // #22: a car-width (±0.9 m) footprint stays on drivable surface where footprint-fitted lanes carry the route.
+     const [x2,z2]=worldPoint(locationAt(min(r.length,d+1))),l=hypot(x2-x,z2-z)||1,nx=-(z2-z)/l,nz=(x2-x)/l,on=(px,pz)=>r.driveways.some(s=>closestOn(s,px,pz).d-s.w/2<=0);
+     if(d>0&&d<r.length-1&&!(on(x+nx*.9,z+nz*.9)&&on(x-nx*.9,z-nz*.9)))res.edge.push(d);
      for(const g of r.gates)if(closestOn(g,x,z).d<1.2&&!res.closed.some(c=>abs(c-d)<10))res.closed.push(d)
     }
     return res},id));
@@ -40,6 +43,7 @@ const server=gameServer();
    assert.deepEqual(r.closed,[],`${r.id}: no closed gate across the preset route`);
    // #130 rerouted school off the Fever Hospital campus road (access=private); restore it only if the owner confirms public access on #138.
    assert.deepEqual(r.off,[],`${r.id}: every metre is drivable`);
+   assert.deepEqual(r.edge,[],`${r.id}: a car-width footprint stays on the road`);
   }
 
   // Drive the parks preset through Municipal Park's permissive lift gate (node 11142873787), then

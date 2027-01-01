@@ -182,6 +182,12 @@ async function check(browser,name,options){
   const sizes=await page.locator('#tripEnd button').evaluateAll(buttons=>buttons.filter(b=>b.offsetParent).map(b=>[b.textContent,Math.round(b.getBoundingClientRect().height)]));
   assert.ok(sizes.length>=7,JSON.stringify(sizes));
   for(const [name,h] of sizes)assert.ok(h>=44,`arrival ${name} is ${h}px tall, under 44 px`);
+  const panelSizes=()=>page.locator('#menu.panel :is(button,summary),#gesturePanel[open] button').evaluateAll(els=>els.filter(e=>e.offsetParent).map(e=>[e.textContent.trim().slice(0,30),Math.round(e.getBoundingClientRect().height)]));
+  for(const open of ['settings()','help();document.querySelector("#menu details").open=true','profile()','settings();gestureOptions()']){
+   await page.evaluate(open);const found=await panelSizes();assert.ok(found.length>=2,open+' '+JSON.stringify(found));
+   for(const [label,h] of found)assert.ok(h>=44,`${open} control "${label}" is ${h}px tall, under 44 px`);
+  }
+  await page.evaluate(()=>gesturePanel.close());
  }
  await page.evaluate(()=>ride(false));
  assert.equal((await lastRide())?.style,'learn','Learn again is remembered too');

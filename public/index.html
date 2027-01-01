@@ -3848,7 +3848,8 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
   if(inNeighborhood(r.position)||nearby&&(city.isSourceLoaded('openmaptiles')||clock-r.started>4)){buildStreets(x,z);r.loaded=true}
   else r.lastBuild=clock;
  }
-  if(!r.loaded){$('turnCue').hidden=false;$('turnPath').removeAttribute('d');$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
+ if(!r.loaded){$('turnCue').hidden=false;$('turnPath').removeAttribute('d')}
+ if(!r.loaded){$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
  roadSun.target.position.set(x,0,z);roadSun.position.set(x+26,55,z+32);streetCar.visible=[0,3,4].includes(r.camera);streetCar.position.set(x,.05,z);streetCar.rotation.y=-h-r.steer*.1;streetCar.rotation.z=bike?-r.steer*.22*min(1,abs(r.v)/5):0;streetCar.userData.brake.color.set(r.brake||r.waiting?0xff1717:0x961517);rollWheels(streetCar,(r.travel-(streetCar.userData.travel??r.travel))*(r.v<0?-1:1),-r.steer*(bike?.25:.55));streetCar.userData.travel=r.travel;
  const [back,up,pitch]=[[bike?5.5:7.6,bike?2.5:3.1,-.215],[0,bike?1.66:1.38,-.065],[-1.2,1.2,-.05],[2,26,-1.44],[-7,2.6,-.2]][r.camera];eye.position.set(x-sin(h)*back,up,z+cos(h)*back);eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<1?83:63;eye.updateProjectionMatrix();eye.rotation.order='YXZ';eye.rotation.set(pitch,-h-r.steer*.055+(r.camera===4?PI:0),0);
  const elapsed=clock-r.bumpAt,bump=-sin(elapsed*32)*Math.exp(-elapsed*8)*r.bumpSize;streetCar.position.y+=bump;eye.position.y+=bump*(r.camera===1?1:.5);eye.rotation.x+=bump*.16;

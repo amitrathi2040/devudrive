@@ -104,8 +104,10 @@ async function main(){
   phone.on('pageerror',e=>errors.push(e.message));
   await phone.goto(url);await phone.selectOption('#rideTo','-1');await phone.getByText(/Start ride/).click();
   await phone.waitForFunction(()=>state==='ride'&&trip.roam&&trip.loaded);
-  // Walk, horn and gesture controls live behind the ⋯ button (#95).
+  // Starting drag closes the phone menu without the control losing focus stopping drag.
   await phone.tap('#moreControls');await phone.tap('#quickDrag');
+  assert.equal(await phone.locator('#moreControls').getAttribute('aria-expanded'),'false');
+  assert.equal(await phone.evaluate(()=>gesture?.mode),'drag');
   const session=await phone.context().newCDPSession(phone);
   const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]});
   await touch('touchStart',170,490);await touch('touchMove',230,405);

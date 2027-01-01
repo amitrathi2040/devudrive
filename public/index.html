@@ -121,6 +121,52 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 #local:has(#workshop:not([hidden])){background:#06111cea;backdrop-filter:blur(7px)}#local:has(#workshop:not([hidden]))> :not(#workshop){display:none!important}
 #local #workshop{width:min(520px,96vw);max-height:95vh;overflow:auto;padding:20px;border-radius:24px;background:linear-gradient(155deg,#1b3344,#091826 58%);box-shadow:0 18px 80px #0009;touch-action:pan-y}#workshop h3{margin:8px 0;font-size:21px}#repairTasks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}#repairTasks span{background:#182d3b;padding:9px 4px;text-align:center;border-radius:9px;font-weight:700;font-size:13px}#repairTasks .current{background:#ceff54;color:#102030}#repairTasks .done{color:#68e0c6}#bench{background:radial-gradient(ellipse at 50% 55%,#24455a,#07141f);border-radius:18px;display:grid;justify-items:center;align-items:center;min-height:200px;padding:10px;touch-action:pan-y}#workshop #hub{width:198px;height:198px;border-radius:50%;border:22px solid #10171d;background:radial-gradient(circle,#283743 12%,#acc2ce 13%,#425161 21%,#121f2c 22%,#40556a 60%,#bac9ce 62%,#111d25 68%);box-shadow:0 5px 14px #0008,inset 0 0 0 5px #62717c;position:relative}#local #hub button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;font-size:17px;padding:0;border:3px solid #bbc9d2}#local #hub button:disabled{opacity:1;background:#55dbaf;color:#092736;border-color:#d5fff5}#workshop #pumpTrack{position:relative;width:92%;height:40px;border-radius:10px;background:#b44938;box-shadow:inset 0 2px 6px #0006}#pumpTrack b{display:block;position:absolute;height:100%;background:#9ee345;color:#172a1b;text-align:center;line-height:40px}#pumpTrack i{position:absolute;top:-8px;height:56px;width:5px;background:white;box-shadow:0 0 5px #000}#local #bench button{min-height:42px}#local #patches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:94%;border:8px solid #273844;border-radius:22px;overflow:hidden;padding:6px}#local #patches button{font-size:24px;touch-action:none;min-height:50px;background:#07111e75;color:#ffe8bc}#local #patches button.clean{opacity:1;color:#fff;background:#ffffff17;border-color:transparent}#local #workshop button:focus-visible{outline:3px solid #92daff;outline-offset:3px}#workshop #repairDone{width:100%;margin-top:10px}#workshop .fixed{font-size:48px;color:#d1ff48;font-weight:900}#workshop #repairStatus{min-height:42px}#workshop .row{justify-content:center}
 @media(max-height:520px){#local #workshop{padding:10px;max-height:98vh}#workshop h3{font-size:17px;margin:2px 0}#repairTasks{margin:4px 0}#workshop #repairStatus{min-height:0;margin:4px 0}#bench{padding:3px;min-height:150px}#workshop #hub{width:162px;height:162px;border-width:9px}}
+#local:not(.phone-ride) .phone-only{display:none!important}
+body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
+#local.phone-ride{--ride-left:max(12px,env(safe-area-inset-left));--ride-right:max(12px,env(safe-area-inset-right));--ride-top:max(10px,env(safe-area-inset-top));--ride-bottom:calc(24px + env(safe-area-inset-bottom))}
+#local.phone-ride #phoneSpeed{position:absolute;top:var(--ride-top);left:var(--ride-left);min-width:72px;min-height:44px;display:grid;place-content:center;text-align:center;background:#09161de8;border:1px solid #fff5;border-radius:12px;color:#fff;font:700 22px/1 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
+#phoneSpeed small{font:650 10px/1.2 system-ui;color:#d9e6e9}
+#local.phone-ride #moreControls{position:fixed;top:var(--ride-top);right:var(--ride-right);width:48px;height:44px;background:#09161dea;color:white;border-color:#fff6;border-radius:12px}
+#local.phone-ride #guidance.more #moreControls{background:#d1ff48;color:#08131c}
+#local.phone-ride #guidance{top:calc(var(--ride-top) + 52px);left:auto;right:var(--ride-right);width:min(350px,calc(100% - var(--ride-left) - var(--ride-right)));max-width:none;z-index:5}
+#local.phone-ride #guidance:not(.more){padding:0;background:none;border:0;box-shadow:none;pointer-events:none}
+#local.phone-ride #guidance:not(.more) :is(#road,#rideMap,#tripInfo,#landmark,#rough,#compareStreet,#choices,.phone-only){display:none!important}
+#local.phone-ride #guidance:not(.more) #feedback:not(:empty){position:fixed;left:50%;bottom:calc(var(--ride-bottom) + 105px);transform:translateX(-50%);width:max-content;max-width:80vw;margin:0;padding:5px 9px;background:#09161de8;border-radius:8px;text-align:center}
+#local.phone-ride #guidance:not(.more) #mobility :not(#vehicleStatus),#local.phone-ride:not(.foot-access) #guidance:not(.more) #mobility{display:none!important}
+#local.phone-ride #guidance:not(.more) #mobility{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 100px);margin:0;max-width:min(230px,65vw)}
+#local.phone-ride #guidance:not(.more) #vehicleStatus:not(:empty){background:#09161dea;padding:5px 8px;border-radius:8px}
+#local.phone-ride #guidance:not(.more) :is(#moreControls,#dismount,#gestureBar){pointer-events:auto}
+#local.phone-ride #guidance:not(.more) #dismount{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 52px);background:#09161dea}
+#local.phone-ride:not(.foot-access) #dismount{display:none}
+#local.phone-ride #guidance:not(.more) #direction:not(:empty){position:fixed;top:var(--ride-top);left:calc(var(--ride-left) + 80px);right:calc(var(--ride-right) + 56px);display:flex;align-items:center;width:max-content;max-width:calc(100% - var(--ride-left) - var(--ride-right) - 136px);min-height:44px;margin:0;padding:5px 9px;background:#09161de8;border:1px solid #fff5;border-radius:12px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+#local.phone-ride #guidance:not(.more) #direction:empty,#local.phone-ride.free-ride #guidance:not(.more) #direction,#local.phone-ride.memory-ride:not(.stop-zone) #guidance:not(.more) #direction{display:none}
+#local.phone-ride #guidance.more{display:flex;flex-direction:column;gap:6px;padding:12px;max-height:calc(100dvh - var(--ride-top) - var(--ride-bottom) - 52px);overflow:auto;overscroll-behavior:contain;background:#091722f5}
+#local.phone-ride #guidance.more>*{flex-shrink:0}
+#local.phone-ride #guidance.more :is(#landmark,#rough,#compareStreet){order:1}
+#local.phone-ride #guidance.more #landmark{max-height:none}
+#local.phone-ride #guidance.more :is(#glance,#guideView,#tripInfo,#compareStreet){display:revert}
+#local.phone-ride #guidance.more #glance{display:flex}
+#local.phone-ride #guidance.more #gestureBar{position:static;transform:none;width:auto;justify-content:start;margin-top:6px}
+#local.phone-ride #guidance:not(.more) #gestureBar{position:fixed;top:calc(var(--ride-top) + 52px);left:auto;right:var(--ride-right);width:auto;max-width:50vw;transform:none;justify-content:end}
+#local.phone-ride #guidance:not(.more) #gestureBar :is(#quickDrag,#quickCamera,#gestureOptions,#gestureStatus){display:none}
+#local.phone-ride #guidance.more #direction{display:none}
+#local.phone-ride #guidance :is(button,select,summary,label){min-height:44px;min-width:44px}
+#local.phone-ride #guidance.more :not(#moreControls){touch-action:pan-y}
+#local.phone-ride #guidance.more a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+#local.phone-ride #phoneRideActions{display:flex;flex-wrap:wrap;gap:6px}
+#local.phone-ride #phoneTripStats{margin:6px 0;color:#d9e6e9;font-size:12px;font-variant-numeric:tabular-nums}
+#local.phone-ride #phoneRideSettings summary{display:list-item;align-content:center;color:#d1ff48}
+#local.phone-ride #phoneRideSettings label{display:flex;align-items:center;gap:8px}
+#local.phone-ride #phoneRideSettings input{width:22px;height:22px}
+#local.phone-ride #phoneRideSettings a{color:#d1ff48}
+#local.phone-ride #sourceNote{right:var(--ride-right);bottom:env(safe-area-inset-bottom)}
+#local.phone-ride #sourceNote a{display:none}
+#local.phone-ride #exploreMap:not(.large),#local.phone-ride #photoCue,#local.phone-ride #rideTip{display:none}
+#local.phone-ride #roadWheel{left:var(--ride-left);bottom:var(--ride-bottom);width:clamp(78px,22vmin,96px);border-width:8px}
+#local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
+#local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
+#local.phone-ride #rideControls button{width:clamp(66px,19vmin,84px);min-height:60px;padding:5px;font-weight:750;font-size:13px;border-radius:14px}
+#local.phone-ride:has(#guidance.more) :is(#roadWheel,#rideControls),#local.phone-ride:has(#exploreMap.large) #phoneSpeed,body.pickup #local.phone-ride #phoneSpeed{visibility:hidden!important}
 </style></head><body>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
@@ -243,10 +289,14 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
   <p>Simulation only. Check both ways with an adult. Searches go to Photon and car route pins to OSRM. Other modes use the local OpenStreetMap extract.</p>
  </article>
- <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
- <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
-  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
- <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
+ <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a><span class="phone-only">OpenStreetMap</span> · OpenFreeMap · OpenMapTiles · OSRM</div>
+ <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
+ <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
+  <p class="phone-only" id="phoneTripStats"></p>
+  <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
+ </article>
+ <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><details id="landmarkQuiz" hidden><summary>Try landmark recall</summary><p id="landmarkQuestion"></p><div id="landmarkAnswers" class="row"></div><p id="landmarkResult" role="status"></p></details><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
@@ -358,8 +408,8 @@ window.addEventListener('pointermove',e=>{
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{
  if(gesture?.pointer===e.pointerId){Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false});$('dragOrigin').hidden=true;$('drivePad').querySelector('i').style.cssText='';gestureStatus('Hold green and slide sideways')}
 });
-for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,()=>{
- if(event==='blur'&&gesture?.mode==='camera'&&!gesture.stream)return;
+for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,e=>{
+ if(event==='blur'&&(e.target!==window||gesture?.mode==='camera'&&!gesture.stream))return;
  if(gesture&&(event!=='visibilitychange'||document.hidden))stopGesture('',true)
 },true);
 
@@ -3540,6 +3590,9 @@ async function planTrip(preset){
  }
 }
 function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+ if($('local').classList.contains('phone-ride'))setRideMenu(false);
+ syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
+ $('local').classList.toggle('free-ride',mode==='ride'&&trip.explore);$('local').classList.toggle('memory-ride',mode==='ride'&&trip.memory);$('local').classList.remove('stop-zone');
  if(crash)endCrash();
  releaseHorn();$('exploreMap').classList.remove('large');$('exploreMap').setAttribute('aria-expanded','false');
  if(mode!=='ride'){const tip=document.getElementById('rideTip');if(tip)tip.hidden=true}$('local').classList.toggle('roaming',!!trip?.roam&&mode==='ride');$('exploreMap').hidden=mode!=='ride';$('local').classList.toggle('exploring',mode==='ride');
@@ -3733,7 +3786,7 @@ $('swap').onchange=()=>{changeVehicle(+$('swap').value);$('swap').blur()};
 function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hidden=!r.explore;$('dismount').innerHTML=(r.walking?'Get in':'Walk')+'<span class="keyhint"> · F</span>';$('swap').disabled=r.walking;
  releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
- $('rideControls').querySelectorAll('.shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);$('holdBrake').before(b)}
+ $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneRideActions').append(b);b.textContent=d<0?'Gear −':'Gear +'}else $('holdBrake').before(b)}
 }
 function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
@@ -4068,7 +4121,7 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];updateCrash(r,dt);
  const [tx,tz]=r.path.at(-1),remaining=hypot(tx-r.x,tz-r.z);
  if(!r.roam&&remaining<7&&abs(r.v)<.3&&r.travel>15){if(!r.explore)return finishRoute(r);$('arrivedAt').textContent=r.to||fields[1].value;$('score').textContent='You found it!';$('recap').textContent=`You travelled ${round(r.travel)} m on your own. The suggested route was ${round(r.length)} m.`;$('anotherRide').hidden=!r.id;routeScreen('arrived');fitTrip();return}
- updateDriveSound(r,dt);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
+ updateDriveSound(r,dt);streetFrame();if(!phoneRideActive())instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;drawExploreMap(r,r.x,r.z);if(!r.roam)showLandmark(r.position);showRoughArea(r.position);
  streetHud(r);rideTips(r);
  if(r.roam){$('direction').textContent='';
@@ -4110,7 +4163,35 @@ save.tips??=true;
 const rideTip=document.createElement('div');rideTip.id='rideTip';rideTip.hidden=true;rideTip.setAttribute('role','status');
 rideTip.innerHTML='<span></span><button type="button">Hide tips</button>';$('local').append(rideTip);
 rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.hidden=true};
-$('moreControls').onclick=()=>{const open=$('guidance').classList.toggle('more');$('moreControls').setAttribute('aria-expanded',open);$('moreControls').blur()};
+const ridePhoneQuery=matchMedia('(pointer:coarse) and (max-width: 767px), (pointer:coarse) and (max-height: 500px)');
+function phoneRideActive(){return $('local').classList.contains('phone-ride')}
+function syncPhoneRide(){
+ const enabled=ridePhoneQuery.matches&&coarse(),wasPhone=phoneRideActive();
+ if(enabled===wasPhone)return;
+ setRideMenu(false);$('local').classList.toggle('phone-ride',enabled);
+ if(enabled){$('phoneRideActions').append($('cruise'),$('rideRestart'));$('moreControls').setAttribute('aria-label','Ride menu')}
+ else{$('holdGas').before($('cruise'));$('holdGas').after($('rideRestart'));$('moreControls').removeAttribute('aria-label')}
+}
+ridePhoneQuery.addEventListener('change',()=>{syncPhoneRide();if(state==='ride')controlMode()});
+function setRideMenu(open){
+ $('guidance').classList.toggle('more',open);$('moreControls').setAttribute('aria-expanded',open);
+ if(!phoneRideActive()||!open)return;
+ Object.assign(trip,{gas:false,brake:false,handbrake:false,left:false,right:false,drag:0});
+ if(gesture)stopGesture('',true);
+ releaseHorn();if(audio)volume.gain.value=wind.gain.value=0;
+ $('guidance').scrollTop=0;
+ for(const input of $('phoneRideSettings').querySelectorAll('[data-setting]'))input.checked=save[input.dataset.setting];
+}
+$('moreControls').onclick=()=>{setRideMenu(!$('guidance').classList.contains('more'));if(!phoneRideActive())$('moreControls').blur()};
+$('phoneMap').onclick=()=>{if(trip.loaded){setRideMenu(false);toggleMapSize()}};
+$('phoneRideSettings').onchange=e=>{
+ const key=e.target.dataset.setting;if(!['sound','voice'].includes(key))return;
+ save[key]=e.target.checked;
+ if(key==='voice'&&!save.voice)stopSpeech();
+ if(key==='sound'&&!save.sound)stopDialogue(false);
+ persist()
+};
+for(const id of ['quickDrag','quickCamera','gestureOptions'])$(id).addEventListener('click',()=>{if(state==='ride'&&phoneRideActive())setRideMenu(false)});
 function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
  return [
   free&&!r.walking&&(touch?'Tap ⋯ to switch to another vehicle':'Press V to switch vehicle'),
@@ -4122,7 +4203,7 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
   'Tap the mini-map to see more streets'
  ].filter(Boolean)}
 function rideTips(r){
- if(!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
+ if(phoneRideActive()||!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
  r.tipAt??=clock+14;
  if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;
  if(clock<r.tipAt)return;
@@ -4143,6 +4224,7 @@ function moveVehicle(r,x,z,h){const from={x:r.x,z:r.z,h:r.heading};releaseContac
 }
 function routeLabels(r,remaining){
  const next=r.turns[r.i],off=r.deviation>9,direction=off||r.memory?'':streetGuidance(r);
+ if(r.memory)$('local').classList.toggle('stop-zone',remaining<7);
  $('direction').textContent=remaining<7?'Destination · stop zone':r.memory?'Memory run':off?`${round(r.deviation)} m from the suggested route`:direction+' · '+max(0,round(next.at-r.d))+' m';
  $('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:'';
  if(!off&&!r.memory&&next&&r.spoken!==next.at&&next.at-r.d<65){speak(direction);r.spoken=next.at}
@@ -4176,7 +4258,7 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  if(e.code==='KeyH'||e.target===honk&&['Enter','Space'].includes(e.code))return soundHorn(e.code);
  if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
  if(walkKey){if(e.target.matches?.('select'))e.target.blur();return onFoot()}if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
- if(e.code==='Escape')return editTrip();if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
+ if(e.code==='Escape'){if(phoneRideActive()&&$('guidance').classList.contains('more'))return setRideMenu(false);return editTrip()}if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);
  if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(trip,e.code==='ArrowUp'?1:-1);
  if(e.code==='Space'){trip.handbrake=true;trip.auto=false;return}
@@ -4296,7 +4378,17 @@ function governFrames(ms){
 function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=now;clock+=dt;
  gestureFrame();
  toggleInstruments();if(state==='drive')instruments(player,travel,fuel);
- if(!$('local').hidden){if(state==='ride')driveTrip(dt);requestAnimationFrame(frame);return}
+ if(!$('local').hidden){if(state==='ride'){
+  const phone=phoneRideActive(),menuOpen=phone&&$('guidance').classList.contains('more');
+  if(!menuOpen||!trip.loaded||crash?.transport)driveTrip(dt);else streetFrame();
+  if(phone){const stopped=abs(trip.v)<.15&&!trip.gas&&!trip.brake&&!trip.auto;
+   $('local').classList.toggle('foot-access',trip.loaded&&trip.explore&&(trip.walking||stopped));
+   $('phoneMap').disabled=!trip.loaded;
+   const speed=$('phoneSpeed').firstElementChild,value=String(round(abs(trip.v)*3.6));if(speed.textContent!==value)speed.textContent=value;
+   if(menuOpen){const stats=$('phoneTripStats'),detail=`${trip.walking?'On foot':cycling()?'Bicycle':'Gear '+gearLabel(trip)} · Trip ${(trip.travel/1000).toFixed(2)} km · ODO ${(save.metres/1000).toFixed(2)} km`;
+    if(stats.textContent!==detail)stats.textContent=detail}
+  }
+ }requestAnimationFrame(frame);return}
  if(state==='drive'){for(let left=dt;left>0&&state==='drive';left-=1/60)step(min(left,1/60));if(state==='drive'){cameraPose(dt);if(clock>hudTime){updateHud();hudTime=clock+.11}}}
  else if(!mission){const p=car.position,a=.8+.25*sin(clock*.23),r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));let shift=innerWidth<600?0:min(2.35,innerWidth/innerHeight*1.44);camera.lookAt(p.x-shift*sin(a),p.y+(innerWidth<600?2.2:1),p.z+shift*cos(a))}
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0;horn.gain.value=on&&held('KeyH')?.055:0}

@@ -20,6 +20,7 @@ async function check(browser,mobile,before=false){
  async function pause(){
   await press(page.getByRole('button',{name:/Start ride/}));
   await page.waitForFunction(()=>trip?.loaded&&trip.roam);
+  if(mobile)await press(page.locator('#moreControls'));
   await press(button('Map'));
   await page.waitForFunction(()=>city.loaded());
  }

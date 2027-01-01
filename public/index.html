@@ -1165,10 +1165,13 @@ function instruments(p,metres,remaining){
 }
 function toggleInstruments(){const visible=state==='drive'||state==='ride'&&!trip.walking;if(cluster.hidden===visible){cluster.hidden=!visible;if(visible)placeCluster()}}
 window.addEventListener('pagehide',persist);
+function steeringResponse(current,target,dt,rate){return target+(current-target)*Math.exp(-rate*dt)}
 function step(dt){const p=player,{bike,scooter,brake,blink}=car.userData;time+=dt;let old={...p},gas=held('KeyW','ArrowUp'),foot=held('KeyS','ArrowDown'),back=held('Space'),manual=manualMode(),clutch=manual&&held('ShiftLeft','ShiftRight'),wet=mission.wet,grip=wet?.7:1;
  if(p.gear<0&&p.reversePedal)[gas,foot]=[foot,gas];
  if(gesture){foot=gesture.brake;gas=gesture.gas&&!foot&&p.gear>0}
- let input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6,response=speed<6?2.4:speed<25?4.2:2.6;p.steer+=(input*clamp(1.15-speed/180,.55,1)-p.steer)*min(1,dt*response);let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9,4.8,4.4,9.5][p.type];
+ const input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6;
+ p.steer=steeringResponse(p.steer,input*clamp(1.15-speed/180,.55,1),dt,clamp(15-speed*.2,2.7,11));
+ let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9,4.8,4.4,9.5][p.type];
  if(cycling()){maxV=7.5;power=1.72;fuel=100;pedalling(car,p,dt,gas&&!foot)}else if(manual&&p.gear>0)maxV=gearCaps[p.gear];maxV*=1-damageLevel()*.008;
  let accel=gas&&fuel>0&&!clutch&&!p.park?(p.gear===-1?-3:p.gear>0&&p.v<maxV?power*(1-.32*abs(p.v)/maxV):0):0;
  p.v+=accel*dt;let drag=.32+.009*p.v*p.v+(foot?(bike?6.8:9.6)*grip:0)+(back?(bike?4.4:12)*grip:0);p.v=Math.sign(p.v)*max(0,abs(p.v)-drag*dt);if(p.gear===-1)p.v=max(-7,p.v);if(p.park)p.v=0;
@@ -1842,8 +1845,19 @@ function roamingTraffic(r,dt){
   if(stop&&t.v<.3){t.served=stop;t.yieldUntil=clock+6}
   const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
   const turning=t.turn||t.edge.len-t.progress<max(22,t.v*2)&&t.plan;
-  const turnSpeed=turning?.signal?min(3,turning.radius/2.5):Infinity;
-  const target=blocked||stop?0:min(t.speed,t.turn?turnSpeed:turning?.signal?3:Infinity,r.police?policeLimit(r.police,t):Infinity);
+  let turnSpeed=Infinity,approachSpeed=Infinity;
+  if(turning?.signal){
+   const radius=turning.radius,remaining=t.turn?-t.progress:t.edge.len-t.progress;
+   if(t.g.userData.type===10){turnSpeed=min(3,radius/2.5);approachSpeed=t.turn?turnSpeed:3}
+   else{
+    // The curve spans 2 radii. Aim for >=2.8 s; retain the tight inside apex cap.
+    turnSpeed=min(4.5,radius/1.4);
+    if(turning.signal<0)turnSpeed=min(turnSpeed,radius/2.5+max(0,abs(remaining)-.25)*.8);
+    // Brake at 3 m/s² toward entry rather than crawling from the first flash.
+    approachSpeed=Math.sqrt(turnSpeed*turnSpeed+6*max(0,remaining-radius));
+   }
+  }
+  const target=blocked||stop?0:min(t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,(t.g.userData.electric?2.4:2)*dt),0,t.speed);
   let limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
   // Keep the first amber pulse visible before steering, even on a short approach.
@@ -4502,7 +4516,8 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(dashboardMap.classList.contains('large'))return;
  if(r.walking)return walkFrame(r,dt);
  if(r.heading===null){const [u,v]=r.roam?[-4.24,1.67]:r.path.find(([x,z])=>hypot(x,z)>.2)||r.path[1];r.heading=r.spawnHeading??Math.atan2(u,-v);r.x=cos(r.heading)*r.offset;r.z=sin(r.heading)*r.offset;r.blocked=false;r.edge=false;r.results=new Set();r.deviation=0;r.kick=null;r.wasBraking=false;r.handbrake=false}
- const input=gesture?gesture.steer:r.drag||Number(r.right)-Number(r.left);r.steer+=(input-r.steer)*min(1,dt*(input?6:11));roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
+ const input=gesture?gesture.steer:r.drag||Number(r.right)-Number(r.left);
+ r.steer=steeringResponse(r.steer,input,dt,input?12:14);roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
  if(r.loaded){
    const reverse=r.gear<0,gas=gesture?gesture.gas&&!reverse:reverse?r.brake:r.gas||r.auto,brake=gesture?gesture.brake:(reverse?r.gas:r.brake)||r.handbrake;
    const top=[120,120,120,120,120,85,90,100,120,120,27,120,80,120,120,110][save.model]/3.6,cap=reverse?4:manualMode()?min(top,gearCaps[r.gear]):top;

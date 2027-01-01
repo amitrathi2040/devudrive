@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devu Drive · Street recognition benchmark</title>
+<style>
+ :root{color-scheme:dark;font:100% system-ui;background:#101c2a;color:#eef4fa}
+ *{box-sizing:border-box}body{margin:0}main{max-width:70rem;margin:auto;padding:1rem}
+ a{color:#ceff62}p,label,li{line-height:1.5}h1,h2{line-height:1.15}small{letter-spacing:.07em;color:#ceff62}
+ section,details{margin:1rem 0;padding:1rem;border:1px solid #476178;border-radius:.8rem;background:#17283a}
+ button,select,input{font:inherit}button,select{min-height:44px;color:inherit;background:#233c51;border:1px solid #7792a9;border-radius:.5rem;padding:.6rem}
+ button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ceff62;outline-offset:3px}
+ button[aria-pressed=true]{background:#ceff62;color:#101c2a;border-color:#ceff62}
+ input[type=file]{display:block;max-width:100%;margin:.4rem 0 1rem}
+ img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#101c2a;border-radius:.4rem}
+ #game{max-width:35rem}
+ #choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.7rem 0}
+ #choices button{text-align:left}#choices img{margin-bottom:.4rem}
+ .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}#message{color:#ffe291}
+ @media(max-width:42rem){#choices{grid-template-columns:1fr}}
+ @media(max-width:25rem){main{padding:.6rem}section,details{padding:.7rem}}
+</style>
+<main>
+ <small>DEVU DRIVE · INDEPENDENT OF ROUTE SCORES</small>
+ <h1>Can you recognize the street?</h1>
+ <p>Compare what the street looks like, not its name. Look at corners, walls, openings and how buildings sit along the road. It is OK to be unsure. This is not a test of readiness to travel alone.</p>
+ <section id="setup">
+  <h2>Set up the benchmark</h2>
+  <p>Game scenes cover the first 500 m from Kacheguda Railway Station and ordinary lanes, including reverse views. The synthetic rehearsal uses game images only and cannot pass the real-world benchmark.</p>
+  <button id="demo" type="button">Start synthetic rehearsal</button>
+  <details>
+   <summary>Adult setup · use a project-reviewed reference pack</summary>
+   <p>Run with a consenting participant, one at a time. Read the <a href="https://github.com/amitrathi2040/devudrive/blob/main/docs/recognition-benchmark.md">parent script</a>. The project team prepares dated, rights-cleared photos; families do not have to collect them. The browser does not upload the pack or photos.</p>
+   <label for="manifest">Reference manifest (.json)</label>
+   <input id="manifest" type="file" accept=".json,application/json">
+   <label for="photos">Reviewed reference photos (select all together)</label>
+   <input id="photos" type="file" accept=".jpg,.jpeg,.png,.webp" multiple>
+   <button id="load" type="button">Start photo benchmark</button>
+  </details>
+ </section>
+ <section id="stage" hidden aria-labelledby="title">
+  <h2 id="title" tabindex="-1"></h2>
+  <p id="instruction"></p>
+  <img id="game" alt="Simulated street view">
+  <div id="choices" role="group" aria-label="Street choices"></div>
+  <div id="response" hidden>
+   <div class="row"><button id="unsure" type="button" aria-pressed="false">Unsure</button>
+   <label for="cue">What helped? (optional)</label>
+   <select id="cue"><option value="">No answer</option><option>Building fronts</option><option>Setbacks</option><option>Walls</option><option>Junction openings</option><option>Dividers</option><option>Landmark order</option><option>Nothing looked familiar</option></select></div>
+  </div>
+  <p id="unverified" hidden>No reviewed photos for this view. It will count as unverified, not as a correct answer.</p>
+  <div class="row"><button id="next" type="button">Next</button><button id="stop" type="button">Stop round</button></div>
+ </section>
+ <section id="results" hidden aria-labelledby="resultTitle">
+  <h2 id="resultTitle" tabindex="-1">Round complete</h2>
+  <p id="summary"></p>
+  <ul id="counts"></ul>
+  <button id="again" type="button">Back to setup</button>
+ </section>
+ <p id="message" role="status"></p>
+ <section id="local" aria-labelledby="localTitle">
+  <h2 id="localTitle">Anonymous local results</h2>
+  <p id="stored">No rounds saved.</p>
+  <div class="row"><button id="export" type="button" disabled>Export aggregate JSON</button><button id="clear" type="button" disabled>Clear local results</button></div>
+  <p>Only scores, choice counts and predefined cues are saved. No names, files, coordinates, device identifiers or responses in free text are saved. Give only the aggregate export to the project.</p>
+ </section>
+ <footer>Simulated geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Snapshot, not a photographic reconstruction. <a href="/">Back to Devu Drive</a></footer>
+</main>
+<script src="./benchmark.js" defer></script>
+</html>

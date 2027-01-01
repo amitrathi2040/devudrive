@@ -438,6 +438,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   <p class="phone-only" id="phoneTripStats"></p>
   <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label>
    <label><input type="checkbox" data-setting="skipCrashes">Skip crash scenes</label>
+   <label><input type="checkbox" data-setting="roadRage">Road rage · impatient drivers</label>
    <label>Street names<select id="rideStreetLang" class="street-lang" onchange="changeStreetLanguage(this.value)"><option value="en">English</option><option value="te" lang="te">తెలుగు · Telugu</option><option value="hi" lang="hi">हिन्दी · Hindi</option></select></label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
  </article>
  <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
@@ -453,7 +454,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 <script type="text/plain" id="gameSource">
 'use strict';
 const $=id=>document.getElementById(id), T=window.THREE, V=T.Vector3, PI=Math.PI, {sin,cos,abs,hypot,round,min,max,floor}=Math, clamp=(v,a,b)=>max(a,min(v,b)), mod=(a,b)=>(a%b+b)%b;
-const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true,night:false};
+const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true,night:false,roadRage:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(storage)))}catch{fail('Storage unavailable. Progress is session-only.')}
 if(!['captions','voice'].includes(save.dialogue))save.dialogue='off';
 save.night=save.night===true;
@@ -1944,6 +1945,42 @@ function spawnStreetTraffic(){
   for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?['#1c2e7a','#b3262b'][+(i>12)]:type===8?'#1e2124':type===6?['#7a5236','#5c6166','#b6babd'][i%3]:type===7?['#1e2124','#a3222c','#1e2124'][i%3]:type===5?['#b6babd','#1e2124','#eeeeea','#a3222c'][i%4]:type===9?'#6e1620':type<5||type===16||type===17?['#eeeeea','#b6babd','#eeeeea','#a3222c','#5c6166','#1f4f8f'][i%6]:type===18?['#1e2124','#1f4f8f','#1e2124'][i%3]:paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
    g.visible=false;streetFleet.push({g,flow,d:floor(i/2)*spacing+(flow===1?14:9),speed:(density===2?4:6)+rand(i)*3,span:spacing*(density===2?10:6),v:0})}
 }
+// One short reply per encounter, independent of the player's held horn.
+let replyTone=null;
+function stopReply(){
+ if(replyTone){replyTone.disconnect();replyTone=null}
+}
+function replyHonk(){
+ if(!audio||!save.sound||document.hidden)return;
+ stopReply();
+ const node=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+ node.type='triangle';node.frequency.value=355;gain.gain.value=0;
+ for(const at of [now,now+.21]){
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.055,at+.012);
+  gain.gain.setValueAtTime(.055,at+.105);gain.gain.linearRampToValueAtTime(0,at+.14)
+ }
+ node.connect(gain).connect(audio.destination);replyTone=node;
+ node.onended=()=>{node.disconnect();gain.disconnect();if(replyTone===node)replyTone=null};
+ node.start(now);node.stop(now+.36)
+}
+function impatientBadge(){
+ const badge=new T.Sprite(new T.SpriteMaterial({map:texture(192,80,c=>{
+  c.fillStyle='#932629';c.beginPath();c.roundRect(2,2,188,64,22);c.fill();
+  c.beginPath();c.moveTo(80,61);c.lineTo(96,79);c.lineTo(112,61);c.fill();
+  c.fillStyle='#fff4ba';c.font='900 37px system-ui';c.textAlign='center';c.fillText('BEEP!',96,47)
+ }),depthWrite:false}));
+ badge.scale.set(1.45,.60,1);return badge
+}
+let replyBadge;
+function showReply(r){
+ if(replyBadge)replyBadge.visible=false;
+ const t=r.replyDriver;
+ if(!t||!t.g.visible||t.edge!==t.hornEdge||!t.angry||clock>=t.hornUntil||crash||!save.roadRage||r.walking){r.replyDriver=null;return}
+ if(clock<t.hornUntil-2.2)return;
+ if(!replyBadge){replyBadge=impatientBadge();streetScene.add(replyBadge)}
+ replyBadge.visible=true;replyBadge.position.copy(t.g.position);replyBadge.position.y=t.g.userData.bike?2.2:2.55;
+ if(!t.replied){t.replied=true;replyHonk()}
+}
 // In free exploration AI follows the street graph, not a player route. Only join shared OSM vertices.
 function trafficGraph(r){const links=new Map(),edges=[];r.closedEdges=0;
  const key=p=>`${round(p[0]*10)}:${round(p[1]*10)}`;
@@ -2005,9 +2042,17 @@ function courtesyPose(r,t,pose,dt,blocked){
  const space=e.w/2-min(1.65,e.w*.24)-w/2-.45;
  const straight=!t.turn&&t.progress>d&&e.len-t.progress>max(12,t.v*1.5)+(t.plan?.radius||0);
  const playerLeft=(r.x-pose.x)*e.dz-(r.z-pose.z)*e.dx;
- const giveWay=t.hornEdge===e&&clock<t.hornUntil&&straight&&!blocked&&t.v>.5&&playerLeft<.25&&!r.police&&!crash&&type!==10;
- let shift=prior+clamp((giveWay?clamp(space,0,.75):0)-prior,-dt*.7,dt*.65);
- if(shift<.001&&!prior)return 0;
+ const responding=t.hornEdge===e&&clock<t.hornUntil&&straight&&!blocked&&t.v>.5&&!r.police&&!crash&&type!==10;
+ let target=0;
+ if(responding&&t.angry){
+  // Narrow the passing gap only while the player is well behind. Never cross the centre.
+  const behind=(pose.x-r.x)*e.dx+(pose.z-r.z)*e.dz;
+  const gap=(d+streetCar.userData.d)/2+3+max(0,(r.v||0)-t.v)*1.5;
+  if(save.roadRage&&!r.walking&&behind>gap&&playerLeft<=.3&&clock<t.hornUntil-.6&&clock>=t.hornUntil-2.2)
+   target=-clamp(min(1.65,e.w*.24)-w/2-.4,0,.6)
+ }else if(responding&&playerLeft<.25)target=clamp(space,0,.75);
+ let shift=prior+clamp(target-prior,-dt*.7,dt*.65);
+ if(abs(shift)<.001&&!prior)return 0;
  const h=-pose.h,sideX=-Math.cos(h),sideZ=-Math.sin(h);
  const clear=amount=>{
   const x=pose.x+sideX*amount,z=pose.z+sideZ*amount;
@@ -2018,9 +2063,21 @@ function courtesyPose(r,t,pose,dt,blocked){
    !touches(x,z,h,{w:w+.5,d:d+.5},streetCar)&&
    !streetFleet.some(o=>o!==t&&o.g.visible&&touches(x,z,h,{w:w+.5,d:d+.5},o.g))
  };
+ // Allow time to return before reaching an obstruction, rather than waiting
+ // until the next small sideways step itself would meet the obstacle.
+ if(abs(shift)>abs(prior)){
+  const look=max(2,t.v*1.25),x=pose.x+sideX*target,z=pose.z+sideZ*target;
+  for(let ahead=0;ahead<=look;ahead+=.5){
+   const u=x+e.dx*ahead,v=z+e.dz*ahead;
+   if((r.walkers||[]).some(p=>walkerGap(p,u,v)<hypot(w,d)/2+.65)||
+      !footprintClear(r.solidAt,u,v,h,w,d,.32)||r.propAt?.(u,v,h,w,d,.3)||r.medianAt?.(u,v,h,w,d,.3)){
+    shift=prior+clamp(-prior,-dt*.7,dt*.7);break
+   }
+  }
+ }
  if(!clear(shift)){
   if(!prior)return 0;
-  const returning=max(0,prior-dt*.7);
+  const returning=prior+clamp(-prior,-dt*.7,dt*.7);
   if(clear(returning))shift=returning;
   else if(clear(prior))shift=prior;
   else return null
@@ -2039,13 +2096,14 @@ function roamingTraffic(r,dt){
   if(t.g.visible&&clock<t.yieldUntil){trafficIndicator(t);t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
   if(!t.edge||hypot(p.x-r.x,p.z-r.z)>140){
    t.g.visible=false;t.edge=null;t.turn=null;t.plan=null;
-   t.courtesy=0;t.hornEdge=null;t.hornUntil=0;t.hornCooldown=0;if(helmet)helmet.rotation.y=0;
+   t.courtesy=0;t.hornEdge=null;t.hornUntil=0;t.hornCooldown=0;t.angry=false;if(helmet)helmet.rotation.y=0;
    const eligible=r.edges.filter(s=>trafficFits(s,t.g.userData));
    for(let n=0;n<24&&eligible.length;n++){const s=eligible[floor(rand(i*217+n+floor(clock))*eligible.length)],d=s.len*.4,off=min(1.65,s.w*.24),x=s.start[0]+s.dx*d+s.dz*off,z=s.start[1]+s.dz*d-s.dx*off;
     // Admit only on a legal graph lane, on mapped ground, clear of buildings and other vehicles.
     if(!trafficFits(s,t.g.userData)||hypot(x-r.x,z-r.z)<24||hypot(x-r.x,z-r.z)>110||streetFleet.some(o=>o.g.visible&&hypot(o.g.position.x-x,o.g.position.z-z)<11))continue;
     if(r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195])||!footprintClear(r.solidAt,x,z,Math.atan2(s.dx,-s.dz),t.g.userData.w,t.g.userData.d))continue;
-    t.edge=s;t.progress=d;t.v=t.speed*.6;break
+    t.edge=s;t.progress=d;t.v=t.speed*.6;
+    t.impatient=![10,13].includes(t.g.userData.type)&&rand(i*37+floor(clock)+s.len)<.18;break
    }
    if(!t.edge)continue
   }
@@ -2074,7 +2132,7 @@ function roamingTraffic(r,dt){
    }
   }
   const heard=clock<t.hornUntil&&t.hornEdge===t.edge&&!t.turn;
-  const target=blocked||stop?0:min(heard?t.speed*.78:t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
+  const target=blocked||stop?0:min(heard&&!t.angry?t.speed*.78:t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,(t.g.userData.electric?2.4:2)*dt),0,t.speed);
   let limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
   // Keep the first amber pulse visible before steering, even on a short approach.
@@ -3953,7 +4011,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
    }
    eye.lookAt(q.x,1,q.z)
   }
-  streetLighting(r,x,z,h);animateFootTraffic(r);animateMetro();renderer.render(streetScene,eye);if(r.walking||transfer?.route)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
+  streetLighting(r,x,z,h);animateFootTraffic(r);animateMetro();showReply(r);renderer.render(streetScene,eye);if(r.walking||transfer?.route)$('cockpit').getContext('2d').clearRect(0,0,innerWidth,innerHeight);else cockpit(r,bike)
 }
 const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19.076],[77.209,28.614],[78.5,21]],fields=[$('startPlace'),$('endPlace')];let picking=false;
 const favoritesKey='devu-places-v1';let favorites=[];
@@ -4434,11 +4492,16 @@ wrongButton.onclick=()=>reportWrong(trip);
 const hornInputs=new Set();
 function reactToHorn(r,fleet,now){
  const dx=Math.sin(r.heading),dz=-Math.cos(r.heading);
+ let nearest=null,range=Infinity;
  for(const t of fleet){
   const e=t.edge,p=t.g.position,x=p.x-r.x,z=p.z-r.z;
   if(!t.g.visible||!e||t.turn||now<t.hornCooldown||Math.hypot(x,z)>22||x*dx+z*dz<=0||
      e.dx*dx+e.dz*dz<.85||Math.abs(x*dz-z*dx)>Math.min(3,e.w/2))continue;
-  t.hornEdge=e;t.hornUntil=now+2.5;t.hornCooldown=now+5
+  t.hornEdge=e;t.hornUntil=now+2.5;t.hornCooldown=now+5;t.angry=false;
+  const distance=Math.hypot(x,z);if(distance<range){nearest=t;range=distance}
+ }
+ if(save.roadRage&&nearest?.impatient&&!r.police&&!crash&&now>=(r.replyCooldown??0)){
+  nearest.angry=true;nearest.replied=false;r.replyDriver=nearest;r.replyCooldown=now+12
  }
  for(const p of r.walkers||[]){
   if(p.crowd)continue;
@@ -4981,8 +5044,9 @@ function setRideMenu(open){
 $('moreControls').onclick=()=>{setRideMenu(!$('guidance').classList.contains('more'));if(!phoneRideActive())$('moreControls').blur()};
 $('phoneMap').onclick=()=>{if(trip.loaded){setRideMenu(false);toggleMapSize()}};
 $('phoneRideSettings').onchange=e=>{
- const key=e.target.dataset.setting;if(!['sound','voice','skipCrashes'].includes(key))return;
+ const key=e.target.dataset.setting;if(!['sound','voice','skipCrashes','roadRage'].includes(key))return;
  save[key]=e.target.checked;
+ if(!save.roadRage||!save.sound)stopReply();
  if(key==='skipCrashes'&&save.skipCrashes)skipCrash(false);
  if(key==='voice'&&!save.voice)stopSpeech();
  if(key==='sound'&&!save.sound){stopDialogue(false);releaseHorn()}
@@ -5158,6 +5222,7 @@ function levels(c){state='levels';panel('Driving Academy',`<div class="row">${ch
 function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Driving tips</small>${btn('Show tips about controls<span class="right">'+(save.tips?'On':'Off')+'</span>','save.tips=!save.tips;persist();profile()')}<small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`);$('name').value=save.name}
 function changeSetting(key,value){
  save[key]=value;
+ if(!save.roadRage||!save.sound)stopReply();
  if(key==='dialogue')stopDialogue(value==='off');
  if(key==='sound'&&!value){stopDialogue(false);releaseHorn()}
  if(key==='voice'&&!value&&!talking){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch{}}
@@ -5165,7 +5230,7 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',skipCrashes:'Skip crash scenes'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',roadRage:'Road rage · impatient drivers',skipCrashes:'Skip crash scenes'};
  if(!handheld)options.repairGame='Three-step repair game';
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>

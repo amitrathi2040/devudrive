@@ -35,7 +35,7 @@ Use Settings for collision dialogue (off by default), navigation voice, sound, g
 
 Choose **Day** or **Night** under Lighting before starting a ride. During mapped rides, open **⋯ → Night mode** to switch without restarting; free drive and academy use **Pause → Settings → Night mode**. The choice is saved in this browser. Night uses automatic headlights and ambient lighting so roads, people and signs remain visible, including with high-resolution graphics off. Headlights stay with the parked vehicle while you walk. Academy night missions remain at night regardless of the setting; rain and fog still apply. This is a visibility-friendly simulation, not real-world night-driving training.
 
-In mapped drives, drivers ahead can ease left on a clear straight stretch. Commuter riders glance back and nearby pedestrians turn toward a horn or bell, even with sound muted. Repeated honking does not force a gap or override traffic signals.
+In mapped drives, drivers ahead can ease left on a clear straight stretch. Commuter riders glance back and nearby pedestrians turn toward a horn or bell, even with sound muted. An impatient driver may beep back and briefly narrow the passing gap. Stay behind and give them space. Repeated honking does not force a gap or override traffic signals. Turn off **Road rage · impatient drivers** in Settings or the phone ride menu for only courteous responses.
 
 Simulated buses use roads at least 7 m wide and avoid turns below a 10 m radius; other vehicles retain their own width clearance. Explicit bus prohibitions are respected when present in map data. Estimated widths and simulated traffic do not establish actual bus access.
 

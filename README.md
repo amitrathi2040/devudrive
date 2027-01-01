@@ -51,6 +51,15 @@ The local game uses `public/index.html` and `public/kachiguda.json`. Run `node p
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
 
+CI also runs the offline Python regressions before production deployment. On Python 3.11, run:
+
+```sh
+python -m pip install -r tools/requirements-ci-regression.txt
+python -m unittest discover -s tools -p '*test*.py'
+```
+
+The tests cover data processing, including synthetic road access and direction, geometry, privacy filtering, and evidence fixtures. They do not validate driving feel or real-world recognition; those remain separate under [gameplay #182](https://github.com/amitrathi2040/devudrive/issues/182) and [recognition #13](https://github.com/amitrathi2040/devudrive/issues/13).
+
 ### Install and ride offline
 
 Open Devu Drive online first. On Chrome, open **Controls** and choose **Install Devu Drive** when available; on iOS Safari use **Share → Add to Home Screen**. Open the installed app online and wait until **Controls** shows **Offline ride ready**. Afterward, the local ride and its street data work offline. Live basemap tiles, city search, online routing, and reports still need a connection. When **Update available** appears in the menu, choose **Reload** when you're ready; the game won't interrupt a ride.

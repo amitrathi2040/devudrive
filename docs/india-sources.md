@@ -7,7 +7,7 @@ Reviewed 2026-12-31 for #22 and #60. Use the OSM snapshot for labels and queue g
 Run from the repository root with Python and Shapely 2 (Pillow ≥10.1 only for `--image`):
 
 ```sh
-python3 tools/india-sources-test.py
+python3 tools/india_sources_test.py
 python3 tools/india-sources.py
 python3 tools/india-sources.py --json   # include missing OSM way IDs by descending length inside each area
 python3 tools/india-sources.py --image  # regenerate docs/review/india-sources/coverage.jpg

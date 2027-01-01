@@ -18,7 +18,7 @@ ORIGIN = (78.47, 17.38)
 EAST = 111195 * math.cos(math.radians(17.39))
 NORTH = 111195
 # Mode permissions and vertical identity. A shared coordinate is not a junction across layers.
-ACCESS = ('access', 'foot', 'bicycle', 'inline_skates', 'vehicle', 'layer', 'level', 'bridge', 'tunnel')
+ACCESS = ('access', 'foot', 'bicycle', 'inline_skates', 'vehicle', 'bus', 'layer', 'level', 'bridge', 'tunnel')
 WIDTH = {'trunk': 12, 'primary': 10, 'secondary': 8, 'tertiary': 6.8,
          'residential': 5.4, 'living_street': 4.2, 'service': 4.2, 'unclassified': 5, 'road': 5}
 

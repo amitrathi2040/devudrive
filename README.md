@@ -11,6 +11,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 - **Explore Kachiguda** starts near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required.
 - **Choose map → Hyderabad** offers eight preset drives. Choose Learn, Test my memory, or Explore. The longest goes to Jagdish Market in Abids. The short rides are the easiest starting point.
 - **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving Home with School or Grocery adds a shortcut on this browser. When the car planner offers an alternate, compare it in Parent review before you start practicing.
+- Saved places reappear as named markers in nearby 3D streets, the map and the expanded street details when you resume exploration. They stay on this browser and are hidden during Memory runs. A saved name does not reconstruct the building's facade; markers explicitly say its appearance is unverified.
 - **160 missions** and **Free drive** use a fictional academy, separate from the mapped streets.
 
 | Action | Keyboard | Touch |
@@ -33,6 +34,8 @@ Choose **Day** or **Night** under Lighting before starting a ride. During mapped
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
+Simulated buses use roads at least 7 m wide and avoid turns below a 10 m radius; other vehicles retain their own width clearance. Explicit bus prohibitions are respected when present in map data. Estimated widths and simulated traffic do not establish actual bus access.
+
 ## What is real?
 
 The route and building geometry comes from maps. A footprint does not identify the real facade, entrance, colour or inventory of a building. Landmark studies and generic geometry are **not a photographic reconstruction**. Traffic and pedestrians are simulated. Use [the area-wide data issue](https://github.com/amitrathi2040/devudrive/issues/22) to follow coverage and the [recognition benchmark kit](docs/recognition-benchmark.md) for visual validation. The [benchmark issue](https://github.com/amitrathi2040/devudrive/issues/13) stays open until an owner-led test passes with reviewed real photos.
@@ -50,6 +53,8 @@ Open Devu Drive online first. On Chrome, open **Controls** and choose **Install 
 With Chrome and `playwright-core` installed, run `node tools/pwa.cjs` to rehearse installability, offline play and updates on a fresh localhost origin. `--capture --baseline SHA` also writes comparison screenshots under `docs/review/pwa/`. The online warm-up needs jsDelivr. The hot-reload server (`node preview.cjs`) intentionally does not register a worker.
 
 With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally.
+
+`node tools/resume-play.cjs` checks dismount/remount, saved-place reload and live bus width eligibility on desktop and Pixel 7 using those same installed CDN versions without external requests. Use `--capture` for review images or `--capture --baseline SHA` to reproduce the original rider/landmark bugs. `node tools/rider-contact.cjs --offline` checks that the separated rider still follows the bike's grips, seat and pegs.
 
 ## Neighborhood coverage
 

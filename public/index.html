@@ -3149,7 +3149,7 @@ function nameBoard(name,x,z,rotation){
 // © OpenStreetMap contributors (ODbL), see docs/review/transit/README.md.
 // One mapped running rail per corridor; microdegrees from 78.4 E, 17.3 N.
 function buildMetro(cx,cz){
- const lines=district.userData.metro=[];
+ const lines=district.userData.metro=[],supports=district.userData.supports=[];
  const project=([x,y])=>worldPoint([78.4+x/1e6,17.3+y/1e6]);
  function corridor(color,height,points,stations){
   const spans=[];let length=0,near=false;
@@ -3178,15 +3178,10 @@ function buildMetro(cx,cz){
    }
   }
   if(!near)return;
+  // Support spots are estimates (#208); buildStreets moves each off the carriageways before drawing it (#263).
   for(let d=12;d<length;d+=26){
-   const {x,z,angle}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>270)continue;
-   // Straddle the lower line on the stacked approach to MGBS.
-   if(height===17&&d<310){
-    for(const side of [-7,7])mesh(district,0xbcbab2,x+side*cos(angle),7.5,z-side*sin(angle),1.8,15,2).rotation.y=angle;
-    mesh(district,0x98968f,x,14.65,z,16,1.2,2.5).rotation.y=angle;continue
-   }
-   mesh(district,0xbcbab2,x,(height-2)/2,z,1.8,height-2,2).rotation.y=angle;
-   mesh(district,0x98968f,x,height-2.35,z,7.6,1.2,2.5).rotation.y=angle
+   const {x,z}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>270)continue;
+   supports.push({spans,d,length,height,portal:height===17&&d<310})
   }
   for(const [name,lon,lat] of stations){
    const [x,z]=project([lon,lat]);if(hypot(x-cx,z-cz)>310)continue;
@@ -3704,6 +3699,33 @@ function buildStreets(cx,cz){
    }
   }
  }
+ // Place each estimated Metro support clear of every carriageway and footprint: nearest spot along the span,
+ // or sideways under its crosshead. A support with no clear spot is left out rather than drawn in a lane (#263).
+ function metroSupports(){
+  const out=[],clearOf=(px,pz,a)=>streets.every(k=>distanceFrom(k,px,pz)>=k.w/2+1.45)&&footprintClear(trip.solidAt,px,pz,a,1.8,2);
+  for(const {spans,d,length,height,portal} of district.userData.supports||[]){
+   let spot=null;
+   // Under the crosshead first; failing that, a verge column with the crosshead cantilevered back to the deck.
+   for(const sides of portal?[[0]]:[[0,1,-1,2,-2,2.8,-2.8],[4,-4,5.5,-5.5,7,-7,8.5,-8.5,10,-10]]){
+    for(const along of [0,2,-2,4,-4,6,-6,8,-8,10,-10,12,-12]){
+     if(d+along<0||d+along>length)continue;
+     const {x,z,angle}=metroPoint(spans,d+along),nx=cos(angle),nz=-sin(angle);
+     for(const side of sides){
+      const legs=(portal?[-7,7]:[side]).map(o=>[x+o*nx,z+o*nz]);
+      if(legs.every(([px,pz])=>clearOf(px,pz,angle))){spot={x,z,nx,nz,angle,side,legs};break}
+     }
+     if(spot)break
+    }
+    if(spot)break
+   }
+   if(!spot)continue;
+   const {x,z,nx,nz,angle,side,legs}=spot;
+   for(const [px,pz] of legs){mesh(district,0xbcbab2,px,portal?7.5:(height-2)/2,pz,1.8,portal?15:height-2,2).rotation.y=angle;out.push({x:px,z:pz,w:1.8,d:2,a:angle})}
+   const reach=abs(side)>2.8?side+Math.sign(side)*.9:0,from=-Math.sign(side)*3.8,mid=reach?(from+reach)/2:0;
+   mesh(district,0x98968f,x+mid*nx,portal?14.65:height-2.35,z+mid*nz,portal?16:reach?abs(reach-from):7.6,1.2,2.5).rotation.y=angle
+  }
+  return out
+ }
  function surface(verts,tex,material,shades){if(!verts.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));if(tex)geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));if(shades)geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));geo.computeVertexNormals();const obj=new T.Mesh(geo,material);obj.castShadow=!!shades;obj.receiveShadow=true;district.add(obj)}
   surface(shoulders,edgeUV,edgeMaterial);surface(roofs,null,roofMaterial);surface(shadeVerts,shadeUV,contactShade);
  if(parkedTyres.length){const tyres=new T.InstancedMesh(commuters[7].wheels[0].tyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres,plateMesh(parkedPlates))}
@@ -3719,7 +3741,7 @@ function buildStreets(cx,cz){
  }
  for(const [trade,list] of boards){const group=new T.InstancedMesh(unitPlane,tradeBoard(trade),list.length);list.forEach((m,i)=>group.setMatrixAt(i,m));group.name='Estimated trade boards';district.add(group)}
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}
- trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);trip.solidAt=footprintIndex(trip.solid);trip.propAt=propIndex(props.concat(trip.boardPosts||[]));
+ trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);trip.solidAt=footprintIndex(trip.solid);const pillars=trip.pillars=metroSupports();trip.pillarAt=propIndex(pillars);trip.propAt=propIndex(props.concat(trip.boardPosts||[],pillars));
  trip.fronts=fronts;streetPeople();trafficGraph(trip);trip.lastBuild=clock;dirtyCity=false
  // People tied to places: shopkeepers, customers, errands between shops, bus-stop queues and tea groups.
  function streetPeople(){
@@ -4676,6 +4698,8 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
   // Entering a median is blocked; a vehicle already overlapping one (spawn, rebuild) may drive out.
   if(!r.blocked&&r.medianAt){const {w,d}=streetCar.userData;
    if(r.medianAt(x,z,r.heading+delta,w,d,.05)&&!r.medianAt(r.x,r.z,r.heading,w,d,.05)){r.blocked=true;r.surface='divider'}}
+  if(!r.blocked&&r.pillarAt){const {w,d}=streetCar.userData;
+   if(r.pillarAt(x,z,r.heading+delta,w,d,.05)&&!r.pillarAt(r.x,r.z,r.heading,w,d,.05)){r.blocked=true;r.surface='pillar'}}
   if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){
    const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);
    // Cap wheel spin only after impact handling has seen the incoming speed.
@@ -4715,6 +4739,7 @@ function openGround(r,x,z,h,road){
  if(road.gap>offroadReach)return 'far';
  if(!footprintClear(r.solidAt,x,z,h,w+.3,d+.3,.2))return 'building';
  if(r.medianAt?.(x,z,h,w,d))return 'divider';
+ if(r.pillarAt?.(x,z,h,w,d))return 'pillar';
  if(r.propAt?.(x,z,h,w,d))return 'prop';
  if((r.rails||[]).some(s=>closestOn(s,x,z).d<s.w/2+reach))return 'rail';
  if(r.paths.some(s=>closestOn(s,x,z).d<s.w/2+reach*.6))return 'path';
@@ -4723,6 +4748,7 @@ function openGround(r,x,z,h,road){
 }
 const surfaceNotes={
  prop:'Something in the way · trees, poles and parked bikes are solid',
+ pillar:'Metro pillar · solid, steer around it',
  divider:'Divider · find an opening to cross',
  open:'Open ground · explore slowly, 15 km/h limit',building:'Building ahead · solid, you can’t drive through',rail:'Railway · keep off the tracks',
  path:'Footpath or steps · for people on foot',people:'People here · find another way',far:'Too far from the street · head back to the road',
@@ -4730,7 +4756,7 @@ const surfaceNotes={
 };
 function surfaceNotice(r){
  const stopped=r.blocked||r.held;
- const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
+ const key=r.blocked&&(r.surface==='divider'||r.surface==='pillar')?r.surface:r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
  if(note){if(status.textContent!==note)status.textContent=note;status.dataset.surface=key}
  else if(status.dataset.surface){status.textContent='';delete status.dataset.surface}

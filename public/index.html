@@ -1431,7 +1431,12 @@ function step(dt){const p=player,{bike,scooter,brake,blink}=car.userData;time+=d
 }
 const total=()=>Object.values(save.best).reduce((s,v)=>s+v,0),cleared=()=>Object.keys(save.best).length,rank=()=>['Learner','City driver','Advanced','Professional','Master'][floor(cleared()/40)],stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const btn=(text,action,cls='')=>`<button class="${cls}" onclick="${action}">${text}</button>`,brand='<div class="brand"><i class="mark"></i> DEVU DRIVE</div>';
-function panel(title,html,back='home()'){menu.className='panel';menu.hidden=false;menu.innerHTML=`<header>${brand}${btn('← Back',back)}</header><h2>${title}</h2>${html}`;menu.scrollTop=0}
+function panel(title,html,back='home()'){
+ // Re-rendering the same panel (a toggle) keeps the scroll position and the focused control.
+ const same=!menu.hidden&&menu.classList.contains('panel')&&menu.querySelector(':scope>h2')?.textContent===title,scroll=menu.scrollTop,active=document.activeElement,action=same&&menu.contains(active)?active.getAttribute('onclick'):null;
+ menu.className='panel';menu.hidden=false;menu.innerHTML=`<header>${brand}${btn('← Back',back)}</header><h2>${title}</h2>${html}`;menu.scrollTop=same?scroll:0;
+ if(action)[...menu.querySelectorAll('[onclick]')].find(e=>e.getAttribute('onclick')===action)?.focus({preventScroll:true});
+}
 function pedalling(g,p,dt,power){p.cadence=power?min(105,abs(p.v)*13):0;p.crank=(p.crank||0)+p.cadence*PI/30*dt;pedalPose(g,p.crank)}
 function preview(){removeCar(car);car=selectedVehicle();player={x:1505,z:1203,h:0};stream(player);orient(car,player,0);car.visible=true;mission=null;beam.intensity=0;traffic.forEach(t=>t.g.visible=false);signals.forEach(s=>s.g.visible=false);[bay,pin,...arrows].forEach(m=>m.visible=false);dash.visible=false;scene.background=save.night?nightSky:backdrop;scene.environment=save.night?null:backdrop;scene.fog.color.set(save.night?0x182840:0xffe4c7);scene.fog.density=.004;sun.color.set(save.night?0xb4cdff:0xffe4be);sun.intensity=save.night?.55:2.4;sky.intensity=save.night?1.1:1.7;sun.position.set(player.x+30,72,player.z+48);sun.target.position.copy(car.position);$('rain').getContext('2d').clearRect(0,0,innerWidth,innerHeight)}
 // Route practice has its own geographic coordinate system, separate from the academy grid.

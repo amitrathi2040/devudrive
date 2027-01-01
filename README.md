@@ -1,6 +1,6 @@
 # Devu Drive
 
-[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
+[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Release notes](https://github.com/amitrathi2040/devudrive/releases) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
 
 ![Checks and hosting](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml/badge.svg?branch=main)
 
@@ -61,6 +61,12 @@ With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` 
 
 `node tools/resume-play.cjs` checks dismount/remount, saved-place reload and live bus width eligibility on desktop and Pixel 7 using those same installed CDN versions without external requests. Use `--capture` for review images or `--capture --baseline SHA` to reproduce the original rider/landmark bugs. `node tools/rider-contact.cjs --offline` checks that the separated rider still follows the bike's grips, seat and pegs.
 
+### CI security and dependencies
+
+CodeQL scans JavaScript and Python in one workflow run with two jobs on code changes in PRs targeting `main` and pushes to `main`. It does not run on a schedule or gate the Azure deployment. Keep CodeQL default setup off while this workflow is in use to avoid duplicate scans. Dependency review is not enabled: GitHub's dependency graph API was unavailable for this repository when checked. Confirm the dependency graph is enabled before adding a PR dependency-review job.
+
+Dependabot checks GitHub Actions and the Python manifests under `tools/` weekly, with version updates grouped by ecosystem. For a local coverage dependency check, install `python -m pip install -r tools/requirements-ci-coverage.txt` on Python 3.11 and run `python -m pip check`, `python tools/commons_test.py`, and `python tools/overture_places_test.py`. The scheduled neighborhood report separately uses live Overture and Wikimedia sources.
+
 ## Neighborhood coverage
 
 The map is built from [OpenStreetMap relation 7866628](https://www.openstreetmap.org/relation/7866628), the mapped Ward 80 Kachiguda boundary. The extract includes a margin and extends west to Abids. These counts describe the snapshot, not the number of real buildings in the area.
@@ -79,6 +85,8 @@ Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_
 ## Hosting
 
 The [site workflow](.github/workflows/site.yml) checks pull requests, deploys checked `main` changes and redeploys Sundays at 08:00 India time (GitHub schedules can be delayed). It compares both public files against the release. A weekly rebuild checks for changes to the map and reports differences on [#4](https://github.com/amitrathi2040/devudrive/issues/4); updated geography goes through a PR instead of replacing the reviewed snapshot automatically. Use **Actions → Check and host Devu Drive → Run workflow** to retry on `main`.
+
+After production verification succeeds, the workflow publishes [release notes](https://github.com/amitrathi2040/devudrive/releases) for that exact revision. Notes link the deployment and merged PRs since the previous published production release, grouped into Fixes, Improvements and Other changes using PR labels. The first release includes earlier project history. Redeploying the same revision does not create another release. See [publication and recovery](docs/release-checks.md#release-notes).
 
 The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit credentials. To roll back, revert the problematic change through a PR and verify the deployment run. Vercel is an alternative configuration, not a second active deployment.
 

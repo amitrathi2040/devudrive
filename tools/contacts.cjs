@@ -163,10 +163,11 @@ async function quickRepair(browser,mobile){
     await page.waitForFunction(()=>!$('repairNotice').hidden,null,{timeout:3000});
     assert.deepEqual(await page.evaluate(()=>{
       const saved=JSON.parse(localStorage.getItem(storage)).damage;
-      return [state,trip.v,saved[save.model],saved[5],streetCar.userData.scuffs.visible,!!crash,crashGroup.children.length,!!siren,$('workshop').hidden,$('repair').hidden];
+      // #287 shrinks the scuffs away during the repair moment; they must not stay outside it.
+      return [state,trip.v,saved[save.model],saved[5],streetCar.userData.scuffs.visible&&!repairFx,!!crash,crashGroup.children.length,!!siren,$('workshop').hidden,$('repair').hidden];
     }),['ride',0,0,17,false,false,0,false,true,true]);
     await page.waitForFunction(()=>$('repairNotice').hidden);
-    assert.equal(await page.evaluate(()=>crashGroup.children.length),0);
+    assert.equal(await page.evaluate(()=>crashGroup.children.length+streetCar.userData.scuffs.visible),0);
   }
   await page.reload();
   assert.deepEqual(await page.evaluate(()=>[save.damage[7],save.damage[0],save.damage[5]]),mobile?[46,81,17]:[0,0,17]);
@@ -206,7 +207,8 @@ async function slowGrid(browser,mobile){
   const hit=await page.evaluate(()=>{slowRun.done=true;return slowRun.damaged});
   assert(mobile?hit===0:hit>0);
   await page.keyboard.press('r');
-  assert(await page.evaluate(()=>state==='drive'&&player.v===0&&!damageLevel()&&!car.userData.scuffs?.visible));
+  assert(await page.evaluate(()=>state==='drive'&&player.v===0&&!damageLevel()&&!(car.userData.scuffs?.visible&&!repairFx)));
+  await page.waitForFunction(()=>!repairFx&&!car.userData.scuffs?.visible,null,{timeout:2000});
   await page.getByRole('button',{name:/repair/i}).waitFor({state:'hidden'});
   await page.evaluate(()=>{start(0);damageVehicle(car,10)});
   assert.equal(await page.evaluate(()=>damageLevel()),mobile?0:28);

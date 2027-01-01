@@ -2676,5 +2676,485 @@
     "station-market-gap-colony-lane"
    ]
   ]
+ },
+ {
+  "id": 8,
+  "name": "School east: the school route east of neighbourhood 5",
+  "bounds": [
+   3200,
+   -2200,
+   3600,
+   -1600
+  ],
+  "cells": "200 m cells x 16-17, z -11 to -9 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "school"
+  ],
+  "widths": {
+   "28669059": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.82,
+    "samples": 143
+   },
+   "28669062": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.21,
+    "samples": 121
+   },
+   "28669064": {
+    "width": 3.45,
+    "estimate": 5.4,
+    "clearance": 2.02,
+    "samples": 63
+   },
+   "28669067": {
+    "width": 4.19,
+    "estimate": 5.4,
+    "clearance": 2.4,
+    "samples": 145
+   },
+   "90391902": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.42,
+    "samples": 100
+   },
+   "111685857": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.06,
+    "samples": 151
+   },
+   "213992439": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 19
+   },
+   "213992488": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 21
+   },
+   "213992625": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.16,
+    "samples": 88
+   },
+   "213992633": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.34,
+    "samples": 86
+   },
+   "355688804": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.24,
+    "samples": 19
+   },
+   "355689309": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.0,
+    "samples": 27
+   },
+   "355690197": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.87,
+    "samples": 16
+   },
+   "355691759": {
+    "width": 3.39,
+    "estimate": 5.4,
+    "clearance": 2.0,
+    "samples": 59
+   },
+   "355696045": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.75,
+    "samples": 33
+   },
+   "355696235": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.3,
+    "samples": 18
+   },
+   "355698319": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.76,
+    "samples": 24
+   },
+   "355703002": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.77,
+    "samples": 21
+   },
+   "355703895": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.52,
+    "samples": 18
+   },
+   "355708080": {
+    "width": 4.16,
+    "estimate": 5.4,
+    "clearance": 2.38,
+    "samples": 44
+   },
+   "355708280": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.29,
+    "samples": 21
+   },
+   "363363290": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.11,
+    "samples": 74
+   },
+   "397570999": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.43,
+    "samples": 37
+   },
+   "397571000": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.18,
+    "samples": 10
+   },
+   "397571001": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.23,
+    "samples": 13
+   },
+   "398458817": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.51,
+    "samples": 21
+   },
+   "398458820": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.11,
+    "samples": 29
+   },
+   "398639757": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.26,
+    "samples": 19
+   },
+   "426973476": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.37,
+    "samples": 21
+   },
+   "1189131953": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.8,
+    "samples": 54
+   },
+   "1190369669": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.68,
+    "samples": 21
+   },
+   "1283576803": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.19,
+    "samples": 11
+   },
+   "1322880940": {
+    "width": 3.94,
+    "estimate": 5.4,
+    "clearance": 2.27,
+    "samples": 16
+   },
+   "1447907467": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.82,
+    "samples": 13
+   },
+   "1447907468": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.68,
+    "samples": 7
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 28669062,
+    "name": "",
+    "clearance": 1.21,
+    "closest": 0.95
+   },
+   {
+    "way": 90391902,
+    "name": "Street No 1",
+    "clearance": 1.42,
+    "closest": 0.89
+   },
+   {
+    "way": 111685857,
+    "name": "",
+    "clearance": 1.06,
+    "closest": 0.4
+   },
+   {
+    "way": 213992625,
+    "name": "",
+    "clearance": 1.16,
+    "closest": 0.72
+   },
+   {
+    "way": 213992633,
+    "name": "",
+    "clearance": 1.34,
+    "closest": 0.81
+   },
+   {
+    "way": 355688804,
+    "name": "",
+    "clearance": 1.24,
+    "closest": 1.21
+   },
+   {
+    "way": 355689309,
+    "name": "",
+    "clearance": 1.0,
+    "closest": 0.91
+   },
+   {
+    "way": 355696045,
+    "name": "",
+    "clearance": 0.75,
+    "closest": 0.57
+   },
+   {
+    "way": 355696235,
+    "name": "",
+    "clearance": 0.3,
+    "closest": 0.29
+   },
+   {
+    "way": 355698319,
+    "name": "",
+    "clearance": 0.76,
+    "closest": 0.66
+   },
+   {
+    "way": 355703002,
+    "name": "",
+    "clearance": 0.77,
+    "closest": 0.72
+   },
+   {
+    "way": 355703895,
+    "name": "",
+    "clearance": 0.52,
+    "closest": 0.44
+   },
+   {
+    "way": 355708280,
+    "name": "",
+    "clearance": 0.29,
+    "closest": 0.28
+   },
+   {
+    "way": 363363290,
+    "name": "",
+    "clearance": 1.11,
+    "closest": 0.7
+   },
+   {
+    "way": 397570999,
+    "name": "",
+    "clearance": 0.43,
+    "closest": 0.32
+   },
+   {
+    "way": 397571000,
+    "name": "",
+    "clearance": 0.18,
+    "closest": 0.11
+   },
+   {
+    "way": 397571001,
+    "name": "",
+    "clearance": 1.23,
+    "closest": 1.15
+   },
+   {
+    "way": 398458817,
+    "name": "",
+    "clearance": 1.51,
+    "closest": 1.5
+   },
+   {
+    "way": 398458820,
+    "name": "",
+    "clearance": 1.11,
+    "closest": 1.07
+   },
+   {
+    "way": 398639757,
+    "name": "",
+    "clearance": 1.26,
+    "closest": 1.18
+   },
+   {
+    "way": 426973476,
+    "name": "",
+    "clearance": 1.37,
+    "closest": 1.28
+   },
+   {
+    "way": 1190369669,
+    "name": "",
+    "clearance": 0.68,
+    "closest": 0.45
+   },
+   {
+    "way": 1283576803,
+    "name": "",
+    "clearance": 1.19,
+    "closest": 1.18
+   },
+   {
+    "way": 1447907468,
+    "name": "",
+    "clearance": 0.68,
+    "closest": 0.67
+   }
+  ],
+  "views": [
+   [
+    28669059,
+    "street-no-14"
+   ],
+   [
+    28669067,
+    "street-no-13"
+   ]
+  ]
+ },
+ {
+  "id": 9,
+  "name": "Clinic approach: the clinic and return routes south of neighbourhood 1",
+  "bounds": [
+   2600,
+   -800,
+   2800,
+   -600
+  ],
+  "cells": "200 m cell x 13, z -4 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "clinic",
+   "return"
+  ],
+  "widths": {
+   "281764074": {
+    "width": 4.0,
+    "estimate": 5.4,
+    "clearance": 2.3,
+    "samples": 94
+   },
+   "281764078": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.18,
+    "samples": 69
+   },
+   "281764135": {
+    "width": 3.94,
+    "estimate": 5.4,
+    "clearance": 2.27,
+    "samples": 147
+   },
+   "355707564": {
+    "width": 3.27,
+    "estimate": 5.4,
+    "clearance": 1.94,
+    "samples": 126
+   },
+   "1536831622": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.8,
+    "samples": 32
+   },
+   "1536831623": {
+    "width": 4.26,
+    "estimate": 5.4,
+    "clearance": 2.43,
+    "samples": 81
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 281764078,
+    "name": "",
+    "clearance": 1.18,
+    "closest": 0.75
+   }
+  ],
+  "views": [
+   [
+    281764135,
+    "return-route-lane"
+   ],
+   [
+    1536831622,
+    "return-route-link"
+   ]
+  ],
+  "kerbTolerance": 0.02
  }
 ]

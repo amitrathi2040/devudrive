@@ -183,6 +183,11 @@ async function test(page, touch = false) {
     assert.equal(await page.isVisible('#tripPreview'),false);
     assert.equal(requests.length,0);
     assert.deepEqual(errors,[]);
+    await page.evaluate(()=>keepPlaces([{name:'Home',pos:[78.4996,17.3894],region:$('region').selectedIndex},{name:'Grocery',pos:[78.501,17.386],region:$('region').selectedIndex}]));
+    const favoriteSizes=await page.locator('#favorites .placeCard').evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return [card.textContent,r.width,r.height]}));
+    assert.equal(favoriteSizes.length,2);
+    for(const [name,w,h] of favoriteSizes)assert.ok(w>=44&&h>=44,`${name} favorite is ${w}×${h}, under 44 px`);
+    await page.evaluate(()=>keepPlaces([]));
     console.log('Local mode previews, return paths and unsupported presets passed',page.viewportSize());
     return;
   }

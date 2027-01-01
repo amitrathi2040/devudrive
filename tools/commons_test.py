@@ -36,6 +36,20 @@ class CommonsTest(unittest.TestCase):
             self.assertIsNone(commons.match(dict(STATION, title=f'File:{title}.jpg'), self.pack, targets))
         self.assertIsNone(commons.match(dict(STATION, lon=78.47), self.pack, targets))
 
+    def test_new_public_target_without_a_curated_rule(self):
+        pack = dict(origin=[STATION['lon'], STATION['lat']], east=106112, buildings=[], places=[
+            [0, 0, 'Sample Park', 'నగర ఉద్యానవనం', 'park', {'id': 1}],
+            [0, 0, 'Sample Residence', '', 'residential', {'id': 2}]])
+        targets = commons.landmarks(pack, expand=True)
+        self.assertEqual(list(targets), ['node/1'])
+        aliases = {'node/1': {'sample park', 'నగర ఉద్యానవనం'}}
+        row = dict(STATION, title='File:నగర ఉద్యానవనం.jpg')
+        self.assertEqual(commons.match(row, pack, targets, aliases)[0], 'node/1')
+        self.assertIsNone(commons.match(dict(row, lon=row['lon']+.002), pack, targets, aliases))
+        targets['node/3'] = targets['node/1']
+        aliases['node/3'] = aliases['node/1']
+        self.assertIsNone(commons.match(row, pack, targets, aliases))
+
     @patch.object(commons, 'LIMIT', 2)
     def test_silent_cap_continuation_and_changed_file(self):
         boxes = set()

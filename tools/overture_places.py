@@ -70,7 +70,7 @@ def scan(file, bounds):
     return rows
 
 
-def directory():
+def directory(include_supplement=False):
     # Run the same name/alias and building-centroid logic as the game, without
     # the generated supplement. Nothing from the directory is printed or saved.
     code = r"""
@@ -82,9 +82,9 @@ const script=section('const publicLandmarks=', 'async function loadNeighborhood'
  data.places.push(...publicLandmarks);
  localDirectory(data).map(({key,alias,pos})=>[key,alias,pos])`;
 const base=script.replace(/const overturePlaces=\[.*?\];/s,'const overturePlaces=[];');
-process.stdout.write(JSON.stringify(vm.runInNewContext(base,{data})));
+process.stdout.write(JSON.stringify(vm.runInNewContext(process.argv[1]==='full'?script:base,{data})));
 """
-    return json.loads(subprocess.check_output(['node', '-e', code], cwd=ROOT))
+    return json.loads(subprocess.check_output(['node', '-e', code, 'full' if include_supplement else 'base'], cwd=ROOT))
 
 
 def key(text):

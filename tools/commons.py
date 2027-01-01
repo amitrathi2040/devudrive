@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import time
+import unicodedata
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -117,23 +118,47 @@ def metadata(ids, query=api):
             yield from page['pages'].values()
 
 
-def landmarks(pack):
+PUBLIC_KINDS = {'place_of_worship', 'station', 'museum', 'monument', 'stadium', 'marketplace',
+                'cinema', 'park', 'bus_station', 'theatre', 'library', 'townhall', 'sports_centre'}
+
+
+def words(text):
+    return ' '.join(''.join(c if unicodedata.category(c)[0] in 'LMN' else ' '
+                            for c in unicodedata.normalize('NFKC', text).casefold()).split())
+
+
+def discovered(pack):
+    # No private addresses, personal searches or manually supplied place names.
+    for x, y, name, local, kind, meta in pack['places']:
+        if kind not in PUBLIC_KINDS or not name:
+            continue
+        ident = str(meta['id'])
+        yield ident if '/' in ident else 'node/' + ident, (name, x, y), local
+    for ident, ring, _, name, kind, meta in pack['buildings']:
+        if name and ring and (kind in PUBLIC_KINDS or meta.get('use') in PUBLIC_KINDS):
+            x, y = (sum(axis) / len(axis) for axis in zip(*ring))
+            yield f'way/{ident}', (name, x, y), meta.get('name:te')
+
+
+def landmarks(pack, expand=False):
     points = {str(meta['id']) if '/' in str(meta['id']) else f"node/{meta['id']}": (name, x, y)
               for x, y, name, _, _, meta in pack['places']}
     for key, ring, _, name, *_ in pack['buildings']:
         if f'way/{key}' in TARGETS:
             x, y = (sum(axis) / len(axis) for axis in zip(*ring))
             points.setdefault(f'way/{key}', (name, x, y))
-    return {key: points[key] for key in TARGETS}
+    targets = {key: points[key] for key in TARGETS if key in points}
+    if expand:
+        for key, point, _ in discovered(pack):
+            targets.setdefault(key, point)
+    return targets
 
 
-def match(row, pack, targets):
+def match(row, pack, targets, aliases=None):
     lon, lat = pack['origin']
     x, y = (row['lon'] - lon) * pack['east'], (lat - row['lat']) * 111195
     stem = row['title'][5:].rsplit('.', 1)[0].lower()
-    if not stem.isascii():
-        return
-    stem = re.sub('[^a-z0-9]+', ' ', stem).strip()
+    stem = words(stem)
     # Numbered hospital series mixes facades with sensitive interior scenes.
     # Only allow reviewed numbered gate/facade views for this target.
     numbered = re.search(r' \d{1,2}$', stem)
@@ -144,7 +169,10 @@ def match(row, pack, targets):
         if key == 'node/8759163871' and numbered and row['pageid'] not in (159984518, 159984605):
             continue
         distance = math.hypot(x - px / 10, y - py / 10)
-        if distance <= RADIUS and re.fullmatch(TARGETS[key], stem):
+        curated = key in TARGETS and re.fullmatch(TARGETS[key], stem)
+        exact = aliases and any(stem in (label, label+' hyderabad', label+' exterior', label+' facade')
+                                for label in aliases.get(key, ()) if len(label) >= 7 and ' ' in label)
+        if (distance <= RADIUS and curated) or (distance <= 120 and exact):
             hits.append((key, name, round(distance)))
     return hits[0] if len(hits) == 1 else None
 
@@ -180,8 +208,9 @@ def eligible(page, since, until):
         return day.isoformat(), license_name
 
 
-def audit(pack, since, until, query=api):
-    targets = landmarks(pack)
+def audit(pack, since, until, query=api, expand=False):
+    targets = landmarks(pack, expand)
+    aliases = {key: {words(point[0]), words(local or '')} for key, point, local in discovered(pack)} if expand else {}
     files = {row['pageid']: row for row in scan(pack['bounds'], query)}
     candidates = []
     dated = set()
@@ -194,10 +223,11 @@ def audit(pack, since, until, query=api):
         credit = eligible(page, since, until)
         if credit:
             dated.add(pid)
-            hit = match(files[pid], pack, targets)
+            hit = match(files[pid], pack, targets, aliases)
             if hit:
                 key, name, metres = hit
-                exterior = pid in EXTERIORS and EXTERIORS[pid] == page['imageinfo'][0].get('sha1')
+                exterior = (pid in EXTERIORS and EXTERIORS[pid] == page['imageinfo'][0].get('sha1')
+                            and match(files[pid], pack, landmarks(pack)) == hit)
                 candidates.append(dict(osm=key, name=name, metres=metres, date=credit[0],
                                        license=credit[1], pageid=pid,
                                        view='exterior-preview' if exterior else 'unverified',

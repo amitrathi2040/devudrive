@@ -2,6 +2,7 @@
 // In-game "Wrong here" reports (#130): saved on the device, exported as JSON, and "no divider" applies at once.
 const {chromium,devices}=require('playwright-core');
 const {gameServer}=require('./game-fixture.cjs');
+const {readFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const server=gameServer();
 async function start(page,touch){

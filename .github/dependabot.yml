@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Azure/static-web-apps-deploy has both a v1 branch (4d27395, 2024) and a stale v1 tag (1a947af, 2021).
+    # @v1 is ambiguous and Dependabot follows the tag, so keep the SHA pin manual; never replace it with @v1.
+    ignore:
+      - dependency-name: Azure/static-web-apps-deploy
     groups:
       github-actions:
         patterns: ['*']
@@ -11,6 +15,10 @@ updates:
     directory: /tools
     schedule:
       interval: weekly
+    # CI uses Python 3.11 (site.yml, coverage.yml); numpy 2.5+ requires Python 3.12.
+    ignore:
+      - dependency-name: numpy
+        versions: ['>=2.5']
     groups:
       ci-python:
         patterns: ['*']

@@ -102,7 +102,7 @@ async function main(){
   await page.close();
   const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   phone.on('pageerror',e=>errors.push(e.message));
-  await phone.goto(url);await phone.selectOption('#rideTo','-1');await phone.getByText(/Start ride/).click();
+  await phone.goto(url);await phone.getByText(/Start ride/).click();
   await phone.waitForFunction(()=>state==='ride'&&trip.roam&&trip.loaded);
   // Starting drag closes the phone menu without the control losing focus stopping drag.
   await phone.tap('#moreControls');await phone.tap('#quickDrag');

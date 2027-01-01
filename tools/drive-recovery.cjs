@@ -65,7 +65,11 @@ async function run(browser,mobile,memory) {
     await page.goto('http://localhost/');
   }
   const select = locator => mobile?locator.tap():locator.click();
-  await select(page.getByLabel('Activa',{exact:true}));
+  await select(page.getByRole('button',{name:/Garage/}));
+  await select(page.getByRole('button',{name:'Scooters',exact:true}));
+  await select(page.getByRole('button',{name:'Honda Activa',exact:true}));
+  await select(page.getByRole('button',{name:'← Home',exact:true}));
+  await select(page.getByText('Route practice',{exact:true}));
   await page.selectOption('#rideTo','6');
   await select(page.getByLabel(memory?'Memory':'Learn',{exact:true}));
   await page.evaluate(()=>document.getElementById('pickerTraffic').value='0');

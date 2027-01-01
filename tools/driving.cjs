@@ -1,5 +1,5 @@
 // From the repo root: node tools/driving.cjs [--capture] (Chrome + playwright-core).
-const {chromium}=require('playwright-core');
+const {chromium,devices}=require('playwright-core');
 const assert=require('node:assert/strict');
 
 async function drive(reduce){
@@ -23,7 +23,7 @@ async function drive(reduce){
   function reset(id=0,x=-1.65){
     clock+=10;save.model=id;save.damage[id]=0;
     if(streetCar){streetScene.remove(streetCar);removeCar(streetCar)}
-    else streetScene=new T.Scene();
+    else{streetScene=new T.Scene();streetScene.fog=new T.Fog(0xd6dfdf,45,205)}
     streetCar=selectedVehicle();streetScene.add(streetCar);streetFleet=[];
     streetCar.position.set(x,0,0);
     return trip={roam:true,explore:true,loaded:true,points:[origin],position:origin,east:106000,
@@ -109,12 +109,13 @@ async function main(){
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
     const lines=[`Explore driving / Chrome ${browser.version()} / 30 Hz`];
-    for(const reduce of [false,true]){
-      const page=await browser.newPage({reducedMotion:reduce?'reduce':'no-preference'});
+    const profiles=process.argv.includes('--capture')?[['Desktop',{}]]:[['Desktop',{}],['Pixel 7',devices['Pixel 7']]];
+    for(const [profile,options] of profiles)for(const reduce of [false,true]){
+      const page=await browser.newPage({...options,reducedMotion:reduce?'reduce':'no-preference'});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('http://localhost/**',route=>route.fulfill({path:route.request().url().endsWith('/kachiguda.json')?'public/kachiguda.json':'public/index.html'}));
       await page.goto('http://localhost/');
-      lines.push('',reduce?'Reduced motion':'Standard motion',...await page.evaluate(drive,reduce));
+      lines.push('',`${profile} · ${reduce?'Reduced motion':'Standard motion'}`,...await page.evaluate(drive,reduce));
       assert.deepEqual(errors,[]);await page.close();
     }
     console.log(lines.join('\n'));

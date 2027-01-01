@@ -1,18 +1,22 @@
-// node tools/night-driving.cjs [--offline] [--capture], with Chrome and playwright-core.
+// node tools/night-driving.cjs [--offline] [--capture] [--baseline SHA], with Chrome and playwright-core.
 // Offline checks use the installed Three.js 0.160.0 and MapLibre 5.6.2, not external tiles.
-const {chromium}=require('playwright-core');
+const {chromium,devices}=require('playwright-core');
 const {readFileSync,mkdirSync}=require('node:fs');
 const {createServer}=require('node:http');
+const {execFileSync}=require('node:child_process');
 const {dirname,join}=require('node:path');
 const assert=require('node:assert/strict');
 const offline=process.argv.includes('--offline'),capture=process.argv.includes('--capture');
+const baseline=process.argv.indexOf('--baseline');
+const baselineHtml=baseline!==-1&&execFileSync('git',['show',`${process.argv[baseline+1]}:public/index.html`],{maxBuffer:4000000});
+const pixel={...devices['Pixel 7'],deviceScaleFactor:1};
 const out='docs/review/night-driving';
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
+ res.end(req.url==='/before'&&baselineHtml?baselineHtml:readFileSync(data?'public/kachiguda.json':'public/index.html'));
 });
-async function open(browser,options={}){
+async function open(browser,options={},base=false){
  const page=await browser.newPage({viewport:{width:1280,height:800},...options}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  if(offline){
@@ -27,12 +31,14 @@ async function open(browser,options={}){
   await page.route('https://upload.wikimedia.org/**',route=>route.abort());
   await page.route('https://deargormint-api.azurewebsites.net/**',route=>route.abort());
  }
- await page.goto(`http://127.0.0.1:${server.address().port}/`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
  await page.getByRole('button',{name:/Start ride/}).waitFor();
  return {page,errors};
 }
 async function startRide(page){
- await page.getByRole('button',{name:/Start ride/}).click({noWaitAfter:true});
+ const start=page.getByRole('button',{name:/Start ride/});
+ if(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches))await start.tap();
+ else await start.click();
  await page.waitForFunction(()=>trip?.loaded&&trip.mapStreets.length,null,{timeout:60000});
  await page.waitForTimeout(400);
  // Keep software WebGL from continuously redrawing the full neighborhood during assertions.
@@ -60,6 +66,11 @@ async function photo(page,name){
  if(capture)await page.screenshot({path:`${out}/${name}.jpg`,quality:87});
 }
 async function check(browser){
+ if(baselineHtml&&capture)for(const [name,options] of [['desktop',{}],['phone',pixel]]){
+  const {page,errors}=await open(browser,options,true);
+  await startRide(page);await photo(page,`before-${name}`);
+  assert.deepEqual(errors,[]);await page.close();
+ }
  let {page,errors}=await open(browser);
  assert(await page.getByRole('radio',{name:/^Day\b/}).isChecked());
  await page.getByRole('radio',{name:/^Night\b/}).check();
@@ -106,14 +117,17 @@ async function check(browser){
  assert.deepEqual((await lights(page)).to,parked.to,'headlights do not follow the walker');
  await page.keyboard.press('KeyF');
  assert.equal((await lights(page)).walking,false);
- await page.evaluate(()=>{streetFleet.forEach(t=>t.g.visible=false);changeVehicle(5);streetFrame()});
- assert.equal(await page.evaluate(()=>save.model),5);
- assert.equal((await lights(page)).beam,180,'vehicle switch retains night lighting');
+ for(const id of [5,10,13,14,15]){
+  await page.evaluate(id=>{streetFleet.forEach(t=>t.g.visible=false);changeVehicle(id);streetFrame()},id);
+  assert.equal(await page.evaluate(()=>save.model),id);
+  assert.equal((await lights(page)).beam,180,`vehicle ${id} retains night lighting`);
+ }
  assert.deepEqual(errors,[]);await page.close();
  console.log(`Night road ${nightPixels.road.toFixed(1)}/255, sky ${nightPixels.sky.toFixed(1)}/255; day sky ${dayPixels.sky.toFixed(1)}/255. Persistence, switching, low quality, cameras, walking and vehicle change passed.`);
 
- for(const [name,width,height] of [['phone',412,915],['phone-landscape',568,320]]){
-  ({page,errors}=await open(browser,{viewport:{width,height},hasTouch:true,isMobile:true}));
+ const {width:pixelWidth,height:pixelHeight}=pixel.viewport;
+ for(const [name,width,height] of [['phone',pixelWidth,pixelHeight],['phone-landscape',568,320],['pixel-landscape',pixelHeight,pixelWidth]]){
+  ({page,errors}=await open(browser,{...pixel,viewport:{width,height},screen:{width,height}}));
   await page.getByRole('radio',{name:/^Night\b/}).check();
   await startRide(page);await photo(page,`after-${name}`);
   assert((await pixels(page)).road>=35,`${name}: night road stays readable`);
@@ -121,6 +135,9 @@ async function check(browser){
   const target=await page.locator('#rideNight').boundingBox();
   assert(target.width>=44&&target.height>=44,'night mode has a 44px touch target');
   await page.locator('#rideNight').tap({noWaitAfter:true});assert.equal((await lights(page)).beam,0);
+  await page.locator('#moreControls').tap();
+  await photo(page,`after-${name}-day`);
+  await page.locator('#moreControls').tap();
   await page.locator('#rideNight').tap({noWaitAfter:true});assert.equal((await lights(page)).beam,180);
   await photo(page,`after-${name}-menu`);
   await page.locator('#moreControls').tap({noWaitAfter:true});

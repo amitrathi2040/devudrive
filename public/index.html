@@ -1045,7 +1045,8 @@ function academyLights(){
  const p=player;
  const night=academyNight();
  car.userData.lamp?.color.set(p.lights||night?0xfff7bd:0x86919b);beam.intensity=night?180:p.lights?130:0;
- beam.position.copy(point(p.x+cos(p.h)*(car.userData.d/2+.15),p.z+sin(p.h)*(car.userData.d/2+.15),1));beam.target.position.copy(point(p.x+cos(p.h)*26,p.z+sin(p.h)*26))
+ const front=night?car.userData.d/2+.15:2,reach=night?26:22,dx=cos(p.h),dz=sin(p.h);
+ beam.position.copy(point(p.x+dx*front,p.z+dz*front,1));beam.target.position.copy(point(p.x+dx*reach,p.z+dz*reach))
 }
 const neon=new T.MeshBasicMaterial({color:0xaaff37,transparent:true,opacity:.68,depthWrite:false}),bay=mesh(scene,neon,0,0,0,8,.035,3.4),pin=mesh(scene,neon,0,0,0,1,2,1,new T.ConeGeometry(1,1,6));pin.rotation.z=PI;
 const arrows=Array.from({length:22},()=>{let g=new T.Group();scene.add(g);for(let s of [-1,1])mesh(g,neon,-.32,0,s*.34,1,.04,.22).rotation.y=s*.72;return g});

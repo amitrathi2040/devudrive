@@ -172,10 +172,18 @@ async function check(browser,name,options){
  assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),1,'leaving mid-ride still offers Resume');
  await page.getByRole('button',{name:/^Resume /}).click({noWaitAfter:true});
  await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000});
+ const lastRide=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(storage)).lastRide);
+ await page.evaluate(()=>{const practice=trip;trip={...practice,from:'Custom start',to:'Custom stop'};routeScreen('arrived');trip=practice});
+ assert.equal((await lastRide())?.style,'memory','finishing a different route keeps Resume');
  await page.evaluate(()=>routeScreen('arrived'));
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(storage)).lastRide),undefined,'finishing clears Resume');
- await page.evaluate(()=>home());
- assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),0,'no Resume after the ride was finished');
+ assert.equal(await lastRide(),undefined,'finishing clears Resume');
+ await page.evaluate(()=>ride(false));
+ assert.equal((await lastRide())?.style,'learn','Learn again is remembered too');
+ await page.reload();
+ await pauseRendering(page);
+ assert.match(await page.getByRole('button',{name:/^Resume /}).textContent(),/ · Learn$/);
+ await page.evaluate(()=>{home();localStorage.setItem(storage,JSON.stringify({...JSON.parse(localStorage.getItem(storage)),lastRide:undefined}));save.lastRide=undefined;home()});
+ assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),0,'no Resume without an unfinished ride');
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
 }

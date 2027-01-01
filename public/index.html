@@ -4398,7 +4398,7 @@ async function planTrip(preset){
   if(routeRequest===req&&state==='plan'&&!trip){$('rideLoading').hidden=true;$('planner').hidden=false;$('routeMode').scrollIntoView({block:'start'})}
  }
 }
-function routeScreen(mode){state=mode;if(mode==='arrived'&&save.lastRide){delete save.lastRide;persist()}for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+function routeScreen(mode){state=mode;if(mode==='arrived'&&save.lastRide&&trip?.from===save.lastRide.from&&trip?.to===save.lastRide.to){delete save.lastRide;persist()}for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
  clearTimeout(phoneSurfaceTimer);phoneSurfaceKey='';phoneSurfaceNext=0;$('phoneSurfaceNotice').replaceChildren();
  if($('local').classList.contains('phone-ride'))setRideMenu(false);
  syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
@@ -4684,6 +4684,8 @@ function ride(memory,explore=false){
  $('rideLoading').hidden=true;$('rides').hidden=true;$('landmarkQuiz').hidden=true;
  if(gesture)stopGesture('',true);
  trip.history=[];trip.contactUntil=0;recover.hidden=true;
+ // Every practice start, including Learn again and Test my memory, becomes the ride Home can resume (#329).
+ if(localRides.some(([,from,to])=>from===trip.from&&to===trip.to)){save.lastRide={from:trip.from,to:trip.to,style:explore?'explore':memory?'memory':'learn'};persist()}
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
  $('holdGas').textContent=cycling()?'Pedal ↑':'Drive ↑';$('cruise').hidden=cycling();$('roadWheel').textContent=cycling()?'↔':'◆';
  Object.assign(trip,{position:trip.points[0],steer:0,offset:-1.5,left:false,right:false,drag:0,east:111195*cos(trip.points[0][1]*PI/180),travel:0,gear:1,camera:save.camera||0,slowTurns:0,leftMetres:0,loaded:false,started:clock,offroad:false,surface:'road'});streetModels();noise();$('guideView').selectedIndex=trip.camera;
@@ -5281,7 +5283,6 @@ function updateRideChoice(){
 function beginRide(){
  const route=localRides[rideIndex];
  pendingRide=route?{route,style:rideStyle}:null;
- if(route){save.lastRide={from:route[1],to:route[2],style:rideStyle};persist()}
  enterMap(0,false,!route);
 }
 function resumeRide(){const l=lastRide();if(!l)return;rideIndex=l.index;rideStyle=l.style;beginRide()}

@@ -1,0 +1,494 @@
+{
+  "way": 28110959,
+  "section": "100–198 m from the west end, stored node order",
+  "pack": "2026-12-31T08:36:07Z",
+  "junction": {
+    "way": 281764070,
+    "wayM": 133.24,
+    "sectionM": 33.24
+  },
+  "pilot": [
+    {
+      "file": "15.jpg",
+      "segment": "way 28110959 edge 6",
+      "wayM": 153.2,
+      "sectionM": 53.2
+    },
+    {
+      "file": "16.jpg",
+      "segment": "way 28110959 edge 6",
+      "wayM": 153.2,
+      "sectionM": 53.2
+    },
+    {
+      "file": "17.jpg",
+      "segment": "way 281764070 edge 0",
+      "fromJunctionM": 49.2
+    },
+    {
+      "file": "18.jpg",
+      "segment": "way 281764070 edge 0",
+      "fromJunctionM": 49.2
+    }
+  ],
+  "poses": [
+    {
+      "id": "P0+",
+      "station": "P0",
+      "sectionM": 0,
+      "wayM": 100,
+      "direction": "forward",
+      "lat": 17.389611,
+      "lon": 78.491131,
+      "bearing": 120.9,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 4,
+          "building": 356455137
+        },
+        "rightSetback": {
+          "m": 19.75,
+          "building": 356482424
+        }
+      },
+      "publicCoverage": {
+        "query": "B 100",
+        "queryOffsetM": 0,
+        "googleStreetView": "official, Apr 2026, pano 1 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P0-",
+      "station": "P0",
+      "sectionM": 0,
+      "wayM": 100,
+      "direction": "reverse",
+      "lat": 17.389611,
+      "lon": 78.491131,
+      "bearing": 300.9,
+      "scoreFrontage": false,
+      "game": {
+        "leftSetback": {
+          "m": 19.75,
+          "building": 356482424
+        },
+        "rightSetback": {
+          "m": 4,
+          "building": 356455137
+        }
+      },
+      "publicCoverage": {
+        "query": "B 100",
+        "queryOffsetM": 0,
+        "googleStreetView": "official, Apr 2026, pano 1 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P1+",
+      "station": "P1",
+      "sectionM": 25,
+      "wayM": 125,
+      "direction": "forward",
+      "lat": 17.389495,
+      "lon": 78.491334,
+      "bearing": 120.9,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 28.75,
+          "building": 356455037
+        },
+        "rightSetback": {
+          "m": 19.5,
+          "building": 356455523
+        }
+      },
+      "publicCoverage": {
+        "query": "B 125",
+        "queryOffsetM": 0.1,
+        "googleStreetView": "official, Apr 2026, pano 2 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P1-",
+      "station": "P1",
+      "sectionM": 25,
+      "wayM": 125,
+      "direction": "reverse",
+      "lat": 17.389495,
+      "lon": 78.491334,
+      "bearing": 300.9,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 19.5,
+          "building": 356455523
+        },
+        "rightSetback": {
+          "m": 28.75,
+          "building": 356455037
+        }
+      },
+      "publicCoverage": {
+        "query": "B 125",
+        "queryOffsetM": 0.1,
+        "googleStreetView": "official, Apr 2026, pano 2 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P2+",
+      "station": "P2",
+      "sectionM": 50,
+      "wayM": 150,
+      "direction": "forward",
+      "lat": 17.389413,
+      "lon": 78.491552,
+      "bearing": 109.7,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 8.25,
+          "building": 356455037
+        },
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "B 150",
+        "queryOffsetM": 0,
+        "googleStreetView": "official, Apr 2026, pano 2 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P2-",
+      "station": "P2",
+      "sectionM": 50,
+      "wayM": 150,
+      "direction": "reverse",
+      "lat": 17.389413,
+      "lon": 78.491552,
+      "bearing": 289.7,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": null,
+        "rightSetback": {
+          "m": 8.25,
+          "building": 356455037
+        }
+      },
+      "publicCoverage": {
+        "query": "B 150",
+        "queryOffsetM": 0,
+        "googleStreetView": "official, Apr 2026, pano 2 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P3+",
+      "station": "P3",
+      "sectionM": 75,
+      "wayM": 175,
+      "direction": "forward",
+      "lat": 17.389336,
+      "lon": 78.491774,
+      "bearing": 112.4,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 25.75,
+          "building": 356455552
+        },
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "B 175",
+        "queryOffsetM": 0.1,
+        "googleStreetView": "official, Apr 2026, pano 0 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P3-",
+      "station": "P3",
+      "sectionM": 75,
+      "wayM": 175,
+      "direction": "reverse",
+      "lat": 17.389336,
+      "lon": 78.491774,
+      "bearing": 292.4,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": null,
+        "rightSetback": {
+          "m": 25.75,
+          "building": 356455552
+        }
+      },
+      "publicCoverage": {
+        "query": "B 175",
+        "queryOffsetM": 0.1,
+        "googleStreetView": "official, Apr 2026, pano 0 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P4+",
+      "station": "P4",
+      "sectionM": 98,
+      "wayM": 198,
+      "direction": "forward",
+      "lat": 17.389257,
+      "lon": 78.491974,
+      "bearing": 112.4,
+      "scoreFrontage": false,
+      "game": {
+        "leftSetback": {
+          "m": 6.5,
+          "building": 356455285
+        },
+        "rightSetback": {
+          "m": 7.25,
+          "building": 356466467
+        }
+      },
+      "publicCoverage": {
+        "query": "B 200",
+        "queryOffsetM": 1.9,
+        "googleStreetView": "official, Apr 2026, pano 0 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "P4-",
+      "station": "P4",
+      "sectionM": 98,
+      "wayM": 198,
+      "direction": "reverse",
+      "lat": 17.389257,
+      "lon": 78.491974,
+      "bearing": 292.4,
+      "scoreFrontage": true,
+      "game": {
+        "leftSetback": {
+          "m": 7.25,
+          "building": 356466467
+        },
+        "rightSetback": {
+          "m": 6.5,
+          "building": 356455285
+        }
+      },
+      "publicCoverage": {
+        "query": "B 200",
+        "queryOffsetM": 1.9,
+        "googleStreetView": "official, Apr 2026, pano 0 m from way (viewed 2027-01-01, #207)",
+        "terms": "view only; no copies, tracing or derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetAlongM": null,
+        "cameraOffsetLateralM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "pitchDeg": null,
+        "horizontalFovDeg": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    }
+  ]
+}

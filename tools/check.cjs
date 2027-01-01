@@ -115,3 +115,4 @@ for (const layer of [map.edges, map.asphalt]) {
   for (const t of layer) assert(t.length === 3 && t.every(point));
 }
 console.log(`Checked game script syntax and ${map.roads.length} roads, ${map.buildings.length} buildings, ${map.asphalt.length} road triangles.`);
+require('./lane-alignment.cjs');

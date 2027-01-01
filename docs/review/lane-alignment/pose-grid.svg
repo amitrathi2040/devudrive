@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="530" viewBox="0 0 760 530" font-family="Arial, sans-serif">
+  <rect width="760" height="530" fill="#f5f8fc"/>
+  <text x="36" y="47" font-size="29" font-weight="700" fill="#102a43">98 m lane capture grid</text>
+  <text x="36" y="77" font-size="17" fill="#334e68">Way 28110959 · chainage 100–198 m from its west end</text>
+  <rect x="36" y="103" width="688" height="325" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <!-- Coordinates follow the baked east/south grid at 5.8 px/m. -->
+  <polyline points="93.6,147.9 219.5,223.0 261.2,242.8 479.8,321.1 612.4,375.8"
+    fill="none" stroke="#007a79" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="261.2" y1="242.8" x2="277.7" y2="144.2" stroke="#71879d" stroke-width="4" stroke-dasharray="7 5"/>
+  <circle cx="261.2" cy="242.8" r="6" fill="#71879d" stroke="#fff" stroke-width="2"/>
+  <rect x="365.4" y="276.9" width="10" height="10" fill="#c2410c" stroke="#fff" stroke-width="2" transform="rotate(45 370.4 281.9)"/>
+  <text x="214" y="306" font-size="14" fill="#c2410c">pilot 15/16 · 53.2 m</text>
+  <g fill="#007a79" stroke="#fff" stroke-width="2">
+    <circle cx="93.6" cy="147.9" r="7"/>
+    <circle cx="218.1" cy="222.2" r="7"/>
+    <circle cx="352.7" cy="275.6" r="7"/>
+    <circle cx="489.1" cy="324.9" r="7"/>
+    <circle cx="612.4" cy="375.8" r="7"/>
+  </g>
+  <g fill="#102a43" font-size="17" font-weight="700">
+    <text x="111" y="146">P0 · 0 m</text>
+    <text x="123" y="246">P1 · 25 m</text>
+    <text x="364" y="264">P2 · 50 m</text>
+    <text x="500" y="314">P3 · 75 m</text>
+    <text x="627" y="380">P4 · 98 m</text>
+  </g>
+  <g fill="#334e68" font-size="15">
+    <text x="291" y="147">Way 281764070</text>
+    <text x="291" y="169">junction 33.24 m into section</text>
+    <text x="682" y="145">N</text>
+    <path d="M687 153l-5 9h10z M687 158v24" fill="#334e68" stroke="#334e68" stroke-width="2"/>
+    <text x="73" y="383">10 m</text>
+    <path d="M68 394v-5m0 5h58m0 0v-5" fill="none" stroke="#334e68" stroke-width="2"/>
+  </g>
+  <text x="36" y="465" font-size="17" font-weight="700" fill="#102a43">Five stations, two headings each. No cleared imagery at any pose.</text>
+  <text x="36" y="494" font-size="14" fill="#334e68">Map geometry only · © OpenStreetMap contributors (ODbL 1.0) · extract 2026-12-31</text>
+</svg>

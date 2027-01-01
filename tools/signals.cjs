@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 
-async function audit({moving,capture}){
+async function audit({moving,capture,focus}){
   $('local').hidden=true;
   const data=await loadNeighborhood();
   const origin=[78.498936,17.38936];
@@ -76,9 +76,18 @@ async function audit({moving,capture}){
     check(car.edge===edge&&car.v>0&&edge.len-car.progress<gap,'no green restart');
     return gap.toFixed(2);
   }
+  // #216: OSM node 3158856616 (Chaderghat Rotary) is tagged traffic_signals=yes on no way, so its approaches are unknown.
+  // Render no head or phase for it and don't snap it to the junction 10.6 m away.
+  {
+    const rotary=worldPoint([78.4916175,17.3777566]);
+    check(!nodes.some(p=>p[5].id===3158856616||Math.hypot(...project(p).map((v,i)=>v-rotary[i]))<60),'signal fabricated at Chaderghat Rotary');
+    r.position=[78.4916175,17.3777566];buildStreets(...rotary);
+    check(!(streetLights.get(r.placeNodes)||[]).some(l=>l.lenses.some(m=>Math.hypot(m.position.x-rotary[0],m.position.z-rotary[1])<60)),'head rendered at Chaderghat Rotary');
+  }
 
   for(const node of nodes){
     const id=node[5].id,[x,z]=project(node),k=key([x,z]);
+    if(focus&&id!==10727855887)continue;
     r.position=[r.points[0][0]+x/r.east,r.points[0][1]-z/111195];
     buildStreets(x,z);
     const lights=streetLights.get(r.placeNodes)||[];
@@ -87,6 +96,7 @@ async function audit({moving,capture}){
     check(remaining.length,`no head at ${id}`);
     // Derive incoming directions from packed way vertices, independently of the scene graph.
     for(const [way,line,,width,oneway] of data.roads){
+      if(focus&&way!==280699549)continue;
       for(let i=0;i<line.length;i++){
         if(line[i][0]!==node[0]||line[i][1]!==node[1])continue;
         for(const j of oneway?[i-1]:[i-1,i+1]){
@@ -107,23 +117,27 @@ async function audit({moving,capture}){
             check(light.lenses.every((l,n)=>l.material===(n===lit?litLenses[n]:mat(0x292f34))),'wrong aspect');
           }
           if(moving){
+            // Start from the driver's lane; if a mapped footprint covers it, the nearest clear pose on the same carriageway.
+            const {w:carW,d:carD}=streetCar.userData,h=Math.atan2(dx,-dz),start=Math.min(5,len),edgeOff=width/2-carW/2;
+            const clear=o=>[0,.6,1.2].every(t=>footprintClear(r.solidAt,x-dx*(start-t)+dz*o,z-dz*(start-t)-dx*o,h,carW+.3,carD+.3,.2));
+            let lane=null;for(let o=off;o>=-edgeOff-1e-9;o-=.05)if(clear(o)){lane=+o.toFixed(2);break}
+            check(lane!==null,`no clear pose on the carriageway ${id}/${way}`);
             for(const night of [false,true]){
               save.night=night;clock=61-shift;
-              const start=Math.min(5,len);
-              r.x=x-dx*start+dz*off;r.z=z-dz*start-dx*off;
+              r.x=x-dx*start+dz*lane;r.z=z-dz*start-dx*lane;
               r.heading=Math.atan2(dx,-dz);r.tilePos=[r.x,r.z];r.v=4;r.travel=0;
               const samples=[];
               for(let frame=0;frame<3;frame++){
                 clock+=.1;driveTrip(.1);
                 check(r.v>0&&r.travel>frame*.3,`blocked ${id}/${way}`);
-                if(capture&&way===313336425&&frame===2){
+                if(capture&&way===(focus?280699549:313336425)&&frame===2){
                   const canvas=document.createElement('canvas');canvas.width=innerWidth;canvas.height=innerHeight;
                   for(const name of ['world','cockpit'])canvas.getContext('2d').drawImage($(name),0,0,innerWidth,innerHeight);
                   photos.push(canvas.toDataURL('image/jpeg',.93).split(',')[1]);
                 }
                 samples.push(visiblePixels(light.lenses[0]));
               }
-              rows.push({id,way,night,pixels:Math.min(...samples)});
+              rows.push({id,way,night,pixels:Math.min(...samples),lane,off:+off.toFixed(2)});
             }
             continue;
           }
@@ -133,11 +147,19 @@ async function audit({moving,capture}){
           streetFrame();
           const pixels=visiblePixels(light.lenses[0]);
           const edge=r.edges.find(e=>e.next===k&&matches(e)&&Math.abs(e.len-len)<.01);
+          if(id===10727855887&&way===280699549){
+            const segment=r.mapStreets.find(s=>s.id===way&&Math.abs(s.len-len)<.01);
+            const building=data.buildings.find(b=>b[0]===357141045);
+            check(i===0&&j===1,'unexpected incoming direction');
+            check(segment&&!segment.oneway&&!segment.restricted&&segment.w>=4,'unexpected approach eligibility');
+            check(building&&laneThroughBuilding(footprintIndex([building[1].map(project)]),segment,[a,b],dx,dz,off),'mapped overlap changed');
+            check(!edge&&laneThroughBuilding(r.solidAt,segment,[a,b],dx,dz,off),'approach collision or AI edge changed');
+          }
           rows.push({id,way,metres:distance.toFixed(1),pixels,stop:stop(edge,x,z,shift)});
         }
       }
     }
-    check(!remaining.length,`extra heads at ${id}`);
+    if(!focus)check(!remaining.length,`extra heads at ${id}`);
   }
   return {nodes:nodes.length,rows,photos};
 }
@@ -145,7 +167,7 @@ async function audit({moving,capture}){
 async function main(){
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    const moving=process.argv.includes('--moving'),capture=process.argv.includes('--capture');
+    const moving=process.argv.includes('--moving'),capture=process.argv.includes('--capture'),focus=process.argv.includes('--approach-228');
     const arg=process.argv.indexOf('--baseline'),baseline=arg!==-1;
     const html=baseline&&require('node:child_process').execFileSync('git',['show',`${process.argv[arg+1]}:public/index.html`]);
     async function run(phone){
@@ -154,19 +176,23 @@ async function main(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute({'/':html}));
     await page.goto('http://localhost/');
-    const {nodes,rows,photos}=await page.evaluate(audit,{moving,capture});
+    const {nodes,rows,photos}=await page.evaluate(audit,{moving,capture,focus});
     assert.deepEqual(errors,[]);
     await page.close();
     if(moving){
       const device=phone?'phone':'desktop';
-      assert(nodes>=20&&rows.length>=64);
-      if(capture)mkdirSync('docs/review/signal-views',{recursive:true});
+      assert(nodes>=20&&(focus?rows.length===2:rows.length>=64));
+      const out=focus?'docs/review/signal-228':'docs/review/signal-views';
+      if(capture)mkdirSync(out,{recursive:true});
       for(const [i,time] of ['day','night'].entries()){
         const views=rows.filter(r=>r.night===!!i);
-        console.log(device,time,views.filter(r=>r.pixels>=10).length,'/',views.length,'visible throughout');
-        if(capture)writeFileSync(`docs/review/signal-views/${device}-${time}-${baseline?'before':'after'}.jpg`,Buffer.from(photos[i],'base64'));
+        console.log(device,time,views.filter(r=>r.pixels>=10).length,'/',views.length,'visible throughout'+(focus?` from ${views[0].lane} m (lane ${views[0].off} m)`:''));
+        if(capture)writeFileSync(`${out}/${device}-${time}${focus?'-after':baseline?'-before':'-after'}.jpg`,Buffer.from(photos[i],'base64'));
       }
-      if(!baseline)assert.deepEqual(rows.filter(r=>r.pixels<10&&!(r.id===10727855887&&r.way===280699549)),[]);
+      if(!baseline)assert.deepEqual(rows.filter(r=>r.pixels<10),[]);
+      // #228: the mapped facade of building 357141045 covers the left lane, so this approach starts on the clear side.
+      for(const r of rows.filter(r=>r.id===10727855887&&r.way===280699549))assert(r.lane<r.off&&r.lane>=-2.7,`#228 pose ${r.lane}`);
+      assert(rows.filter(r=>r.lane!==r.off).every(r=>r.id===10727855887&&r.way===280699549),'only #228 needed a clear pose');
       return;
     }
     console.table(rows);
@@ -186,7 +212,7 @@ async function main(){
         <p>© OpenStreetMap contributors · Simulated heads, timing and traffic</p>`);
       await report.screenshot({path:`${out}/output.png`,fullPage:true});
     }
-    assert(nodes>=20&&rows.length>=32);
+    assert(nodes>=20&&(focus?rows.length===1:rows.length>=32));
     for(const r of rows){
       assert(r.pixels>=10,`visibility gap: ${r.id}/${r.way}`);
       assert(r.stop!=='no edge'||(r.id===10727855887&&r.way===280699549),`new AI gap: ${r.id}/${r.way}`);

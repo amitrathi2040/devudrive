@@ -66,6 +66,23 @@ The area covers 200 m cells x 13–15 and z −11 to −9, north of the station.
 - In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 428 to 65 of 7,752, away from alignment leads. That is 0.84%, within the default 1%, so no `kerbTolerance` is recorded. On the 25 alignment-lead lanes it fell from 1,285 to 466.
 - Building frontage lines 50% of public road length.
 
+## Neighbourhood 6: parks west
+
+The area covers 200 m cells x 10–12 and z −11 to −9, west of neighbourhood 5. The parks route clips its east edge for about 135 m. No fitted lane carries it; the nearest is 106 m away. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-6/).
+
+- 36 minor ways now have fitted widths. 31 residential lanes went from 5.4 m to 3.2–4.9 m, and five 4.2 m lanes went to 3.2–3.8 m. Main roads and gates are unchanged.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 409 to 63 of 7,104, away from alignment leads. That is 0.89%, within the default 1%. On the 19 alignment-lead lanes it fell from 1,154 to 642.
+- Building frontage lines 47% of public road length.
+
+## Neighbourhood 7: station market gap
+
+The area covers 200 m cells x 5–6 and z −7 to −5, the gap between neighbourhoods 4 and 3. It carries about 423 m of the stationMarket route. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-7/).
+
+- 22 minor ways now have fitted widths. 20 residential lanes went from 5.4 m to 3.2–4.7 m, and two 4.2 m lanes went to 3.2 m. The route stays on the unchanged main road.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 218 to 17 of 4,028, away from alignment leads. That is 0.42%, within the default 1%. On the 13 alignment-lead lanes it fell from 485 to 237.
+- Building frontage lines 48% of public road length.
+- With this, every 200 m cell that a preset route uses on the Station Road corridor, from x 2 to x 15, is covered. School x 16–17 and the clinic/return cell (13, −4) remain.
+
 ## What this doesn't establish
 
 - Footprints are traced from imagery and can be offset. The fitted widths are estimates from mapped walls, not surveyed kerbs.

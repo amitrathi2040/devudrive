@@ -119,9 +119,9 @@ class RoadBakeTest(unittest.TestCase):
         kind, coords, kept = bake('footway', 'paths', **tags)
         self.assertEqual((kind, list(map(tuple, coords))), ('footway', [A, B, C]))
         self.assertEqual(kept, {k: v for k, v in tags.items() if k != 'note'})
-        road = bake('residential', foot='no', inline_skates='no', level='1')
-        self.assertEqual({k: road[-1][k] for k in ('foot', 'inline_skates', 'level')},
-                         dict(foot='no', inline_skates='no', level='1'))
+        road = bake('residential', foot='no', inline_skates='no', bus='no', level='1')
+        self.assertEqual({k: road[-1][k] for k in ('foot', 'inline_skates', 'bus', 'level')},
+                         dict(foot='no', inline_skates='no', bus='no', level='1'))
 
 
 class GateBakeTest(unittest.TestCase):

@@ -20,4 +20,4 @@ Start with [the Kachiguda roadmap](https://github.com/amitrathi2040/devudrive/is
    - `images` — the embedded-evidence check in the [PR visual evidence workflow](.github/workflows/evidence.yml).
 
    Fix failures rather than bypassing them. CodeQL must also report no high or error alerts. No human approval is required, so experimental work can still merge once checks pass. Renaming any of these jobs breaks the ruleset, so update the ruleset in the same change.
-6. Mark the PR ready after checking its scope and testing. Merge verified work unless an explicit release hold applies. Monitor the main workflow and verify the public site. Track geographic gaps across the neighborhood in #22 and visual recognition independently in #13.
+6. Mark the PR ready after checking its scope and testing. For browser checks, use the stable link in the PR's **Preview** comment ([PR previews](README.md#pr-previews)). Merge verified work unless an explicit release hold applies. Monitor the main workflow and verify the public site. Track geographic gaps across the neighborhood in #22 and visual recognition independently in #13.

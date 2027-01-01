@@ -155,6 +155,15 @@ async function test(page, touch = false) {
       await page.click('#returnPlan');
       assert.deepEqual(await page.evaluate(()=>trip.points),path.reverse());
       assert.ok(await page.locator('#planner').evaluate(p=>p.scrollWidth<=p.clientWidth));
+      if(mode==='bicycle'&&await page.evaluate(()=>ridePhoneQuery.matches)){
+        await page.getByRole('button',{name:'Guided',exact:true}).tap();
+        await page.waitForFunction(()=>trip?.loaded&&state==='ride');
+        await page.evaluate(()=>{Object.assign(trip,{blocked:true,surface:'kerb'});surfaceNotice(trip)});
+        assert.equal(await page.locator('#phoneSurfaceNotice').innerText(),'Road edge ahead');
+        await page.locator('#moreControls').tap();
+        assert.equal(await page.locator('#vehicleStatus').innerText(),'Guided and memory runs stay on real roads');
+        await page.locator('#rideMap').tap();
+      }
     }
     await page.selectOption('#routeMode','skate');
     await page.click('#example');

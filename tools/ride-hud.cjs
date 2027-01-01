@@ -70,6 +70,10 @@ async function check(browser){
   await page.click('#menuRestart');
   await page.waitForFunction(()=>{if(!trip.loaded)driveTrip(0);return trip.loaded&&trip.travel<40},null,{timeout:60000});
   assert.deepEqual(await page.evaluate(()=>({memory:trip.memory,explore:!!trip.explore,travel:Math.round(trip.travel||0),state})),{memory,explore,travel:0,state:'ride'},'⋯ Restart starts the same route again');
+  assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'menuRestart','Restart releases focus so Space brakes');
+  await page.evaluate(()=>{trip.travel=7});await page.keyboard.down('Space');
+  assert.deepEqual(await page.evaluate(()=>({handbrake:trip.handbrake,travel:trip.travel})),{handbrake:true,travel:7},'Space brakes instead of restarting again');
+  await page.keyboard.up('Space');
  }
  console.log('#339 desktop ⋯ Restart restarts Memory and Explore rides from the start');
 

@@ -4526,7 +4526,7 @@ const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no di
 function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey));return Array.isArray(list)?list:[]}catch{return []}}
 for(const w of wrongReports())if(w.kind==='noDivider')for(const id of w.ways||[])undividedWays.add(id);
 // Keyboard layouts hide the touch Restart row, so desktop restarts from the ⋯ menu (#339).
-const menuRestart=document.createElement('button');menuRestart.id='menuRestart';menuRestart.textContent='Restart';menuRestart.title='Start this route again from the beginning';menuRestart.onclick=()=>ride(trip.memory,trip.explore);$('repair').before(menuRestart);
+const menuRestart=document.createElement('button');menuRestart.id='menuRestart';menuRestart.textContent='Restart';menuRestart.title='Start this route again from the beginning';menuRestart.onclick=()=>{menuRestart.blur();ride(trip.memory,trip.explore)};$('repair').before(menuRestart);
 const wrongButton=document.createElement('button');wrongButton.id='wrongHere';wrongButton.textContent='Wrong here?';wrongButton.title='Tell us what doesn’t match the real street';$('repair').before(wrongButton);
 const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';document.body.append(wrongDialog);
 wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3>

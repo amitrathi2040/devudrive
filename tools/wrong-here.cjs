@@ -45,26 +45,36 @@ async function check(browser,mobile){
  const saved=await page.evaluate(()=>({list:JSON.parse(localStorage.getItem('devudrive.wrongHere.v1')),left:nearbyDividerWays(trip).length,status:$('vehicleStatus').textContent}));
  const [report]=saved.list;
  assert.equal(report.kind,'noDivider');assert.equal(report.note,'No divider on this stretch');assert.equal(report.way,27934051);
+ assert.equal(report.routeId,null);assert.equal(report.step,null);
  assert.deepEqual([...report.ways].sort(),[...before].sort());assert.equal(saved.left,0,'divider removed at once');
  assert.match(saved.status,/divider removed here on this device/);
  // The correction persists after a reload.
  await page.reload();await start(page,mobile);
  assert.equal((await park(page)).length,0,'correction persists on this device');
- // A second report, then export both.
+ // The return and bus presets share a destination; identify the exact route and sheet step.
+ await page.evaluate(async()=>{
+  await loadMapLibrary();
+  startSnapshot(routeSnapshot(localRides.find(([id])=>id==='return')),false);
+ });
+ await page.waitForFunction(()=>trip?.loaded&&trip.id==='return');
+ await page.evaluate(()=>{
+  const r=trip;r.d=r.turns[1].at-8;r.position=locationAt(r.d);
+  [r.x,r.z]=worldPoint(r.position);r.v=0;
+ });
  await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
  await press(page.getByLabel('Gate or blockage is wrong'));await press(page.locator('#wrongSave'));
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('devudrive.wrongHere.v1')).length===2);
- let exported=null;
- if(!mobile){await press(page.locator('#moreControls'));await press(page.locator('#moreControls'));await press(page.locator('#wrongHere'));
-  assert.equal(await page.locator('#wrongDownload').innerText(),'Download reports (2)');
-  const file=page.waitForEvent('download');await press(page.locator('#wrongDownload'));
-  exported=JSON.parse(readFileSync(await (await file).path(),'utf8'));
-  await page.keyboard.press('Escape');
-  assert.deepEqual(exported.map(r=>r.kind),['noDivider','gate']);
-  for(const r of exported)for(const k of ['way','street','lat','lon','heading','route','turn','date'])assert(k in r,`${k} exported`);
- }
+ if(await page.locator('#wrongHere').isHidden())await press(page.locator('#moreControls'));
+ await press(page.locator('#wrongHere'));
+ assert.equal(await page.locator('#wrongDownload').innerText(),'Download reports (2)');
+ const file=page.waitForEvent('download');await press(page.locator('#wrongDownload'));
+ const exported=JSON.parse(readFileSync(await (await file).path(),'utf8'));
+ await page.keyboard.press('Escape');
+ assert.deepEqual(exported.map(r=>r.kind),['noDivider','gate']);
+ for(const r of exported)for(const k of ['way','street','lat','lon','heading','route','turn','date'])assert(k in r,`${k} exported`);
+ assert.deepEqual([exported[1].routeId,exported[1].step,exported[1].turn,exported[1].note],['return',1,'Turn left','']);
  assert.deepEqual(errors,[]);await ctx.close();
- return {fit,report,exported:exported?.length};
+ return {fit,report,exported:exported.length};
 }
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -73,6 +83,6 @@ async function check(browser,mobile){
   const desk=await check(browser,false);
   console.log(`#130 desktop: Wrong here on way ${desk.report.way} at ${desk.report.lat}, ${desk.report.lon}; "no divider" removed ${desk.report.ways.length} paired ways at once and after reload; typing doesn't drive; ${desk.exported} reports exported as JSON`);
   const phone=await check(browser,true);
-  console.log(`#130 Pixel 7: dialog fits, choices ${Math.round(phone.fit.minLabel)} px tall, same report and persistence by touch`);
+  console.log(`#130 Pixel 7: dialog fits, choices ${Math.round(phone.fit.minLabel)} px tall, persistence and ${phone.exported} reports exported by touch`);
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

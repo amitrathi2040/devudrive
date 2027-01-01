@@ -4005,7 +4005,7 @@ wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real 
  <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin" required> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
  <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
- <textarea id="wrongNote" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
+ <textarea id="wrongNote" aria-label="Optional report note" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
  <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
 const wrongForm=wrongDialog.querySelector('form');
@@ -4018,8 +4018,11 @@ wrongForm.oninput=wrongChoice;
 wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
 function wrongSpot(r){
  let way=null;for(const s of r.mapStreets||[]){const d=closestOn(s,r.x,r.z).d;if(!way||d<way.d)way={id:s.id,name:s.name||'',d}}
- const [lon,lat]=r.position||[0,0],next=(r.turns||[]).find(t=>t.at>=(r.d||0)&&t.label);
- return {way:way?.id??null,street:way?.name||'',lat:+lat.toFixed(5),lon:+lon.toFixed(5),heading:round(mod(r.heading*180/PI,360)),route:r.to||'',turn:next?.label||''};
+ const [lon,lat]=r.position||[0,0],turns=r.turns||[],i=turns.findIndex(t=>t.at>=(r.d||0)&&t.label);
+ const routeId=r.id?.replace(/^bicycle:/,'');
+ const preset=localRides.some(([id])=>id===routeId);
+ return {way:way?.id??null,street:way?.name||'',lat:+lat.toFixed(5),lon:+lon.toFixed(5),heading:round(mod(r.heading*180/PI,360)),route:r.to||'',turn:turns[i]?.label||'',
+  routeId:preset?r.id:null,step:preset&&i>0&&i<turns.length-1?i:null};
 }
 function nearbyDividerWays(r){
  const near=new Set((r.mapStreets||[]).filter(s=>!s.restricted&&hypot(r.x-s.a[0],r.z-s.a[1])<140+s.len).map(s=>({...s,divided:s.oneway})));

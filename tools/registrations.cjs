@@ -28,8 +28,9 @@ function fleetCheck(){
   if(i===11||i===12)check(g.userData.electric&&!manualMode()&&g.userData.bike===(i===12),'EV mesh');
   motorSound({v:8,gear:1},true,.055,42);
   if(i===10)check(volume.gain.value===0,'pedals');
-  if(i>10){check(engine.type==='sine'&&volume.gain.value>0&&volume.gain.value<.02,'EV sound');
+  if(i===11||i===12){check(engine.type==='sine'&&volume.gain.value>0&&volume.gain.value<.02,'EV sound');
    motorSound({v:0},true,.055,42);check(!volume.gain.value,'EV idle')}
+  else if(i>12)check(engine.type==='triangle'&&volume.gain.value>.05,'combustion sound');
   removeCar(g)
  }
  save.model=0;motorSound({v:8,gear:1},true,.055,42);check(engine.type==='triangle'&&volume.gain.value>.05,'combustion restored');

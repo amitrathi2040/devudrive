@@ -27,6 +27,8 @@ async function checkNote(browser,mobile){
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await start(page,mobile);
  const before=await park(page);assert(before.length);
  await hit('moreControls');await hit('wrongHere');
+ if(mobile){const sizes=await page.locator('#wrongDialog :is(label,button)').evaluateAll(els=>els.filter(e=>e.getClientRects().length).map(e=>[e.textContent.trim().slice(0,30),Math.round(e.getBoundingClientRect().height)]));
+  assert.ok(sizes.length>=14,JSON.stringify(sizes));for(const [name,h] of sizes)assert.ok(h>=44,`report control "${name}" is ${h}px tall, under 44 px`)}
  await page.fill('#wrongNote','   ');assert(await page.isDisabled('#wrongSave'));
  await page.fill('#wrongNote',`  ${note}  `);
  assert.equal(await page.locator('#wrongKinds :checked').count(),0);

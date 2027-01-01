@@ -1,14 +1,9 @@
 // node tools/wrong-here.cjs with Chrome and playwright-core.
 // In-game "Wrong here" reports (#130): saved on the device, exported as JSON, and "no divider" applies at once.
 const {chromium,devices}=require('playwright-core');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer();
 async function start(page,touch){
  const go=page.getByRole('button',{name:/Start ride/}).first();if(touch)await go.tap();else await go.click();
  await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length,null,{timeout:60000});

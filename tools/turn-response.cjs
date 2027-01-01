@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 async function replay(browser,phone){
   const page=await browser.newPage(phone?devices['Pixel 7']:{viewport:{width:1280,height:800}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('http://localhost/**',route=>route.fulfill({path:route.request().url().endsWith('/kachiguda.json')?'public/kachiguda.json':'public/index.html'}));
+  await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute());
   await page.goto('http://localhost/');
   await page.getByLabel('Activa',{exact:true}).click();
   await page.evaluate(()=>{$('pickerTraffic').value='0';save.sound=false;save.voice=false});

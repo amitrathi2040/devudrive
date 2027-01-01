@@ -1,8 +1,8 @@
 // node tools/night-driving.cjs [--offline] [--capture] [--baseline SHA], with Chrome and playwright-core.
 // Offline checks use the installed Three.js 0.160.0 and MapLibre 5.6.2, not external tiles.
 const {chromium,devices}=require('playwright-core');
-const {readFileSync,mkdirSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {mkdirSync}=require('node:fs');
+const {gameServer}=require('./game-fixture.cjs');
 const {execFileSync}=require('node:child_process');
 const {dirname,join}=require('node:path');
 const assert=require('node:assert/strict');
@@ -11,11 +11,7 @@ const baseline=process.argv.indexOf('--baseline');
 const baselineHtml=baseline!==-1&&execFileSync('git',['show',`${process.argv[baseline+1]}:public/index.html`],{maxBuffer:4000000});
 const pixel={...devices['Pixel 7'],deviceScaleFactor:1};
 const out='docs/review/night-driving';
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(req.url==='/before'&&baselineHtml?baselineHtml:readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer({'/before':baselineHtml});
 async function open(browser,options={},base=false){
  const page=await browser.newPage({viewport:{width:1280,height:800},...options}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));

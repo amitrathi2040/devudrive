@@ -134,11 +134,7 @@ function topDown(x,z,local,shown,focus){
 }
 async function capture({tiles,sites},before,after,owner,range){
  const {chromium}=require('playwright-core');
- const server=require('node:http').createServer((req,res)=>{
-  const data=req.url==='/kachiguda.json';
-  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
-  res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
- });
+ const server=require('./game-fixture.cjs').gameServer();
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
  try{

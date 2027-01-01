@@ -33,6 +33,8 @@ The Chrome outage cases serve the unmodified public files through Playwright int
 
 Devu Drive's deployed service worker is stamped with the release Git SHA. When verifying a PWA release, also check that `/sw.js` contains that SHA and revalidates (`Cache-Control: no-cache`), and `/manifest.webmanifest` responds with `application/manifest+json`. Use a fresh browser profile to check Chrome's installability, wait for the first service worker to control the page, then reload offline and start a local ride. Local automation for this scenario and the update prompt: `node tools/pwa.cjs`. Track actual Android and iOS home-screen launches and airplane-mode rides in #150.
 
+Gameplay checks with their own HTTP server or Playwright interception can use `tools/game-fixture.cjs` to serve real files from `public/`, with explicit overrides for historical screens. It returns 404 for missing assets and deliberately does not serve the service worker. Use `tools/pwa.cjs` for browser cache and update behavior.
+
 Read-only review at the SHA above: `public/` contains `index.html` and `kachiguda.json`. In `.github/workflows/site.yml`, production requires `check`, excludes PRs and requires `refs/heads/main`. Azure uploads `public` directly, skips app/API builds, references a repository secret and compares both live files to the release. `vercel.json` sets `framework` and `buildCommand` to null and `outputDirectory` to `public`. Recheck these paths and guards against the candidate. This does not verify remote project overrides, credentials or live service health.
 
 ### Confirm production matches main

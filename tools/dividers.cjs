@@ -1,14 +1,9 @@
 // node tools/dividers.cjs with Chrome and playwright-core.
 // Exercise the DMart owner correction (#116) and the junction inference rules (#137).
 const {chromium}=require('playwright-core');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({channel:'chrome',headless:true});

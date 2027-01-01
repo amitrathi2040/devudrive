@@ -1,6 +1,14 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const { gameRoute } = require('./game-fixture.cjs');
+const fixture = gameRoute({'/before': '<h1>Historical game</h1>'});
+const asset = pathname => fixture({request: () => ({url: () => `http://localhost${pathname}`}), fulfill: options => options});
+assert.equal(asset('/before').body, '<h1>Historical game</h1>');
+assert.match(asset('/pwa.js?rev=test').contentType, /^text\/javascript/);
+assert.deepEqual(asset('/pwa.js?rev=test').body, fs.readFileSync('public/pwa.js'));
+assert.deepEqual(asset('/missing.js'), {status:404});
+assert.deepEqual(asset('/sw.js'), {status:404});
 const html = fs.readFileSync('public/index.html', 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert(scripts.length && html.includes('Explore Kachiguda'));

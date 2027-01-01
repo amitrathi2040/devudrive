@@ -5,11 +5,7 @@ const {readFileSync,writeFileSync,mkdirSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const [base,out]=process.argv.slice(2);
 const pages={before:execFileSync('git',['show',`${base}:public/index.html`]),after:readFileSync('public/index.html')};
-const server=require('node:http').createServer((req,res)=>{
- const map=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',map?'application/json':'text/html; charset=utf-8');
- res.end(map?readFileSync('public/kachiguda.json'):pages[req.url.slice(1)])
-});
+const server=require('./game-fixture.cjs').gameServer({'/before':pages.before,'/after':pages.after});
 server.listen(0,'127.0.0.1',async()=>{
  let browser;
  try{

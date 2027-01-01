@@ -147,12 +147,12 @@ async function main(){
   try{
     const moving=process.argv.includes('--moving'),capture=process.argv.includes('--capture');
     const arg=process.argv.indexOf('--baseline'),baseline=arg!==-1;
-    const html=baseline?{body:require('node:child_process').execFileSync('git',['show',`${process.argv[arg+1]}:public/index.html`]),contentType:'text/html'}:{path:'public/index.html'};
+    const html=baseline&&require('node:child_process').execFileSync('git',['show',`${process.argv[arg+1]}:public/index.html`]);
     async function run(phone){
     const page=await browser.newPage({viewport:phone?{width:844,height:390}:{width:1280,height:800},isMobile:phone,hasTouch:phone});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route('http://localhost/**',route=>route.fulfill(route.request().url().endsWith('/kachiguda.json')?{path:'public/kachiguda.json'}:html));
+    await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute({'/':html}));
     await page.goto('http://localhost/');
     const {nodes,rows,photos}=await page.evaluate(audit,{moving,capture});
     assert.deepEqual(errors,[]);

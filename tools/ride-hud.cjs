@@ -1,18 +1,14 @@
 // node tools/ride-hud.cjs [--capture BASE_SHA | --capture-phone DIRECTORY] with Chrome and playwright-core.
 // Regression cases for the compact ride panel, optional tips and mini-map (#95).
 const {chromium}=require('playwright-core');
-const {readFileSync,mkdirSync}=require('node:fs');
+const {mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const out='docs/review/ride-hud';
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
-});
+const server=gameServer({'/before':before});
 const desktop={viewport:{width:1280,height:800}},phone={viewport:{width:412,height:915},hasTouch:true,isMobile:true};
 const phoneSizes=[['small-portrait',320,568],['small-landscape',568,320],['large-portrait',430,739],['large-landscape',739,430],['reference-portrait',360,780],['reference-landscape',915,412]];
 async function open(browser,options,base=false){

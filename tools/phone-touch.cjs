@@ -1,14 +1,9 @@
 // node tools/phone-touch.cjs with Chrome, WebKit and playwright-core.
 // Phone playability (#108): real touch input, WebKit selection guards, phone render load.
 const pw=require('playwright-core');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer();
 async function open(engine,options){
  const browser=await pw[engine].launch(engine==='chromium'?{channel:'chrome',headless:true}:{headless:true});
  const ctx=await browser.newContext(options),page=await ctx.newPage(),errors=[];

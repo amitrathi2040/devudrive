@@ -299,6 +299,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   </details>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
   <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
+  <p>Prathima Hospitals · estimated street face and dimensions. Architectural reference: <a href="https://commons.wikimedia.org/?curid=81104752" target="_blank" rel="noopener noreferrer">Adbh266, 2019</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. No photo pixels used.</p>
   <p>Simulation only. Check both ways with an adult. Kachiguda searches start on this device. Online searches use Photon and car routes send pins to OSRM. Local markers show approximate places, not entrances.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a><span class="phone-only">OpenStreetMap</span> · OpenFreeMap · OpenMapTiles · OSRM</div>
@@ -3072,13 +3073,37 @@ function animateMetro(){
   for(;used<cars.length;used++)cars[used].visible=false
  }
 }
+// Dated architectural studies are estimates, never surveyed entrances or photo bundles.
+// Require both the source occupant and matching wall endpoints after map refreshes.
+const frontageStudies=new Map([
+ [353822563,{occupant:8759154274,edge:[26623,-11093,26827,-11045],draw:panelFront}]
+]);
+function panelFront(part,w,h){
+ const base=min(3.2,h*.36),upper=h-base;
+ part(0x34383a,0,base/2,.04,w,base,.08);
+ for(let j=0;j<6;j++){
+  const x=w*(.17+(j-2.5)*.063);
+  part(j%3===0?0x233642:0x304652,x,base*.51,.1,w*.063-.055,base*.71,.08);
+  part(0x686f72,x,base*.66,.15,w*.063,.045,.03);
+ }
+ for(let j=0;j<9;j++)part(0x23292d,-w*.32,.48+j*.23,.12,w*.19,.14,.09);
+ part(0x34383a,-w*.125,.88,.22,w*.145,.35,.36);
+ part(0x47663a,-w*.125,1.19,.22,w*.13,.29,.3);
+ part(0x686f72,w*.17,base*.87,.37,w*.42,.09,.74);
+ part(0xbec5c9,0,base+upper/2,.08,w,upper,.16);
+ for(const side of [-1,1])part(0x375878,side*w*.37,base+upper/2,.18,w*.14,upper,.06);
+ part(0xbb7241,w*.47,base+upper/2,.2,w*.06,upper,.08);
+ for(let j=0;j<6;j++)part(0xe9eae4,-w*.03,base+upper*j/6,.22,w*.94,.09,.24);
+ for(let j=-1;j<=1;j++)part(0x838e96,j*w*.2,base+upper/2,.17,.035,upper,.02)
+ return {y:base+upper/12,offset:w*.14,width:w*.29,ink:'#677480'}
+}
 function buildStreets(cx,cz){
   district.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();else if(obj.geometry&&![cube,ball,cyl].includes(obj.geometry))obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}});district.clear();
  buildMetro(cx,cz);
  const localData=nearbyData(trip),landmarks=buildLandmarks(cx,cz);trip.walkers=[];trip.solid=landmarks.map(s=>s.ring);trip.paths=[];trip.rails=[];trip.boardPosts=[];if(!footTraffic.parent)streetScene.add(footTraffic);
  const batches=new Map(),roads=[],uv=[],walls=[],wallUV=[],colors=[],seen=new Set(),near=new Set(),streets=[],foliage=[];
  const props=[];
- function block(material,x,y,z,w,h,d,a=0){if(y-h/2<.45&&h>.3&&max(w,d)<6)props.push({x,z,w,d,a});const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
+ function block(material,x,y,z,w,h,d,a=0,solid=true){if(solid&&y-h/2<.45&&h>.3&&max(w,d)<6)props.push({x,z,w,d,a});const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
  const shadeVerts=[],shadeUV=[],edgeUV=[];
  function shadeAt(x,z,w,d,a=0,y=.033){const c=cos(a),s=sin(a);for(const [u,v] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){
   const dx=(u-.5)*w,dz=(v-.5)*d;shadeVerts.push(x+dx*c+dz*s,y,z-dx*s+dz*c);shadeUV.push(u,v)
@@ -3103,7 +3128,7 @@ function buildStreets(cx,cz){
   for(const [id,ring,height,name,kind,meta={}] of localData.buildings){
    if(corridor.some(site=>site.id===id))continue;
    const points=ring.map(project);if(hypot(points[0][0]-cx,points[0][1]-cz)>220)continue;
-   localBuildings.push({properties:{render_height:height||undefined,name,kind,id,meta},geometry:{type:'Polygon',coordinates:[points]}})
+   localBuildings.push({properties:{render_height:height||undefined,name,kind,id,meta,packedRing:ring},geometry:{type:'Polygon',coordinates:[points]}})
   }
   for(const [kind,line] of [...localData.rail,...localData.paths]){
    const pts=line.map(project);for(let i=1;i<pts.length;i++){const [ax,az]=pts[i-1],[bx,bz]=pts[i],dx=bx-ax,dz=bz-az,len=hypot(dx,dz),rot=-Math.atan2(dz,dx);
@@ -3317,7 +3342,10 @@ function buildStreets(cx,cz){
  for(const f of localData?localBuildings:city.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
   const geom=f.geometry;for(const poly of geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[]){const ring=localData?poly[0]:poly[0].map(worldPoint),[x,z]=ring[0],key=x+':'+z;if(seen.has(key)||hypot(x-cx,z-cz)>215)continue;seen.add(key);
    const {id,meta={},kind}=f.properties,occupants=meta.occupants||[],use=meta.use||occupants[0]?.[2]||kind;
-   const reviewed=localData&&localMap.facades.get(id);
+    const reviewed=localData&&localMap.facades.get(id);
+    const study=localData&&!reviewed&&frontageStudies.get(id);
+    const studyEdge=study&&occupants.some(o=>o[3]===study.occupant)?f.properties.packedRing.findIndex(([x,z],j,ring)=>
+     x===study.edge[0]&&z===study.edge[1]&&ring[j+1]?.[0]===study.edge[2]&&ring[j+1]?.[1]===study.edge[3]):-1;
    const seed=rand(id||x+z),height=reviewed?.height??clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
    const colour=meta['building:colour'];if(colour&&(/^#[a-f\d]{6}$/i.test(colour)||Object.hasOwn(T.Color.NAMES,colour)))tint.set(colour);
    const style=frontageStyle(use),ink=style?.ink||'#423e38';
@@ -3346,6 +3374,13 @@ function buildStreets(cx,cz){
      if((q.x-mx)*nx+(q.z-mz)*nz>q.d*.62&&q.d-s.w/2<gap){gap=q.d-s.w/2;front=s}
     }
     if(gap>=16)continue;
+    if(studyEdge>=0){
+     if(i-1===studyEdge&&distToEye<125){
+      const sign=study.draw((m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing,false),l,height);
+      if(shop){Object.assign(shop,{mx:mx+nz*sign.offset,mz:mz-nx*sign.offset,rot:facing,w:sign.width,y:sign.y,ink:sign.ink});shops.set(id,shop)}
+     }
+     continue
+    }
     if(shop&&l>=3&&gap<shop.distance){Object.assign(shop,{distance:gap,mx,mz,rot:facing,w:min(l,10)});shops.set(id,shop)}
     if(distToEye<102){
      const part=(m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing);
@@ -3405,12 +3440,12 @@ function buildStreets(cx,cz){
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
  for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||!validHole(hole.report)||!onStreet(hole.x,hole.z))continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
-  const used=new Set();for(const {name,ink,mx,mz,w,rot,building} of shops.values()){
+  const used=new Set();for(const {name,ink,mx,mz,w,rot,building,y=2.72} of shops.values()){
    if(mx===undefined||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
   const width=w-.12,pixels=round(width*128);
   const map=texture(pixels,84,g=>{g.fillStyle=ink;g.fillRect(0,0,pixels,84);g.fillStyle='#ebc68c';g.fillRect(0,78,pixels,3);g.fillStyle='#fff6dc';g.font='bold 58px system-ui';g.textAlign='center';g.fillText(name,pixels/2,60,pixels-24)});
   map.anisotropy=8;
-  const board=new T.Mesh(new T.PlaneGeometry(width,.65),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.34*sin(rot),2.72,mz+.34*cos(rot));board.rotation.y=rot;district.add(board)
+  const board=new T.Mesh(new T.PlaneGeometry(width,.65),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.34*sin(rot),y,mz+.34*cos(rot));board.rotation.y=rot;district.add(board)
  }
  for(const [trade,list] of boards){const group=new T.InstancedMesh(unitPlane,tradeBoard(trade),list.length);list.forEach((m,i)=>group.setMatrixAt(i,m));group.name='Estimated trade boards';district.add(group)}
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}

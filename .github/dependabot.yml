@@ -14,6 +14,10 @@ updates:
     directory: /tools
     schedule:
       interval: weekly
+    # CI uses Python 3.11 (site.yml, coverage.yml); numpy 2.5+ requires Python 3.12.
+    ignore:
+      - dependency-name: numpy
+        versions: ['>=2.5']
     groups:
       ci-python:
         patterns: ['*']

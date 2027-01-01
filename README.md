@@ -37,6 +37,8 @@ Choose **Day** or **Night** under Lighting before starting a ride. During mapped
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
+On phones, hold **Horn / Bell** directly above the steering wheel while driving; no menu is needed. Only steering, pedals and the horn stay in the driving area. Vehicle, camera, cruise and other optional actions remain in **⋯**. **R no longer restarts mapped rides**; use **⋯ → Restart** on a phone or **Restart** on larger screens. On computers, **R** repairs in place; academy and free-drive **B** selects reverse.
+
 Simulated buses use roads at least 7 m wide and avoid turns below a 10 m radius; other vehicles retain their own width clearance. Explicit bus prohibitions are respected when present in map data. Estimated widths and simulated traffic do not establish actual bus access.
 
 ## What is real?
@@ -48,6 +50,15 @@ The route and building geometry comes from maps. A footprint does not identify t
 The local game uses `public/index.html` and `public/kachiguda.json`. Run `node preview.cjs` and open http://127.0.0.1:4387 for a live preview. Keep both files together and serve over HTTP. No JS build step is required.
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
+
+CI also runs the offline Python regressions before production deployment. On Python 3.11, run:
+
+```sh
+python -m pip install -r tools/requirements-ci-regression.txt
+python -m unittest discover -s tools -p '*test*.py'
+```
+
+The tests cover data processing, including synthetic road access and direction, geometry, privacy filtering, and evidence fixtures. They do not validate driving feel or real-world recognition; those remain separate under [gameplay #182](https://github.com/amitrathi2040/devudrive/issues/182) and [recognition #13](https://github.com/amitrathi2040/devudrive/issues/13).
 
 ### Install and ride offline
 

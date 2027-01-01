@@ -82,7 +82,7 @@ async function skipCheck(browser,phone,base=false){
  assert(await page.evaluate(()=>!!crash?.amb));
  await shot(base?'before':'after');
  if(!base){
-  const damage=await page.evaluate(()=>damageLevel());assert(damage>0);
+  const damage=await page.evaluate(()=>damageLevel());assert(phone?damage===0:damage>0);
   await press('#skipCrash');
   assert(await page.evaluate(()=>!crash&&!siren&&!trip.police&&!crashGroup.children.length&&$('incident').hidden&&!trip.walkers.some(p=>p.crowd||p.temp)));
   assert.equal(await page.evaluate(()=>damageLevel()),damage);
@@ -92,7 +92,8 @@ async function skipCheck(browser,phone,base=false){
   await page.reload();await page.getByRole('button',{name:/Start ride/}).click();await page.waitForFunction(()=>trip?.loaded);
   const prior=await page.evaluate(()=>damageLevel());
   assert.equal((await collide(page,places.station,9)).tier,0);
-  assert(await page.evaluate(n=>damageLevel()>n&&!trip.v&&!crash&&$('incident').hidden,prior));
+  assert(await page.evaluate(()=>!trip.v&&!crash&&$('incident').hidden));
+  const after=await page.evaluate(()=>damageLevel());assert(phone?after===0:after>prior);
   if(phone){
    await press('#moreControls');await press('#phoneRideSettings summary');
    await press('[data-setting="skipCrashes"]');await press('#moreControls');

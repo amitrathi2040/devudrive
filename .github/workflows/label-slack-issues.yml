@@ -1,0 +1,20 @@
+name: Label Slack issues
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  issues: write
+jobs:
+  label:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!/Created from a Slack conversation/i.test(issue.body || '')) return core.info('No Slack marker.');
+            if (issue.labels.some(l => l.name === 'from: slack')) return core.info('Already labeled.');
+            await github.rest.issues.addLabels({...context.repo, issue_number: issue.number, labels: ['from: slack']});
+            core.info(`Labeled #${issue.number} from: slack.`);

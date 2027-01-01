@@ -621,9 +621,9 @@ const thinTyre=new T.TorusGeometry(.31,.026,8,40),rimRing=new T.TorusGeometry(.2
 const commuters={
  5:{wheelbase:1.26,seat:.764,width:.677,tyres:[[12,90,90],[10,90,100]]},
  6:{wheelbase:1.275,seat:.79,width:.665,length:1.848,tyres:[[12,90,90],[12,90,90]],plates:[[.4,.92],[.8,-.66]]},
- 7:{wheelbase:1.285,seat:.791,width:.728,tyres:[[18,80,100],[18,90,90]]},
- 8:{wheelbase:1.236,seat:.785,width:.72,length:2,tyres:[[18,80,100],[18,80,100]],grip:[1.012,-.42],plates:[[.59,.915],[.86,-.79]]},
- 18:{wheelbase:1.345,seat:.785,width:.765,length:2.055,tyres:[[17,90,90],[17,120,80]],grip:[1.0,-.44],disc:true,plates:[[.62,.98],[.8,-.88]]},
+ 7:{fork:true,wheelbase:1.285,seat:.791,width:.728,tyres:[[18,80,100],[18,90,90]]},
+ 8:{fork:true,wheelbase:1.236,seat:.785,width:.72,length:2,tyres:[[18,80,100],[18,80,100]],grip:[1.012,-.42],plates:[[.59,.915],[.86,-.79]]},
+ 18:{fork:true,wheelbase:1.345,seat:.785,width:.765,length:2.055,tyres:[[17,90,90],[17,120,80]],grip:[1.0,-.44],disc:true,plates:[[.62,.98],[.8,-.88]]},
  9:{disc:true,wheelbase:1.39,seat:.805,width:.785,length:2.145,tyres:[[19,100,90],[18,120,80]],grip:[1.07,-.5],knee:[.24,.64,-.19],ankle:[.2,.36,-.03],plates:[[.47,1.085],[.66,-1.0]]}
 };
 for(const spec of Object.values(commuters))spec.wheels=spec.tyres.map(([inch,mm,aspect])=>{
@@ -637,7 +637,9 @@ function commuterWheels(g,spec){return spec.wheels.map(({rim,radius,tyre,ring},i
  for(let k=0;k<5;k++)mesh(wheel,rim<.2?0x969da3:0x30383c,0,0,0,.058,rim<.2?.043:.025,2*rim).rotation.x=k*PI/5;
  mesh(wheel,0xa7a9ac,0,0,0,.065,.12,.065,cyl).rotation.z=PI/2;return wheel
 })}
-function commuterRider(g,spec,scooter,body,seed){
+const UP=new V(0,1,0);
+function placeLimb(m,a,b,r){const d=b.clone().sub(a),len=d.length();m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(UP,d.divideScalar(len||1));m.scale.set(r,len,r)}
+function commuterRider(g,spec,scooter,body,seed){const contact={arms:[],soles:[],hip:spec.seat+.07-.105};
  const seat=spec.seat,hipZ=scooter?.135:.17,lean=scooter?.055:.16,neckZ=hipZ-lean,R=k=>rand(seed*613+k),mixed=seed!==undefined;
  // Traffic riders vary in clothing, gloves and cargo; the player's own rider keeps the default look.
  const jacket=!mixed?scooter?0x117974:0x324c69:[0x117974,0x324c69,0x6b2f2a,0x3c4a2e,0x7a6a55,0x2b2b2e,0xe9e5de,0x9b1c22,0xc9a45c,0x5b465c][floor(R(1)*10)];
@@ -658,16 +660,18 @@ function commuterRider(g,spec,scooter,body,seed){
   const grip=[s*(spec.width/2-.056),...spec.grip||(scooter?[1.035,-.397]:[1.012,-.437])];
   const elbow=[s*.275,seat+.28,neckZ-.17];
   limb(jacket,.067,[s*.171,seat+.49,neckZ],elbow);oval(jacket,...elbow,.068,.069,.068);
-  limb(jacket,.054,elbow,grip);oval(hands,...grip,.065,.054,.072);
+  if(spec.fork){const forearm=mesh(g,jacket,0,0,0,1,1,1,cyl);placeLimb(forearm,new V(...elbow),new V(...grip),.054);contact.arms.push({elbow:new V(...elbow),grip:new V(...grip),forearm,hand:oval(hands,...grip,.065,.054,.072)})}
+  else{limb(jacket,.054,elbow,grip);contact.arms.push({elbow:new V(...elbow),grip:new V(...grip),hand:oval(hands,...grip,.065,.054,.072)})}
   const knee=spec.knee?[s*spec.knee[0],spec.knee[1],spec.knee[2]]:scooter?[s*.155,.576,-.213]:[s*.234,.61,-.153];
   const ankle=spec.ankle?[s*spec.ankle[0],spec.ankle[1],spec.ankle[2]]:scooter?[s*.157,.318,-.121]:[s*.22,.38,.083];
   limb(denim,.089,[s*.115,seat+.078,hipZ],knee);oval(denim,...knee,.09,.09,.09);
   limb(denim,.067,knee,ankle);
-  const [x,y,z]=ankle;oval(rubber,x,y-.022,z-.055,.072,.06,.139);oval(trim,x,y-.066,z-.055,.073,.018,.14);
+  const [x,y,z]=ankle;contact.soles.push(new V(x,y-.075,z-.055));oval(rubber,x,y-.022,z-.055,.072,.06,.139);oval(trim,x,y-.066,z-.055,.073,.018,.14);
   limb(trim,.012,[s*.065,seat+.502,neckZ+.127],[s*.166,seat+.456,neckZ+.104]);
  }
  if(mixed&&R(5)<.22){const c=[0xd9661f,0xb52a2a,0x2d2d2d,0xe2c23c][floor(R(6)*4)];mesh(g,c,0,seat+.42,hipZ+.25,.4,.4,.32);mesh(g,rubber,0,seat+.63,hipZ+.25,.41,.02,.33)}
  else if(mixed&&R(5)<.45)mesh(g,[0x2b2b2e,0x6b2f2a,0x324c69][floor(R(7)*3)],0,seat+.33,hipZ+.13,.3,.34,.12);
+ return contact;
 }
 function activaBody(g,part,body,brake,lamp,blink,spec,family=false,electric=false){
  const rod=(c,r,a,b)=>tube(g,c,r,new V(...a),new V(...b));
@@ -859,7 +863,7 @@ function mergeStatic(g,keep){
 // Commuter motorcycles share the measured Shine layout, stretched to each wheelbase. The 100 cc commuter adds a
 // bulbous headlamp cowl, side panels, tank stripes, grab rail and the sari guard common on Indian bikes.
 function commuterBike(g,body,brake,lamp,blink,spec,splendor,pulsar){
- const f=new T.Group();g.add(f);f.scale.z=spec.wheelbase/1.285;const part=(...args)=>mesh(f,...args);
+ const f=new T.Group();f.userData.pegs=[-1,1].map(s=>new V(s*.204,.298,.028*spec.wheelbase/1.285));g.add(f);f.scale.z=spec.wheelbase/1.285;const part=(...args)=>mesh(f,...args);
   tube(f,rubber,.059,new V(.193,.316,.216),new V(.193,.409,.88));
   part(polished,.242,.374,.592,.018,.042,.254,ball).rotation.x=-.14;
   part(0x2a2d32,0,.65,.838,.18,.27,.08).rotation.x=-.26;
@@ -905,6 +909,7 @@ function commuterBike(g,body,brake,lamp,blink,spec,splendor,pulsar){
    rod(polished,.011,[s*.12,.82,.52],[s*.12,.835,.79])}
   rod(polished,.011,[-.12,.835,.79],[.12,.835,.79]);
   for(const [a,b] of [[[-.21,.42,.36],[-.21,.8,.5]],[[-.21,.42,.36],[-.21,.42,.82]],[[-.21,.62,.43],[-.21,.62,.8]]])rod(0x2a2d32,.01,a,b)}
+ return f
 }
 // Retro 350 cc single: round nacelle with pilot lamps, teardrop tank, sprung saddle, deep mudguards and a long silencer.
 function retroBike(g,part,body,brake,lamp,blink,spec){
@@ -984,37 +989,51 @@ function cityBus(g,part,body,brake,lamp,blink,wheels,metro){
  part(trim,0,1.06,-L-.008,1.2,.2,.02);part(ink,0,.52,-L-.06,w,.2,.12);
  part(glass,0,2,L+.005,w-.5,.7,.02);mesh(g,busBoard('218','కోఠి'),0,2.58,L+.012,w*.5,.25,.02);for(let i=0;i<3;i++)part(trim,0,1.06+i*.09,L+.008,1.4,.035,.02);part(ink,0,.52,L+.06,w,.2,.12)
 }
+// Steerable front end for commuter motorcycles: a pivot on the raked head axis (through the front axle) carries the fork,
+// mudguard, lamp or fairing, handlebar, mirrors, indicators, brake, front wheel and the rider's hands.
+function forkSteer(g,f,spec,wheel,contact){
+ const sz=f.scale.z,pivot=new T.Group(),bar=new T.Group(),box=new T.Box3(),c=new V();
+ pivot.position.set(0,1.03,-.47*sz);pivot.rotation.x=Math.atan2(.172*sz,.71);g.add(pivot);pivot.add(bar);g.updateMatrixWorld(true);
+ for(const m of [...f.children]){box.setFromObject(m).getCenter(c);if(c.z<-.42*sz)bar.attach(m)}
+ wheel.userData.r=wheel.position.y;wheel.rotation.order='YXZ';bar.attach(wheel);
+ for(const a of contact.arms){bar.attach(a.hand);a.gripBar=bar.worldToLocal(a.grip.clone())}
+ return {pivot,bar,arms:contact.arms}
+}
 function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g=new T.Group(),scooter=type===5||type===6,bike=type>=5&&type<10||type===18,big=type===10||type===11,body=new T.MeshStandardMaterial({color:paint,metalness:.42,roughness:.23}),brake=new T.MeshBasicMaterial({color:0xb41419}),lamp=new T.MeshBasicMaterial({color:0xffffff}),blink=[0,1].map(()=>new T.MeshBasicMaterial({color:0x613319}));
  if(type===15)return bicycle(g,body,brake,lamp,blink,hero);
  const spec=commuters[type],car=carProfiles[type],auto=type===14,bus=type===10,part=(...args)=>mesh(g,...args);
  const w=car?car.w:auto?1.34:spec?spec.width:bus?2.5:big?2.4:1.82,d=car?car.d:auto?2.72:spec?.length||(scooter?1.88:bike?2.15:bus?9.6:big?7:4.4),h=1;
  const wheels=spec?commuterWheels(g,spec):[];
  if(!spec)for(let s of [-1,1])for(let side of [-1,1]){const wheel=new T.Group();g.add(wheel);wheel.position.set(side*w*.465,.34,s*d*.32);wheels.push(wheel);if(alloys[type]){carWheel(wheel,type,side,s<0);continue}for(let [r,t,c] of [[.345,.24,rubber],[.238,.255,0xa3acb3],[.18,.265,0x303742],[.075,.28,0xcbd3d8]])mesh(wheel,c,0,0,0,r,t,r,cyl).rotation.z=PI/2;for(let k=0;k<5;k++)mesh(wheel,0xa9b3bf,0,0,0,.274,.035,.4).rotation.x=k*PI/5}
- if(spec)commuterRider(g,spec,scooter,body,hero?undefined:rider);
+ const contact=spec?commuterRider(g,spec,scooter,body,hero?undefined:rider):null;let fork=null,frame=null;
  if(type===5||type===6)activaBody(g,part,body,brake,lamp,blink,spec,type===6,electric);
- else if(type===7||type===8||type===18)commuterBike(g,body,brake,lamp,blink,spec,type===8,type===18);
+ else if(type===7||type===8||type===18){frame=commuterBike(g,body,brake,lamp,blink,spec,type===8,type===18);if(spec.fork)fork=forkSteer(g,frame,spec,wheels[0],contact)}
  else if(type===9)retroBike(g,part,body,brake,lamp,blink,spec);
  else if(auto)autoRickshaw(g,part,lamp,brake,blink,wheels,rand((rider||id)*7.31)<.4);
  else if(bus)cityBus(g,part,body,brake,lamp,blink,wheels,paint==='#1c2e7a');
- else if(car){coachwork(g,type,w,d,body,brake,lamp,blink,wheels);for(const wheel of wheels)if(wheel.position.z<0){const k=wheel.scale.x,x=Math.sign(wheel.position.x);part(type===17?0xb3262b:0x2c2f33,wheel.position.x+x*.035*k,wheel.position.y+.1*k,wheel.position.z+.06*k,.05*k,.1*k,.09*k)}}
+ else if(car){coachwork(g,type,w,d,body,brake,lamp,blink,wheels);for(const wheel of wheels)if(wheel.position.z<0){const knuckle=new T.Group();wheel.add(knuckle);mesh(knuckle,type===17?0xb3262b:0x2c2f33,Math.sign(wheel.position.x)*.035,.1,.06,.05,.1,.09);wheel.userData.caliper=knuckle}}
  // Truck and police car keep their blocky bodies; #119 owns the police model.
  else{part(rubber,0,.39,0,w,.21,d);part(body,0,.69,0,w,.51,d);part(body,0,.91,0,w*.94,.2,d*.94);part(glass,0,1.22*h,.18,w*.9,.6*h,d*.52);part(body,0,1.53*h,.24,w*.89,.1,d*.49);
  for(let s of [-1,1]){part(glass,0,1.23*h,.17+s*d*.28,w*.88,.72*h,.1).rotation.x=s*(type===0&&s>0?.18:.61);part(body,s*w*.44,1.24*h,.11,.09,.61,.14);part(body,s*w*.52,1.1,-.85,.25,.15,.23);part(glass,s*w*.52,1.1,-.725,.2,.11,.02);part(rubber,s*w*.502,.46,0,.035,.12,d*.48);part(brake,s*w*.32,.83,d/2,.56,.14,.06);part(lamp,s*w*.31,.83,-d/2,.58,.12,.05);for(let t of [-1,1])part(blink[+(s>0)],s*w*.45,.68,t*d/2,.14,.09,.07);part(0x252831,s*w*.36,.32,d/2,.21,.1,.08)}
  part(rubber,0,.6,-d/2,w*.53,.29,.04);part(0xdfe7ed,0,.64,d/2,.52,.15,.035);part(rubber,0,.49,d/2,w*.86,.06,.04);part(0xafb9c0,0,.85,d/2,.17,.06,.05);
  if(big){part(body,0,1.77,.4,w,2,d-.8);part(glass,0,1.95,-3,w*.91,1,.35)}if(type===12){part(0x2340cf,-.32,1.68,0,.64,.18,.28);part(0xe62c33,.32,1.68,0,.64,.18,.28)}
  }
- const merged=[...mergeStatic(g,wheels),...wheels.flatMap(wheel=>mergeStatic(wheel,[]))];
- g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
+ const merged=[...mergeStatic(g,[...wheels,...(fork?[fork.pivot,...fork.arms.map(a=>a.forearm)]:[])]),...wheels.flatMap(wheel=>mergeStatic(wheel,wheel.userData.caliper?[wheel.userData.caliper]:[])),...(fork?mergeStatic(fork.bar,[wheels[0]]):[])];
+ g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,fork,contact,pegs:frame?.userData.pegs,seatTop:spec?.seat,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
  addRegistration(g,id,electric,big||auto||type===13);scene.add(g);return g}
+const gripAt=new V();
+function steerFork(fork,a){fork.bar.rotation.y=a;fork.bar.updateMatrix();fork.pivot.updateMatrix();
+ for(const arm of fork.arms){gripAt.copy(arm.gripBar).applyMatrix4(fork.bar.matrix).applyMatrix4(fork.pivot.matrix);placeLimb(arm.forearm,arm.elbow,gripAt,.054)}}
 // Roll each wheel by the distance travelled on its own radius (its hub height at rest), forwards or in reverse.
 // Front wheels (local -z) yaw with the steering angle; when none is given it follows from yaw rate and wheelbase.
 function rollWheels(g,dist,steer){const u=g.userData,wheels=u.wheels;if(!wheels?.length)return;
- if(u.wheelbase===undefined){const zs=wheels.map(w=>w.position.z);u.wheelbase=max(.5,Math.max(...zs)-Math.min(...zs));u.steerAngle=0;u.lastYaw=g.rotation.y;
-  for(const w of wheels){w.userData.r=w.position.y;w.rotation.order='YXZ'}}
+ if(u.wheelbase===undefined){const zs=wheels.map(w=>w.position.z);u.wheelbase=u.fork?commuters[u.type].wheelbase:max(.5,Math.max(...zs)-Math.min(...zs));u.steerAngle=0;u.lastYaw=g.rotation.y;
+  for(const w of wheels){w.userData.r??=w.position.y;w.rotation.order='YXZ'}}
  const lock=u.bike?.25:u.d>5?.3:.55,yaw=angle(g.rotation.y-u.lastYaw);u.lastYaw=g.rotation.y;
  if(steer===undefined&&abs(dist)>.002)steer=Math.atan(u.wheelbase*yaw/dist);
  if(steer!==undefined&&isFinite(steer))u.steerAngle+=(clamp(steer,-lock,lock)-u.steerAngle)*.35;
- for(const w of wheels){w.rotation.x-=dist/w.userData.r;if(w.position.z<0)w.rotation.y=u.steerAngle}
+ for(const w of wheels){w.rotation.x-=dist/w.userData.r;if(!u.fork&&w.position.z<0)w.rotation.y=u.steerAngle;if(w.userData.caliper)w.userData.caliper.rotation.x=-w.rotation.x}
+ if(u.fork)steerFork(u.fork,u.steerAngle)
 }
 function removeCar(g){if(!g)return;scene.remove(g);let {body,brake,lamp,blink,plates,merged=[]}=g.userData;plates?.geometry.dispose();merged.forEach(m=>m.dispose());[body,brake,lamp,...blink].forEach(m=>m.dispose())}
 const dash=new T.Group();camera.add(dash);scene.add(camera);mesh(dash,0x1a2029,0,-.45,-.65,2,.46,.44);const steering=mesh(dash,rubber,-.21,-.25,-.45,1,1,1,new T.TorusGeometry(.148,.017,8,32));mesh(steering,0x343941,0,0,0,.29,.048,.03);const dial=mesh(dash,0x8af6df,.14,-.23,-.41,.3,.05,.01);

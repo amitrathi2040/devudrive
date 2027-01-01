@@ -88,7 +88,7 @@ Traffic paints lean toward the common colours on Hyderabad roads: white, silver 
 `rollWheels(g,dist,steer)` moves the wheels of every vehicle: the player in both drive modes, mapped-street traffic, highway traffic and the ambulance.
 - **Roll:** each wheel turns by the distance actually moved divided by its own radius, which is its hub height at rest. A 0.5 m bus wheel therefore turns more slowly than a 0.27 m auto wheel. Reversing turns the wheels backwards, and parked wheels stay still.
 - **Steering:** front wheels (local −z) yaw with the player's steering input. For AI vehicles and the ambulance, the angle comes from yaw rate × wheelbase ÷ distance.
-- **Steering lock:** 0.55 rad for cars and autos, 0.3 rad for the long bus, which limits clipping into its flat sides, and 0.25 rad for two-wheelers, whose forks stay fixed.
+- **Steering lock:** 0.55 rad for cars and autos, 0.3 rad for the long bus, which limits clipping into its flat sides, and 0.25 rad for two-wheelers. Shine-, Splendor- and Pulsar-class forks turn the whole front end (see below).
 - **Ambulance wheels:** they are now separate instanced groups. `node tools/wheels.cjs` checks every class, live traffic, the player and the ambulance.
 
 ## Baleno, Nexon, Pulsar and wheel detail · #7
@@ -101,7 +101,23 @@ Garage slots 13–15 and traffic types 16–18 add three of the most common newe
 Car wheels are now a tyre ring around each class's wheel face:
 - Swift-, Baleno-, Creta- and Nexon-class cars have alloys.
 - The WagonR-class has a slotted steel cover, and the Alto-class a black steel wheel with a cap.
-- Front discs (with a caliper on the body) and rear drums turn with the wheel.
+- Front discs and rear drums turn with the wheel. The calipers sit on a counter-rotating knuckle, so they turn with the steered wheel but never spin.
 - Each wheel stays within five materials.
 
 The Pulsar- and Classic-class bikes carry front discs. Traffic now mixes 8 two-wheelers, 5 autos, 2 buses and 5 cars per 20 vehicles. Its EV slot is now a Nexon-class, matching how common the Nexon EV is.
+
+## Fork steering and rider contact · #7
+
+Commuter motorcycles now steer like the real thing. The Shine-, Splendor- and Pulsar-class specs carry `fork:true`.
+- **Front end:** `forkSteer` hangs the fork, mudguard, headlamp or fairing, handlebar, mirrors, indicators, front brake and front wheel from a pivot on the raked head axis. The axis passes through the front axle, so the contact patch stays put while the handlebar swings about 7.6 cm at full lock.
+- **Hands:** the rider's hands ride on the handlebar. Each forearm is a single cylinder re-aimed every frame from the fixed elbow to the moving grip, so the hands never leave the grips. Scooters and the Classic-class keep their fixed front ends.
+- **Cost:** per 20-vehicle fleet, draw calls rise from 575 to 610, and triangles are unchanged at 172,120.
+
+`node tools/rider-contact.cjs` checks:
+- Hands on grips at rest and at ±lock, for both traffic and player riders.
+- Feet on the pegs and hips on the seat.
+- The fork turning about the axle.
+- Calipers holding still while a wheel rolls straight or steered.
+- 720 live hand checks in Kachiguda traffic.
+
+![Before and after at full lock](docs/review/vehicles-7/fork-caliper-lock.jpg)

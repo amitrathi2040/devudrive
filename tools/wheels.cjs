@@ -21,12 +21,12 @@ const server=createServer((req,res)=>{
  // Each class rolls on its own radius, steers only its front wheels, and turns back in reverse.
  const models=await page.evaluate(()=>{
   const out={};
-  for(const type of [0,1,2,3,4,13,5,6,7,8,9,10,11,12,14,15]){
+  for(const type of [0,1,2,3,4,13,16,17,5,6,7,8,18,9,10,11,12,14,15]){
    const g=vehicle(type,'#ffffff',false,3);g.rotation.y=0;rollWheels(g,0);
    const wheels=g.userData.wheels,radii=wheels.map(w=>w.userData.r),start=wheels.map(w=>w.rotation.x);
    rollWheels(g,1);const spin=wheels.map((w,i)=>(start[i]-w.rotation.x)*radii[i]);
    for(let i=0;i<20;i++){g.rotation.y+=.02;rollWheels(g,.5)}
-   const front=wheels.filter(w=>w.position.z<0).map(w=>w.rotation.y),rear=wheels.filter(w=>w.position.z>=0).map(w=>w.rotation.y);
+   const fork=g.userData.fork,front=fork?[fork.bar.rotation.y]:wheels.filter(w=>w.position.z<0).map(w=>w.rotation.y),rear=(fork?wheels.slice(1):wheels.filter(w=>w.position.z>=0)).map(w=>w.rotation.y);
    const x=wheels[0].rotation.x;rollWheels(g,-.5);const back=wheels[0].rotation.x-x;
    const held=wheels[0].rotation.x;rollWheels(g,0);
    out[type]={n:wheels.length,radii:radii.map(r=>+r.toFixed(3)),spin,front,rear,back,still:wheels[0].rotation.x===held};removeCar(g)
@@ -48,7 +48,7 @@ const server=createServer((req,res)=>{
   for(let n=0;n<40;n++){clock+=.1;driveTrip(.1)}
   const seen=streetFleet.map(t=>({t,p:[t.g.position.x,t.g.position.z],w:t.g.userData.wheels.map(w=>w.rotation.x),ground:0,steer:0}));
   for(let n=0;n<60;n++){clock+=.05;driveTrip(.05);for(const s of seen){const {x,z}=s.t.g.position;const step=hypot(x-s.p[0],z-s.p[1]);if(step>3)s.skip=true;if(s.t.g.visible)s.ground+=step;s.p=[x,z];
-   s.steer=max(s.steer,...s.t.g.userData.wheels.map(w=>abs(w.rotation.y)))}}
+   s.steer=max(s.steer,abs(s.t.g.userData.fork?.bar.rotation.y??0),...s.t.g.userData.wheels.map(w=>abs(w.rotation.y)))}}
   return seen.filter(s=>s.ground>1&&!s.skip).map(s=>{const w=s.t.g.userData.wheels;return {type:s.t.g.userData.type,ground:s.ground,tread:abs(s.w[0]-w[0].rotation.x)*w[0].userData.r,steer:s.steer}})
  });
  assert.ok(traffic.length>=5,`enough moving traffic (${traffic.length})`);

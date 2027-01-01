@@ -8,6 +8,11 @@ const server=createServer((req,res)=>{
  res.setHeader('Content-Type',map?'application/json':'text/html;charset=utf-8');
  res.end(readFileSync(map?'public/kachiguda.json':'public/index.html'));
 });
+// Shared MapLibre glyph ranges carry no position or typed text; anything else leaving the device fails.
+const glyphs=/^https:\/\/tiles\.openfreemap\.org\/fonts\/[^/?#]+\/\d+-\d+\.pbf$/;
+const localOnly=url=>url.startsWith('http://127.0.0.1:')||glyphs.test(url);
+for(const url of ['https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/1536-1791.pbf'])assert(localOnly(url),url);
+for(const url of ['https://tiles.openfreemap.org/planet/20260101_001001_pt/14/11718/7471.pbf','https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf?lat=17.39','https://photon.komoot.io/api/?q=demo%20kiosk','https://router.project-osrm.org/route/v1/driving/78.49,17.39;78.50,17.39'])assert(!localOnly(url),url);
 async function check(browser,mobile){
  const device=mobile?'phone':'desktop',page=await browser.newPage(mobile?devices['Pixel 7']:{viewport:{width:1280,height:800}});
  const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
@@ -22,7 +27,7 @@ async function check(browser,mobile){
  await hit('moreControls');await hit('wrongHere');await shot('choice');
  const map=page.locator('#exploreMap'),saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(favoritesKey)||'[]'));
  const initial=await page.evaluate(()=>trip.position);
- const monitor=req=>{if(!req.url().startsWith('http://127.0.0.1:'))requests.push(new URL(req.url()).host)};
+ const monitor=req=>{if(!localOnly(req.url()))requests.push(req.url().slice(0,120))};
  page.on('request',monitor);
  assert.equal(await page.locator('#wrongKinds :checked').count(),0);
  await page.fill('#wrongNote','Demo report 17.38936, 78.498936');assert(await page.isDisabled('#wrongSave'));

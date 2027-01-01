@@ -66,6 +66,14 @@ The area covers 200 m cells x 13–15 and z −11 to −9, north of the station.
 - In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 428 to 65 of 7,752, away from alignment leads. That is 0.84%, within the default 1%, so no `kerbTolerance` is recorded. On the 25 alignment-lead lanes it fell from 1,285 to 466.
 - Building frontage lines 50% of public road length.
 
+## Neighbourhood 6: parks west
+
+The area covers 200 m cells x 10–12 and z −11 to −9, west of neighbourhood 5. The parks route clips its east edge for about 135 m. No fitted lane carries it; the nearest is 106 m away. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-6/).
+
+- 36 minor ways now have fitted widths. 31 residential lanes went from 5.4 m to 3.2–4.9 m, and five 4.2 m lanes went to 3.2–3.8 m. Main roads and gates are unchanged.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 409 to 63 of 7,104, away from alignment leads. That is 0.89%, within the default 1%. On the 19 alignment-lead lanes it fell from 1,154 to 642.
+- Building frontage lines 47% of public road length.
+
 ## What this doesn't establish
 
 - Footprints are traced from imagery and can be offset. The fitted widths are estimates from mapped walls, not surveyed kerbs.

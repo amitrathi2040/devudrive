@@ -101,6 +101,13 @@ async function check(browser,name,options){
  console.log(`${name}: returned home from a held accelerator.`);
  await page.keyboard.up('ArrowUp');
  assert.deepEqual(await page.evaluate(()=>[state,trip,gesture,$('local').hidden,Object.keys(keys)]),['home',null,null,true,[]]);
+ await page.getByRole('button',{name:'Choose map'}).click();
+ await page.getByRole('button',{name:/Bengaluru/}).click();
+ assert.equal(await page.locator('#cityName').textContent(),'Bengaluru');
+ assert(await page.locator('#cityMap canvas').isVisible(),'Home must restore the city map');
+ assert.deepEqual(await page.evaluate(()=>[state,trip,city.dragPan.isEnabled(),$('local').classList.contains('riding')]),['plan',null,true,false]);
+ for(const id of ['guidance','rideControls','roadWheel','cockpit'])assert(!(await page.locator('#'+id).isVisible()),`${id} leaked into planner`);
+ await page.locator('#planner').getByRole('button',{name:'Menu',exact:true}).click();
  await start(page);
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#roamPanel').isVisible(),true,'Esc still opens the street map');

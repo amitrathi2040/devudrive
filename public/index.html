@@ -4402,6 +4402,24 @@ function drawExploreMap(r,x,z){
  dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${railKeys.length?'Rail: '+railKeys.map(key=>key.name).join(', ')+'. ':''}${labels.join(', ')}`)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
+function approachingGate(r,x,z){return r.gates.some(g=>{const d=closestOn(g,x,z).d;return d<streetCar.userData.d*.5+.15&&d<closestOn(g,r.x,r.z).d})}
+function outsideRide(r,x,z){return r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195])}
+function slideKerb(r,road,x,z,h,limit){
+ const {s,q}=road,radius=s.w/2+limit;
+ // Project onto the same edge that triggered contact. Never snap a stranded
+ // vehicle sideways: accept inward progress from a slightly wider old pose.
+ const before=closestOn(s,r.x,r.z).d;
+ if(before>radius+.3)return null;
+ const k=min(1,max(radius,before)/q.d),px=q.x+(x-q.x)*k,pz=q.z+(z-q.z)*k;
+ if(outsideRide(r,px,pz)||approachingGate(r,px,pz))return null;
+ // Check the slide itself, including median blocks, even on guided roads.
+ const steps=max(1,Math.ceil(hypot(px-r.x,pz-r.z)/.5));
+ for(let i=1;i<=steps;i++){
+  const t=i/steps;
+  if(openGround(r,r.x+(px-r.x)*t,r.z+(pz-r.z)*t,r.heading+(h-r.heading)*t,road)!=='open')return null;
+ }
+ return [px,pz]
+}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(crash?.transport){halt(r);updateCrash(r,dt);streetFrame();return}
  if(dashboardMap.classList.contains('large'))return;
@@ -4428,16 +4446,21 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    }
   }
   let x=r.x+sin(r.heading+delta/2)*distance,z=r.z-cos(r.heading+delta/2)*distance;const road=nearestSegment(r.driveways,x,z,r.heading);
-  r.edge=r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195]);r.gated=r.gates.some(g=>{const d=closestOn(g,x,z).d;return d<streetCar.userData.d*.5+.15&&d<closestOn(g,r.x,r.z).d});r.blocked=r.edge||r.gated||!road||road.gap>(bike?.15:-.35);
+  const limit=bike?.15:-.35;
+  r.edge=outsideRide(r,x,z);r.gated=approachingGate(r,x,z);r.blocked=r.edge||r.gated||!road||road.gap>limit;
   r.surface=r.edge?'edge':r.gated?'gate':r.blocked?'kerb':'road';
   if(r.blocked&&!r.edge&&!r.gated&&road&&offroadAllowed(r)){r.surface=openGround(r,x,z,r.heading+delta,road);if(r.surface==='open')r.blocked=false}
-  // At a kerb allow steering back onto the road rather than locking the heading at zero speed.
-  if(r.blocked&&!r.gated&&!r.edge&&road&&road.q.d>0&&(abs(r.steer)>.02||gesture?.gas)&&(r.surface==='kerb'||road.gap<1.5)){
+  if(r.blocked&&!r.gated&&!r.edge&&!r.offroad&&road&&distance&&(r.surface==='kerb'||road.gap<1.5)){
    if(gesture?.gas&&abs(input)<.12){const a=Math.atan2(road.s.dx,-road.s.dz),turn=angle(a-r.heading);delta=clamp(angle((abs(turn)>PI/2?a+PI:a)-r.heading),-dt*1.9,dt*1.9)}
-   const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
-   if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
+   const slide=slideKerb(r,road,x,z,r.heading+delta,limit);
+   if(slide){[x,z]=slide;r.blocked=false;r.surface='road'}
   }
-  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)}else r.v=0;
+  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){
+   const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);
+   // Cap wheel spin only after impact handling has seen the incoming speed.
+   if(moved<abs(distance)*.25)r.v=abs(r.steer)>.02?clamp(r.v,-2,2):0;
+   r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)
+  }else r.v=0;
   if(abs(distance)>.001||r.blocked)surfaceNotice(r);
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;

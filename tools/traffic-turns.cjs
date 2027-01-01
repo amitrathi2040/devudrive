@@ -76,6 +76,18 @@ run(`
  for(let i=0;i<12;i++){clock+=.1;roamingTraffic(r,.1)}
 `);
 assert.equal(run('t.edge===after && t.g.visible'),true,'Short straight edges remain traversable');
+run(`
+ start.next='junction';r.links=new Map([['junction',[straight]]]);
+ const stop={x:-3.5,z:-20};r.busStops=[stop];t.g.userData.type=10;
+ t.edge=start;t.progress=12;t.plan=null;t.turn=null;t.v=6;t.served=null;t.yieldUntil=0;
+ position.set(-1.65,0,-12);t.g.rotation.y=0;t.g.visible=true;
+ var stoppedAt=null;for(let i=0;i<60&&!stoppedAt;i++){clock+=.1;roamingTraffic(r,.1);if(t.served===stop)stoppedAt={progress:t.progress,clock}}
+ var parked=t.progress;for(let i=0;i<30;i++){clock+=.1;roamingTraffic(r,.1)}
+ var held=t.progress===parked;for(let i=0;i<50;i++){clock+=.1;roamingTraffic(r,.1)}
+`);
+assert.equal(run('stoppedAt&&stoppedAt.progress>12&&stoppedAt.progress<21'),true,'A bus pulls up at a mapped stop ahead');
+assert.equal(run('held'),true,'The bus waits at the stop for boarding');
+assert.equal(run('t.progress>parked+1'),true,'The bus moves on after boarding and does not stop twice');
 const lightCode=html.slice(html.indexOf('function redLightAhead('),html.indexOf('const marginDogs='));
 const light=vm.createContext({Math});
 vm.runInContext(`
@@ -87,4 +99,4 @@ vm.runInContext(`
 `,light);
 assert.equal(vm.runInContext('redLightAhead(r,t,.1)',light),true,'Red light braking starts before the turn curve');
 assert.equal(vm.runInContext('t.plan=null; redLightAhead(r,t,.1)',light),false,'Straight traffic retains its original stop line');
-console.log('Traffic turn planning, indicators, curved movement and collision rollback passed.');
+console.log('Traffic turn planning, indicators, curved movement, collision rollback and bus stops passed.');

@@ -10,7 +10,7 @@ function fleetCheck(){
  const check=(ok,msg)=>{if(!ok)throw Error(msg)},ids=new Set();
  function inspect(g){
   const {plates,registration:id}=g.userData;
-  check(/^DD\d{4}$/.test(id)&&!ids.has(id),'duplicate or absent '+id);ids.add(id);
+  check(/^TG\d{4}$/.test(id)&&!ids.has(id),'duplicate or absent '+id);ids.add(id);
   // Probe each printed character from both ends, including the front fork and grille.
   g.updateMatrixWorld(true);
   const p=plates.geometry.attributes.position;

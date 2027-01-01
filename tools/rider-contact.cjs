@@ -1,18 +1,30 @@
-// node tools/rider-contact.cjs with Chrome and playwright-core.
+// node tools/rider-contact.cjs [--offline] with Chrome and playwright-core.
 // Rider contact and steered front ends (#7): hands stay on the grips through full lock, feet on the pegs,
 // hips on the seat, commuter forks turn about the front axle, and car calipers steer without spinning.
 const {chromium}=require('playwright-core');
 const {gameServer}=require('./game-fixture.cjs');
+const {dirname,join}=require('node:path');
 const assert=require('node:assert/strict');
 const server=gameServer();
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
+ if(process.argv.includes('--offline')){
+  await page.route('https://**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/**',route=>{
+   const url=route.request().url();
+   if(url.endsWith('/three@0.160.0/build/three.min.js'))return route.fulfill({path:join(dirname(require.resolve('three')),'three.min.js')});
+   if(url.includes('/maplibre-gl@5.6.2/dist/maplibre-gl.'))return route.fulfill({path:join(dirname(require.resolve('maplibre-gl')),url.endsWith('.css')?'maplibre-gl.css':'maplibre-gl.js')});
+   return route.abort();
+  });
+  await page.route('https://tiles.openfreemap.org/**',route=>route.fulfill({json:{version:8,sources:{openmaptiles:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},layers:[{id:'building',type:'fill',source:'openmaptiles'}]}}));
+ }
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/`);
  await page.getByRole('button',{name:/Start ride/}).click();
  await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length,null,{timeout:60000});
+ await page.evaluate(()=>{window.requestAnimationFrame=()=>0;renderer.setPixelRatio(.35)});
 
  const bikes=await page.evaluate(()=>{
   // Far end of the forearm cylinder, in the vehicle's frame.

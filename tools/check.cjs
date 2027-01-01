@@ -61,7 +61,7 @@ vm.runInContext(`
  const streetFleet=[t],r={x:0,z:0,links:new Map(),edges:[edge]};
  const PI=Math.PI,mod=(a,b)=>((a%b)+b)%b,angle=a=>mod(a+PI,2*PI)-PI;
  ${section('function rollWheels(', 'function removeCar(')}
- ${section('function trafficTurn(', '// Minimum separating vector')}
+ ${section('function trafficFits(', '// Minimum separating vector')}
  roamingTraffic(r,.1);
 `,trafficTest);
 assert(vm.runInContext('t.v<4 && t.g.userData.brake.color.value===0xff1717',trafficTest),'Nearby traffic must brake');

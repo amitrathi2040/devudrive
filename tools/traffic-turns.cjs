@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('public/index.html','utf8');
-const code=html.slice(html.indexOf('function trafficTurn('),html.indexOf('// Minimum separating vector'));
+const code=html.slice(html.indexOf('function trafficFits('),html.indexOf('// Minimum separating vector'));
 const roll=html.slice(html.indexOf('function rollWheels('),html.indexOf('function removeCar('));
 const ctx=vm.createContext({Math});
 vm.runInContext(`
@@ -10,6 +10,7 @@ vm.runInContext(`
  const clamp=(n,a,b)=>max(a,min(b,n)),rand=()=>0;
  let clock=0,red=false,hit=false;
  const redLightAhead=()=>red,trafficBlocked=()=>hit;
+ const footprintClear=()=>true;
  const PI=Math.PI,mod=(a,b)=>((a%b)+b)%b,angle=a=>mod(a+PI,2*PI)-PI;
  ${roll}
  const streetCar={position:{x:-100,z:-100},userData:{w:2,d:4}};
@@ -51,6 +52,18 @@ assert.equal(run('trafficTurn(start,left).signal'),-1);
 assert.equal(run('trafficTurn(start,right).signal'),1);
 assert.equal(run('trafficTurn(start,straight).signal'),0);
 assert.equal(run('trafficTurn(edge(0,0,0,-1,2),right)'),null,'Reject a turn too tight for its lane offset');
+run(`
+ const bus={w:2.5,d:9.6,type:10},car={w:1.7,d:4};
+ const wide=edge(0,0,0,-1),narrow={...right,w:6.99},tight=edge(0,-40,1,0,20);
+`);
+assert.equal(run('trafficFits(narrow,bus)'),false,'Bus needs at least 7 m of road clearance');
+assert.equal(run('trafficFits({...narrow,w:7},bus)'),true,'Bus clearance boundary is inclusive');
+assert.equal(run('trafficFits(narrow,car)'),true,'A narrow street remains usable by smaller vehicles');
+assert.equal(run('trafficFits({...wide,properties:{bus:"no"}},bus)'),false,'Mapped bus restrictions are respected');
+assert.equal(run('trafficFits({...wide,properties:{bus:"no"}},car)'),true,'A bus restriction does not prohibit cars');
+assert.equal(run('trafficTurn(wide,narrow,bus)'),null,'Bus cannot plan a turn into a narrow lane');
+assert.equal(run('trafficTurn(wide,tight,bus)'),null,'Bus cannot take a corner with less than 10 m radius');
+assert.equal(run('trafficTurn(wide,right,bus).radius'),12,'Bus uses its larger turning envelope');
 for(const direction of ['left','right','straight']){
  run(`
   clock=0;red=false;hit=false;
@@ -122,6 +135,22 @@ run(`
 assert.equal(run('stoppedAt&&stoppedAt.progress>12&&stoppedAt.progress<21'),true,'A bus pulls up at a mapped stop ahead');
 assert.equal(run('held'),true,'The bus waits at the stop for boarding');
 assert.equal(run('t.progress>parked+1'),true,'The bus moves on after boarding and does not stop twice');
+const busSpawn=run(`(()=>{
+ red=false;hit=false;
+ const narrow={...edge(60,0,0,-1),w:6.99},wide=edge(60,0,0,-1),exit=edge(60,-40,0,-1);
+ const p={x:0,z:0,set(x,y,z){this.x=x;this.z=z}};
+ const g={visible:false,position:p,rotation:{y:0},userData:{w:2.5,d:9.6,type:10,wheels:[],blink:[],brake:{color:{set(){}}}}};
+ const bus={g,speed:4,v:0},r={x:0,z:0,roam:false,edges:[narrow],links:new Map([['junction',[exit]]])};
+ streetFleet=[bus];roamingTraffic(r,.1);
+ const excluded=!g.visible&&!bus.edge;
+ r.edges=[wide];roamingTraffic(r,.1);
+ const admitted=g.visible&&bus.edge===wide;
+ bus.plan=trafficTurn(wide,narrow);r.links.set('junction',[narrow]);roamingTraffic(r,0);
+ const noNarrowTurn=!bus.plan;
+ bus.edge=narrow;g.visible=true;r.edges=[];roamingTraffic(r,0);
+ return {excluded,admitted,noNarrowTurn,staleRemoved:!g.visible&&!bus.edge};
+})()`);
+assert.deepEqual(JSON.parse(JSON.stringify(busSpawn)),{excluded:true,admitted:true,noNarrowTurn:true,staleRemoved:true},'Bus spawn, transitions and stale edges share the clearance gate');
 const lightCode=html.slice(html.indexOf('function redLightAhead('),html.indexOf('const marginDogs='));
 const light=vm.createContext({Math});
 vm.runInContext(`
@@ -133,4 +162,4 @@ vm.runInContext(`
 `,light);
 assert.equal(vm.runInContext('redLightAhead(r,t,.1)',light),true,'Red light braking starts before the turn curve');
 assert.equal(vm.runInContext('t.plan=null; redLightAhead(r,t,.1)',light),false,'Straight traffic retains its original stop line');
-console.log('Traffic turn planning, indicators, curved movement, collision rollback and bus stops passed.');
+console.log('Traffic turns, indicators, collision rollback, bus stops and bus width/turn/spawn eligibility passed.');

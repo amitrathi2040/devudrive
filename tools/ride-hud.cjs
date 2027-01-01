@@ -91,7 +91,8 @@ async function check(browser){
  await page.keyboard.press('Escape');
  assert(!(await page.locator('#wrongDialog').isVisible()),'Escape closes Wrong here?');
  assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'wrongHere','Wrong here? releases focus so Space brakes');
- await page.evaluate(()=>{trip.travel=7});await page.keyboard.down('Space');
+ // The gesture check above may leave the car coasting; start from rest so only Space is measured.
+ await page.evaluate(()=>{trip.v=0;trip.travel=7});await page.keyboard.down('Space');
  assert.deepEqual(await page.evaluate(()=>({handbrake:trip.handbrake,travel:trip.travel,open:$('wrongDialog').open})),{handbrake:true,travel:7,open:false},'Space brakes instead of reopening Wrong here?');
  await page.keyboard.up('Space');
  console.log('#345 desktop Wrong here? opens from the compact panel and Space still brakes after it closes');

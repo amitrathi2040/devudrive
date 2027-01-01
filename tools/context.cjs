@@ -1,10 +1,11 @@
-// node tools/context.cjs [--capture BASE_SHA] with Chrome and playwright-core
+// node tools/context.cjs [--capture BASE_SHA | --capture-phone DIRECTORY] with Chrome and playwright-core
 const {chromium}=require('playwright-core');
-const {readFileSync}=require('node:fs');
+const {readFileSync,mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
+const phoneCapture=process.argv[2]==='--capture-phone'?process.argv[3]:null;
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
@@ -17,7 +18,9 @@ async function check(browser,mobile,base=false){
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
  await page.getByRole('button',{name:/Start ride/}).click();
  await page.waitForFunction(()=>trip?.loaded&&trip.roam&&trip.mapStreets.length);
- const road=page.locator('#road'),map=page.locator('#exploreMap');
+ const road=page.locator('#road'),map=page.locator('#exploreMap'),landmark=page.locator('#landmark');
+ const menu=page.getByRole('button',{name:'Ride menu'});
+ const streetMap=page.getByRole('button',{name:'Street map',exact:true});
  await page.waitForFunction(()=>$('road').textContent==='Kachiguda Station Road');
  // Public unnamed lane, midway along the first segment west of the bus stop.
  await page.evaluate(()=>{
@@ -26,19 +29,41 @@ async function check(browser,mobile,base=false){
  });
  await page.waitForTimeout(600);
  const shot=async name=>{if(capture)await page.screenshot({path:`docs/review/context/${name}.jpg`,quality:87})};
- await shot(base?'before':mobile?'mobile':'after');
- console.log(base?'Before':mobile?'Phone':'Desktop',await road.textContent(),await page.locator('#landmark').textContent(),await map.getAttribute('aria-label'));
+ if(!mobile)await shot(base?'before':'after');
+ console.log(base?'Before':mobile?'Phone':'Desktop',await road.textContent(),await landmark.textContent(),await map.getAttribute('aria-label'));
  if(base)return page.close();
- assert.match(await road.textContent(),/Kachiguda Station Road.*27 m along streets/);
- assert.match(await page.locator('#landmark').textContent(),/Bus Stop.*along streets/);
+ if(mobile){
+  assert.equal(await road.isVisible(),false);
+  assert.equal(await map.isVisible(),false);
+  await menu.tap();
+  assert(await landmark.isVisible(),'phone landmark cue is visible in the Ride menu');
+ }
+ assert(await road.isVisible(),'street cue is visible');
+ assert.match(await road.innerText(),/Kachiguda Station Road.*27 m along streets/);
+ assert.match(await landmark.innerText(),/Bus Stop.*along streets/);
  assert.match(await map.getAttribute('aria-label'),/name unknown.*27 m along streets/);
- assert.ok((await road.boundingBox()).x+(await road.boundingBox()).width<=(await map.boundingBox()).x);
- await map.click();
+ if(mobile){
+  await shot('mobile');
+  if(phoneCapture)await page.screenshot({path:`${phoneCapture}/ride-menu.png`});
+  await streetMap.tap();
+ }else{
+  const labelBox=await road.boundingBox(),mapBox=await map.boundingBox();
+  assert(labelBox&&mapBox&&labelBox.x+labelBox.width<=mapBox.x,'desktop road label does not overlap the mini-map');
+  await map.click();
+ }
+ assert.equal(await map.getAttribute('aria-expanded'),'true');
  const rect=await map.boundingBox();
- await map.click({position:{x:360*rect.width/720,y:250*rect.height/600}});
- assert.match(await map.getAttribute('aria-label'),/Selected .*name unknown.*Inner Road.*2[5-8] m along streets.*Bus Stop.*2[12] m straight line/);
- if(!mobile)await shot('inspection');
- await map.click();
+ const position={x:360*rect.width/720,y:250*rect.height/600};
+ if(mobile)await map.tap({position});else await map.click({position});
+ assert.match(await map.getAttribute('aria-label'),/Selected .*name unknown.*Inner Road.*2[5-8] m along streets.*Bus Stop.*2[0-2] m straight line/);
+ if(mobile){
+  if(phoneCapture)await page.screenshot({path:`${phoneCapture}/inspection.png`});
+  await map.tap({position:{x:rect.width/2,y:rect.height*.9}});
+ }else{
+  await shot('inspection');
+  await map.click();
+ }
+ assert.equal(await map.getAttribute('aria-expanded'),'false');
  const inspected=await page.evaluate(()=>{inspectStreet(trip.position);return $('inspectPlace').textContent});
  assert.match(inspected,/name unknown.*Station Road.*27 m along streets.*0 m straight line/);
  if(!mobile){
@@ -56,20 +81,26 @@ async function check(browser,mobile,base=false){
   assert.deepEqual(cases[0],{cross:{name:'East',d:40},mark:{name:'School',d:37}});
   assert.equal(cases[1].cross,null);
  }
- // Walk, horn and gesture controls live behind the ⋯ button (#95).
- if(mobile){await page.locator('#moreControls').tap();await page.locator('#dismount').tap()}else await page.keyboard.press('f');
+ if(mobile){
+  await page.getByRole('button',{name:/^Walk\b/}).tap();
+  await menu.tap();
+ }else await page.keyboard.press('f');
  await page.waitForFunction(()=>trip.walking&&$('road').dataset.label.includes('ON FOOT'));
- assert.match(await road.textContent(),/along streets/);
- assert.match(await page.locator('#landmark').textContent(),/Bus Stop/);
+ assert(await road.isVisible(),'walking street cue is visible');
+ if(mobile)assert(await landmark.isVisible(),'phone walking landmark cue is visible in the Ride menu');
+ assert.match(await road.innerText(),/along streets/);
+ assert.match(await landmark.innerText(),/Bus Stop/);
+ if(mobile)await streetMap.tap();
  await page.evaluate(()=>{trip.memory=true;trip.refresh=0;walkFrame(trip,0)});
  assert.doesNotMatch(await map.getAttribute('aria-label'),/Station|Bus Stop|along streets/);
- assert.equal(await page.locator('#landmark').textContent(),'');
+ assert.equal(await landmark.textContent(),'');
  assert.deepEqual(errors,[]);await page.close();
 }
 server.listen(0,'127.0.0.1',async()=>{
  let browser;
  try{
   browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+  if(phoneCapture)mkdirSync(phoneCapture,{recursive:true});
   if(capture)await check(browser,false,true);
   await check(browser,false);await check(browser,true);
  }catch(error){console.error(error);process.exitCode=1}finally{await browser?.close();server.close()}

@@ -22,9 +22,12 @@ async function open(browser,{base=false,phone=false,calm=false}={}){
  await page.evaluate(()=>{window.tones=0;if(audio){const make=audio.createOscillator.bind(audio);audio.createOscillator=()=>(tones++,make())}});
  return {page,errors,context};
 }
-// Damage the chosen vehicle the way a collision does, then return the visible scuff count.
+// Damage the rendered vehicle the way a collision does, then return the visible scuff count.
+// Switch models only when needed, so repeated wrecks reuse the scuff group a running repair is shrinking.
 const wreck=(page,model,level=40)=>page.evaluate(([model,level])=>{
- save.model=model;streetCar=selectedVehicle();save.damage[model]=level;applyDamage(streetCar);
+ if(save.model!==model)changeVehicle(model);
+ if(save.model!==model||!streetScene.children.includes(streetCar))throw new Error(`vehicle ${model} is not the rendered ride vehicle`);
+ save.damage[model]=level;applyDamage(streetCar);
  const m=streetCar.userData.scuffs;return m?m.children.filter(o=>o.visible).length:0},[model,level]);
 const moment=page=>page.evaluate(()=>({damage:damageLevel(),shown:!repairNotice.hidden,play:repairNotice.className==='play',
  scale:streetCar.userData.scuffs?.scale.x??null,scuffs:!!streetCar.userData.scuffs?.visible,fx:!!repairFx}));

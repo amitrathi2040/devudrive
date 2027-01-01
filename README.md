@@ -33,6 +33,8 @@ Choose **Day** or **Night** under Lighting before starting a ride. During mapped
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
+On phones, hold **Horn / Bell** directly above the steering wheel while driving; no menu is needed. Only steering, pedals and the horn stay in the driving area. Vehicle, camera, cruise and other optional actions remain in **⋯**. **R no longer restarts mapped rides**; use **⋯ → Restart** on a phone or **Restart** on larger screens. Academy and free-drive **R** still selects reverse.
+
 ## What is real?
 
 The route and building geometry comes from maps. A footprint does not identify the real facade, entrance, colour or inventory of a building. Landmark studies and generic geometry are **not a photographic reconstruction**. Traffic and pedestrians are simulated. Use [the area-wide data issue](https://github.com/amitrathi2040/devudrive/issues/22) to follow coverage and the [recognition benchmark kit](docs/recognition-benchmark.md) for visual validation. The [benchmark issue](https://github.com/amitrathi2040/devudrive/issues/13) stays open until an owner-led test passes with reviewed real photos.

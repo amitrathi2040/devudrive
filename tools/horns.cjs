@@ -26,16 +26,43 @@ async function open(browser,phone=false,base=false){
 async function check(browser){
  for(const phone of [false,true]){
   const {page,errors}=await open(browser,phone);
-  assert.equal(await page.locator('#honk').isVisible(),false,'Horn is not a persistent HUD control');
-  await page.click('#moreControls');
+  assert.equal(await page.locator('#honk').isVisible(),phone,'Phone horn is directly accessible without a menu');
+  if(!phone)await page.click('#moreControls');
   assert.equal(await page.locator('#honk').textContent(),'Horn');
   if(capture)await page.screenshot({path:`${out}/after-${phone?'phone':'desktop'}.jpg`,quality:85});
   if(phone){
    const box=await page.locator('#honk').boundingBox(),cdp=await page.context().newCDPSession(page);
    assert(box.width>=44&&box.height>=44,'Touch horn target');
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
+   const gas=await page.locator('#holdGas').boundingBox(),drive={x:gas.x+gas.width/2,y:gas.y+gas.height/2,id:1},hornTouch={x:box.x+box.width/2,y:box.y+box.height/2,id:2};
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[drive]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[drive,hornTouch]});
    await page.waitForFunction(()=>hornVoice?.nodes.length>0);
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert(await page.evaluate(()=>trip.gas),'Horn does not interrupt the held drive pedal');
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[hornTouch]});
+   await page.waitForFunction(()=>hornVoice===null);
+   assert(await page.evaluate(()=>trip.gas),'Drive stays held after horn release');
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+   await page.waitForFunction(()=>!trip.gas);
+   await page.evaluate(()=>{trip.v=0;changeVehicle(10)});
+   assert.equal(await page.locator('#honk').textContent(),'Bell');
+   await page.locator('#honk').tap();
+   await page.waitForFunction(()=>hornVoice===null);
+   await page.evaluate(()=>onFoot());
+   assert.equal(await page.locator('#honk').isVisible(),false,'Walking hides the vehicle bell');
+   await page.evaluate(()=>onFoot());
+   assert.equal(await page.locator('#honk').isVisible(),true,'Getting back in restores the bell');
+   await page.evaluate(()=>{leaveCity();start(-1)});
+   const academyHorn=page.locator('#touch [data-key="KeyH"]');
+   assert(await academyHorn.isVisible(),'Academy horn is directly accessible without a menu');
+   const academyBox=await academyHorn.boundingBox();
+   assert(academyBox.width>=44&&academyBox.height>=44,'Academy horn touch target');
+   await academyHorn.tap();
+   await page.waitForFunction(()=>hornVoice===null);
+   assert.equal(await page.locator('#quickDrag').isVisible(),false,'Optional gesture controls stay out of the phone HUD');
+   await page.locator('#tools summary').tap();
+   await page.getByRole('button',{name:'Gestures',exact:true}).tap();
+   assert(await page.locator('#gesturePanel').isVisible(),'Gestures remain available from More');
+   await page.locator('#gesturePanel').getByRole('button',{name:'Close',exact:true}).tap();
   }else{
    await page.keyboard.down('h');await page.waitForFunction(()=>hornVoice?.nodes.length>0);
    const held=await page.evaluate(()=>{window.voice=hornVoice;return hornVoice.model});
@@ -65,6 +92,8 @@ async function check(browser){
    await page.evaluate(()=>{save.tips=false;trip.tipAt=clock-1;rideTips(trip)});
    assert.equal(await page.locator('#rideTip').isVisible(),false);
    await page.evaluate(()=>{leaveCity();start(-1)});
+   await page.keyboard.press('KeyR');
+   assert.equal(await page.evaluate(()=>player.gear),-1,'Academy R still selects reverse');
    await page.keyboard.down('h');await page.waitForFunction(()=>hornVoice!==null);
    await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>hornVoice),null,'Academy pause stops sound');
   }

@@ -1,5 +1,5 @@
 numpy==2.4.6
 pillow==13.0.0
-pyarrow==26.0.1
-requests==2.33.0
-shapely==2.1.2
+pyarrow==27.0.0
+requests==2.34.2
+shapely==2.2.0

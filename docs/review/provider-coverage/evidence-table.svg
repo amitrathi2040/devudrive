@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">Street-facing imagery coverage evidence for four Kachiguda samples</title>
+  <desc id="desc">Original summary table dated 1 January 2027. It distinguishes zero Panoramax query results from unknown Google and Mappls coverage and unverified street-facing Commons photos across the forecourt, westbound corridor, and two OSM ways.</desc>
+  <rect width="1400" height="760" fill="#f3f6fa"/>
+  <rect x="0" y="0" width="1400" height="138" fill="#102a43"/>
+  <text x="54" y="62" fill="#ffffff" font-family="Arial, sans-serif" font-size="32" font-weight="700">Kachiguda street-facing coverage</text>
+  <text x="54" y="104" fill="#d9e8f5" font-family="Arial, sans-serif" font-size="19">Public evidence reviewed 2027-01-01 · sample-level result, not a country-coverage claim</text>
+  <rect x="48" y="168" width="1304" height="64" rx="8" fill="#1d496b"/>
+  <g fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="700">
+    <text x="68" y="207">Sample</text>
+    <text x="420" y="207">Panoramax</text>
+    <text x="630" y="207">Commons</text>
+    <text x="900" y="207">Google Street View / 3D</text>
+    <text x="1160" y="207">Mappls RealView / 3D</text>
+  </g>
+  <g font-family="Arial, sans-serif">
+    <rect x="48" y="244" width="1304" height="104" rx="8" fill="#ffffff"/>
+    <rect x="48" y="360" width="1304" height="104" rx="8" fill="#ffffff"/>
+    <rect x="48" y="476" width="1304" height="104" rx="8" fill="#ffffff"/>
+    <rect x="48" y="592" width="1304" height="104" rx="8" fill="#ffffff"/>
+    <g fill="#102a43" font-size="18" font-weight="700">
+      <text x="68" y="296">Station forecourt</text>
+      <text x="68" y="412">First 500 m westbound</text>
+      <text x="68" y="528">Way A · 281764070</text>
+      <text x="68" y="644">Way B · 28110959</text>
+    </g>
+    <g fill="#8a3d00" font-size="17" font-weight="700">
+      <text x="420" y="284">0 query items*</text>
+      <text x="420" y="400">0 query items*</text>
+      <text x="420" y="516">0 query items*</text>
+      <text x="420" y="632">0 query items*</text>
+    </g>
+    <g fill="#38536b" font-size="16">
+      <text x="630" y="284">11 corridor files;</text>
+      <text x="630" y="314">no exterior verified</text>
+      <text x="630" y="400">11 corridor files;</text>
+      <text x="630" y="430">no continuous sequence</text>
+      <text x="630" y="516">0 in query box</text>
+      <text x="630" y="632">0 in query box</text>
+    </g>
+    <g fill="#8b1e2d" font-size="17" font-weight="700">
+      <text x="900" y="296">UNKNOWN</text>
+      <text x="900" y="412">UNKNOWN</text>
+      <text x="900" y="528">UNKNOWN</text>
+      <text x="900" y="644">UNKNOWN</text>
+    </g>
+    <g fill="#8b1e2d" font-size="17" font-weight="700">
+      <text x="1160" y="296">UNKNOWN</text>
+      <text x="1160" y="412">UNKNOWN</text>
+      <text x="1160" y="528">UNKNOWN</text>
+      <text x="1160" y="644">UNKNOWN</text>
+    </g>
+  </g>
+  <text x="54" y="726" fill="#38536b" font-family="Arial, sans-serif" font-size="16">* Dated #166 public Panoramax query result; zero in that catalog/box is not proof of no imagery elsewhere. Commons results do not establish street-facing views.</text>
+</svg>

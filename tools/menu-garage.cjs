@@ -115,6 +115,7 @@ async function check(browser,name,options){
  await start(page);
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#roamPanel').isVisible(),true,'Esc still opens the street map');
+ assert.deepEqual(await page.evaluate(()=>{resumeRoam();const loaded=trip.loaded;trip.loaded=false;trip.gas=true;trip.left=true;editTrip();trip.loaded=loaded;return [state,trip.gas,trip.left]}),['plan',false,false],'pausing Explore while streets load releases held controls');
  await page.getByRole('button',{name:'Menu',exact:true}).click({noWaitAfter:true});
  await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
  await checkLayout(page);

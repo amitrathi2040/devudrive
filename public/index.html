@@ -4518,7 +4518,7 @@ function endRoam(rides){positionMarker?.remove();$('roamPanel').hidden=true;trip
 let pausedRide=null;
 function syncBackToRide(){const b=document.getElementById('backToRide');if(b)b.hidden=!(state==='plan'&&pausedRide&&trip===pausedRide&&trip.loaded)}
 function backToRide(){if(state!=='plan'||trip!==pausedRide||!trip?.loaded)return syncBackToRide();pausedRide=null;routeScreen('ride');trip.tilePos=null;trip.refresh=0;noise()}
-function editTrip(){if(!cityReady)return;const r=trip,riding=state==='ride'&&r?.loaded;if(riding)Object.assign(r,{gas:false,brake:false,left:false,right:false,auto:false,handbrake:false,v:0,drag:0,steer:0});
+function editTrip(){if(!cityReady)return;const r=trip,riding=state==='ride'&&r?.loaded;if(state==='ride'&&r)Object.assign(r,{gas:false,brake:false,left:false,right:false,auto:false,handbrake:false,v:0,drag:0,steer:0});
  pausedRide=riding&&!r.roam?r:null;routeScreen('plan');if(!r?.roam){fitTrip();if(pausedRide)$('backToRide').focus();return}$('planner').hidden=true;$('roamPanel').hidden=false;
  $('hereLabel').textContent=$('road').textContent;const el=document.createElement('div');el.className='pin here';el.textContent='You';positionMarker=new maplibregl.Marker({element:el}).setLngLat(r.position).addTo(city);centerRoam()
 }

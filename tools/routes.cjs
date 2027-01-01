@@ -354,6 +354,23 @@ async function test(page, touch = false) {
   assert.equal(await page.isVisible('#manage'), false);
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Save start');
   assert.equal(await page.isVisible('#placeEditor'), false, 'holding Enter on the last Remove should not open Save start');
+  const modes=()=>page.evaluate(()=>({value:$('routeMode').value,disabled:[...$('routeMode').options].filter(o=>o.disabled).map(o=>o.value),note:$('modeNote').textContent}));
+  await page.selectOption('#routeMode','bicycle');
+  await page.evaluate(()=>{$('region').selectedIndex=1;changeRegion()});
+  let m=await modes();
+  assert.equal(m.value,'car','other cities fall back to car');
+  assert.deepEqual(m.disabled,['bicycle','foot','skate']);
+  assert.match(m.note,/only mapped around Kachiguda, Hyderabad/);
+  await page.evaluate(()=>{$('region').selectedIndex=0;changeRegion()});
+  m=await modes();
+  assert.deepEqual(m.disabled,[]);
+  assert.doesNotMatch(m.note,/only mapped/);
+  await page.selectOption('#routeMode','foot');
+  await page.fill('#startPlace','17.4200, 78.4700');await page.press('#startPlace','Enter');
+  await page.fill('#endPlace','17.3894, 78.4996');await page.press('#endPlace','Enter');
+  await page.click('#plan');
+  await page.getByText('Walking routes are only mapped around Kachiguda. Move both pins inside the local map, or switch Route mode to Car.').waitFor();
+  assert.equal(await page.isVisible('#tripPreview'), false);
   assert.deepEqual(errors, []);
   console.log('Four favorites, alternate car practice, fresh return and supervised grocery planning passed');
 }

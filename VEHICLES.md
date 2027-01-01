@@ -31,6 +31,9 @@ The garage and traffic use Indian-market size classes. The names describe the cl
 | 6 | Jupiter-class family scooter, 90/90-12 both | 1848 × 665, seat 790 | 1275 | [BikeDekho](https://www.bikedekho.com/tvs/jupiter/specifications) |
 | 8 | Splendor-class 100 cc, 80/100-18 both | 2000 × 720, seat 785 | 1236 | [BikeDekho](https://www.bikedekho.com/hero/splendor-plus/specifications) |
 | 9 | Classic 350-class, 100/90-19 → 120/80-18 | 2145 × 785, seat 805 | 1390 | [BikeDekho](https://www.bikedekho.com/royal-enfield/classic-350/specifications) |
+| 16 | Baleno-class premium hatch | 3990 × 1745 × 1500 | 2520 | [CarDekho](https://www.cardekho.com/maruti/baleno/specs) |
+| 17 | Nexon-class compact SUV | 3995 × 1804 × 1620 | 2498 | [CarDekho](https://www.cardekho.com/tata/nexon/specs) |
+| 18 | Pulsar 150-class, 90/90-17 → 120/80-17, 260 mm front disc | 2055 × 765, seat 785 | 1345 | [BikeDekho](https://www.bikedekho.com/bajaj/pulsar-150/specifications) |
 
 Dimensions in mm. Only these specification facts were used. Glasshouse, roofline, lamp and grille shapes are inferred to separate the silhouettes: the hatch has blacked-out pillars and a dropping roof, the tallboy is upright with tall rear lamps, the SUV has roof rails and cladding, and the sedan has a short boot. The commuter motorcycle reuses the measured Shine layout stretched to its wheelbase, adding a headlamp cowl, side panels, tank stripes, a grab rail and a sari guard. The 350 has a round nacelle with pilot lamps, teardrop tank, sprung saddle, deep mudguards and a long silencer. The family scooter adds a chrome apron garnish, two-tone inner panel and backrest to the Activa layout.
 
@@ -73,6 +76,12 @@ Traffic paints lean toward the common colours on Hyderabad roads: white, silver 
 | Splendor-class | [Hero Splendor Plus i3s and IBS 2018.jpg](https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg) | Sonachalam 2k Ramalingame | CC BY-SA 4.0 |
 | Jupiter-class | [TVS Jupiter Scooter.jpg](https://commons.wikimedia.org/wiki/File:TVS_Jupiter_Scooter.jpg) | SnapMeUp | CC BY 4.0 |
 | Classic 350-class | [Royal Enfield Classic 350 SideView.JPG](https://commons.wikimedia.org/wiki/File:Royal_Enfield_Classic_350_SideView.JPG) | Tirthrajnbarot | CC BY-SA 3.0 |
+| Baleno-class | [2022 Maruti Suzuki Baleno Alpha (India) front view.jpg](https://commons.wikimedia.org/wiki/File:2022_Maruti_Suzuki_Baleno_Alpha_(India)_front_view.jpg) | Milind Kwatra | CC BY 3.0 |
+| Baleno-class, rear | [2022 Maruti Suzuki Baleno Alpha (India) rear view.jpg](https://commons.wikimedia.org/wiki/File:2022_Maruti_Suzuki_Baleno_Alpha_(India)_rear_view.jpg) | DriveSpark | CC BY 3.0 |
+| Nexon-class | [2023 Tata Nexon XZA+ front view.jpg](https://commons.wikimedia.org/wiki/File:2023_Tata_Nexon_XZA+_front_view.jpg) | Dairokkan9 | CC BY-SA 4.0 |
+| Nexon-class, rear | [2023 Tata Nexon XZA+ rear view.jpg](https://commons.wikimedia.org/wiki/File:2023_Tata_Nexon_XZA+_rear_view.jpg) | Dairokkan9 | CC BY-SA 4.0 |
+| Pulsar-class | [Bajaj Pulsar 180 2010 model.jpg](https://commons.wikimedia.org/wiki/File:Bajaj_Pulsar_180_2010_model.jpg) | Ritinkar Malakar | CC BY-SA 4.0 |
+| Pulsar-class, front | [Black Bajaj Pulsar 200.jpg](https://commons.wikimedia.org/wiki/File:Black_Bajaj_Pulsar_200.jpg) | Kiran from India | CC BY 2.0 |
 
 ## Wheel roll and steering · #163
 
@@ -81,3 +90,18 @@ Traffic paints lean toward the common colours on Hyderabad roads: white, silver 
 - **Steering:** front wheels (local −z) yaw with the player's steering input. For AI vehicles and the ambulance, the angle comes from yaw rate × wheelbase ÷ distance.
 - **Steering lock:** 0.55 rad for cars and autos, 0.3 rad for the long bus, which limits clipping into its flat sides, and 0.25 rad for two-wheelers, whose forks stay fixed.
 - **Ambulance wheels:** they are now separate instanced groups. `node tools/wheels.cjs` checks every class, live traffic, the player and the ambulance.
+
+## Baleno, Nexon, Pulsar and wheel detail · #7
+
+Garage slots 13–15 and traffic types 16–18 add three of the most common newer vehicles on Hyderabad roads. Details are taken from the reference photos listed above, with no badges or lettering:
+- **Baleno-class:** wide black grille under a chrome wing bar that runs into the lamps, three-dot LED signature, fog-lamp pockets, sloping roof with a spoiler, and dual-tone alloys.
+- **Nexon-class:** slim top DRL over a black band, main lamps low in the bumper, dark floating roof, silver sill line, black cladding and skid plates, Y-shaped tail lamps joined by a bar, red front calipers, and diamond-cut alloys.
+- **Pulsar 150-class:** bikini fairing with twin pilot lamps, tank shrouds, split seat and grab rails, black alloys, a 260 mm front disc and an upswept silencer.
+
+Car wheels are now a tyre ring around each class's wheel face:
+- Swift-, Baleno-, Creta- and Nexon-class cars have alloys.
+- The WagonR-class has a slotted steel cover, and the Alto-class a black steel wheel with a cap.
+- Front discs (with a caliper on the body) and rear drums turn with the wheel.
+- Each wheel stays within five materials.
+
+The Pulsar- and Classic-class bikes carry front discs. Traffic now mixes 8 two-wheelers, 5 autos, 2 buses and 5 cars per 20 vehicles. Its EV slot is now a Nexon-class, matching how common the Nexon EV is.

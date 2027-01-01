@@ -580,11 +580,11 @@ function tile(i,j){const x=i*S,z=j*S,g=new T.Group(),batches=new Map(),id=j*16+i
  for(let [material,geos] of batches)for(let [geo,matrices] of geos){let m=new T.InstancedMesh(geo,material,matrices.length);matrices.forEach((v,k)=>m.setMatrixAt(k,v));m.receiveShadow=true;m.castShadow=material!==asphalt;g.add(m)}scene.add(g);tiles.set(id,g)}
 function stream(p){let a=round(p.x/S),b=round(p.z/S);for(let [id,g] of tiles)if(abs(id%16-a)>1||abs(floor(id/16)-b)>1){scene.remove(g);g.children.forEach(m=>m.dispose());tiles.delete(id)}for(let i=max(0,a-1);i<=min(15,a+1);i++)for(let j=max(0,b-1);j<=min(9,b+1);j++)if(!tiles.has(j*16+i))tile(i,j)}
 // Indian-market classes: names describe the size class only; all bodies are original and unbadged.
-const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124'];
+const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter','Baleno-class Hatch','Nexon-class SUV','Pulsar 150-class'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124'];
 // The bicycle occupies garage slot 10. Traffic mesh IDs 10–14 are buses, trucks and taxis.
 const cycling=()=>save.model===10;
-const electricModel=id=>id===11||id===12,twoWheeler=id=>id>=5&&id!==11;
-const selectedVehicle=(id=save.model)=>vehicle(({10:15,11:0,12:6})[id]??id,paints[save.paint],true,undefined,id+1,electricModel(id));
+const electricModel=id=>id===11||id===12,twoWheeler=id=>id>=5&&id<=12&&id!==11||id===15;
+const selectedVehicle=(id=save.model)=>vehicle(({10:15,11:0,12:6,13:16,14:17,15:18})[id]??id,paints[save.paint],true,undefined,id+1,electricModel(id));
 const thinTyre=new T.TorusGeometry(.31,.026,8,40),rimRing=new T.TorusGeometry(.283,.009,6,40),unitY=new V(0,1,0);
 // Visual dimensions in metres; see VEHICLES.md. Front is local -Z.
 const commuters={
@@ -592,7 +592,8 @@ const commuters={
  6:{wheelbase:1.275,seat:.79,width:.665,length:1.848,tyres:[[12,90,90],[12,90,90]],plates:[[.4,.92],[.8,-.66]]},
  7:{wheelbase:1.285,seat:.791,width:.728,tyres:[[18,80,100],[18,90,90]]},
  8:{wheelbase:1.236,seat:.785,width:.72,length:2,tyres:[[18,80,100],[18,80,100]],grip:[1.012,-.42],plates:[[.59,.915],[.86,-.79]]},
- 9:{wheelbase:1.39,seat:.805,width:.785,length:2.145,tyres:[[19,100,90],[18,120,80]],grip:[1.07,-.5],knee:[.24,.64,-.19],ankle:[.2,.36,-.03],plates:[[.47,1.085],[.66,-1.0]]}
+ 18:{wheelbase:1.345,seat:.785,width:.765,length:2.055,tyres:[[17,90,90],[17,120,80]],grip:[1.0,-.44],disc:true,plates:[[.62,.98],[.8,-.88]]},
+ 9:{disc:true,wheelbase:1.39,seat:.805,width:.785,length:2.145,tyres:[[19,100,90],[18,120,80]],grip:[1.07,-.5],knee:[.24,.64,-.19],ankle:[.2,.36,-.03],plates:[[.47,1.085],[.66,-1.0]]}
 };
 for(const spec of Object.values(commuters))spec.wheels=spec.tyres.map(([inch,mm,aspect])=>{
  const rim=inch*.0254/2,radius=rim+mm*aspect/100000,section=mm/2000;
@@ -601,6 +602,7 @@ for(const spec of Object.values(commuters))spec.wheels=spec.tyres.map(([inch,mm,
 function commuterWheels(g,spec){return spec.wheels.map(({rim,radius,tyre,ring},i)=>{
  const wheel=new T.Group();g.add(wheel);wheel.position.set(0,radius,(i-.5)*spec.wheelbase);
  for(const [geo,c] of [[tyre,rubber],[ring,polished]])mesh(wheel,c,0,0,0,1,1,1,geo).rotation.y=PI/2;
+ if(spec.disc&&!i){mesh(wheel,0x9aa0a5,-.055,0,0,.13,.008,.13,cyl).rotation.z=PI/2;for(let k=0;k<6;k++)mesh(wheel,0x30383c,-.06,.085*sin(k*PI/3),.085*cos(k*PI/3),.014,.004,.014,cyl).rotation.z=PI/2}
  for(let k=0;k<5;k++)mesh(wheel,rim<.2?0x969da3:0x30383c,0,0,0,.058,rim<.2?.043:.025,2*rim).rotation.x=k*PI/5;
  mesh(wheel,0xa7a9ac,0,0,0,.065,.12,.065,cyl).rotation.z=PI/2;return wheel
 })}
@@ -743,7 +745,19 @@ const carProfiles={
  3:{wb:2.38,d:3.53,w:1.49,roof:1.48,belt:.93,nose:-.27,back:.36,base:.474,hatch:true,wheel:.27,drop:.04}, // Alto-class mini
  4:{wb:2.45,d:3.995,w:1.735,roof:1.5,belt:.96,nose:-.27,back:.2,base:.392,wheel:.3} // Dzire-class sedan, also the city cab
 };
+carProfiles[16]={wb:2.52,d:3.99,w:1.745,roof:1.5,belt:.95,nose:-.28,back:.3,base:.46,hatch:true,wheel:.305,drop:.1}; // Baleno-class premium hatch
+carProfiles[17]={wb:2.498,d:3.995,w:1.804,roof:1.62,belt:1.0,nose:-.25,back:.34,base:.47,hatch:true,wheel:.335,suv:true,dark:true,drop:.07}; // Nexon-class compact SUV
 carProfiles[13]=carProfiles[4];
+// Wheel faces per class: [spoke bars, bar height, face colour, accent colour, dual-tone overlay], after the reference photos.
+const alloys={0:[5,.035,0xa9b3bf,0xcbd3d8],1:[8,.02,0xb8bec4,0xcbd3d8],2:[5,.05,0xc9ced3,0x303742],3:[4,.06,0x2a2d31,0xbfc5ca],4:[4,.045,0xa9b3bf,0xcbd3d8],13:[4,.045,0xa9b3bf,0xcbd3d8],16:[5,.05,0x303742,0xd0d5da,true],17:[5,.055,0xd0d5da,0x303742]};
+const rimLip=new T.TorusGeometry(.232,.016,6,28),carTyre=new T.TorusGeometry(.288,.058,8,32);
+// Car wheel: tyre, rim barrel, a front disc or rear drum that turns with it, class spokes on the outer face and a hub cap.
+function carWheel(wheel,type,side,front){const [n,h,face,accent,overlay]=alloys[type],o=side*.08;
+ mesh(wheel,rubber,0,0,0,1,1,2,carTyre).rotation.y=PI/2;mesh(wheel,0x303742,-side*.09,0,0,.238,.02,.238,cyl).rotation.z=PI/2;
+ mesh(wheel,0x9aa0a5,-side*.03,0,0,front?.17:.14,front?.02:.09,front?.17:.14,cyl).rotation.z=PI/2;
+ for(let k=0;k<n;k++)mesh(wheel,face,o,0,0,.04,h,.44).rotation.x=k*PI/n;
+ if(overlay)for(let k=0;k<n;k++)mesh(wheel,accent,o+side*.012,0,0,.02,h*.35,.42).rotation.x=k*PI/n;
+ mesh(wheel,accent,o+side*.012,0,0,1,1,1,rimLip).rotation.y=PI/2;mesh(wheel,accent,o+side*.02,0,0,.065,.05,.065,cyl).rotation.z=PI/2}
 const hexPrism=new T.CylinderGeometry(1,1,1,6);hexPrism.rotateY(PI/6);
 function coachwork(g,type,w,d,body,brake,lamp,blink,wheels){
  const P=carProfiles[type],{roof,belt,nose,back,base,hatch,suv,tall,dark,drop=0}=P,lift=suv?.05:0,r=P.wheel;
@@ -774,13 +788,17 @@ function coachwork(g,type,w,d,body,brake,lamp,blink,wheels){
   if(tall){part(brake,s*w*.43,belt+.2,d*.49,.05,.3,.035,ball);part(blink[+(s>0)],s*w*.43,belt-.08,d*.492,.04,.04,.03,ball)}
   else{part(brake,s*w*.347,belt-.15,d*.486,.21,.082,.074,ball);part(brake,s*w*.445,belt-.115,d*.456,.048,.125,.159,ball);part(blink[+(s>0)],s*w*.38,belt-.2,d*.5,.16,.09,.04,ball)}
   // Swept headlamps for the hatch and sedan, square lamps for the boxier cars.
-  const lampY=hood-.17,lampW=tall||type===3?.19:.26;part(polished,s*w*.33,lampY,-d*.482,lampW+.02,(tall?.11:.078)+.02,.085,ball).rotation.z=s*(tall||type===3?0:-.12);part(lamp,s*w*.33,lampY,-d*.486,lampW,tall?.11:.078,.087,ball).rotation.z=s*(tall||type===3?0:-.12);
+  const lampY=type===17?sill+.3:hood-.17,lampW=type===17?.14:tall||type===3?.19:.26;part(polished,s*w*.33,lampY,-d*.482,lampW+.02,(tall?.11:.078)+.02,.085,ball).rotation.z=s*(tall||type===3?0:-.12);part(lamp,s*w*.33,lampY,-d*.486,lampW,tall?.11:.078,.087,ball).rotation.z=s*(tall||type===3?0:-.12);
   part(blink[+(s>0)],s*w*.43,lampY-.02,-d*.5,.05,.035,.03,ball);
-  if(type===0||type===4||type===13){part(rubber,s*w*.34,sill+.15,-d*.49,.09,.06,.05,ball);part(lamp,s*w*.34,sill+.15,-d*.497,.045,.035,.02,ball)}part(brake,s*w*.335,sill+.17,d*.487,.105,.02,.049,ball);
+  if(type===16)for(let i=0;i<3;i++)part(0xffffff,s*w*(.24+i*.06),lampY+.02-i*.012,-d*.492,.022,.014,.01,ball);
+  if(type===17){part(0xd8dcdf,s*w*.508,belt+.01,.05*d,.012,.025,d*.62);part(brake,s*w*.3,belt-.13,d*.492,.16,.02,.02).rotation.z=s*.55;part(brake,s*w*.3,belt-.2,d*.492,.16,.02,.02).rotation.z=-s*.55}
+  if(type===0||type===4||type===13||type===16){part(rubber,s*w*.34,sill+.15,-d*.49,.09,.06,.05,ball);part(lamp,s*w*.34,sill+.15,-d*.497,.045,.035,.02,ball)}part(brake,s*w*.335,sill+.17,d*.487,.105,.02,.049,ball);
   if(suv){part(lamp,s*w*.36,hood-.08,-d*.494,.2,.02,.03,ball).rotation.z=s*-.1;part(rubber,s*w*.345,roof+.055,.115*d,.044,.049,.84,ball);part(rubber,s*w*.5,sill+.12,0,.03,.12,d*.6)}
  }
  // Grille: wide oval on the Swift-class, slim bar elsewhere, tall chrome slats on the SUV.
- if(dark)part(rubber,0,hood-.26,-d*.488,w*.2,.07,.1,hexPrism).rotation.x=PI/2;
+ if(type===17){part(rubber,0,hood-.08,-d*.49,w*.42,.03,.05,ball);part(rubber,0,sill+.22,-d*.488,w*.3,.1,.07,ball);part(0xb9bec2,0,sill+.14,-d*.492,w*.22,.02,.03)}
+ else if(type===16){part(rubber,0,hood-.27,-d*.489,w*.32,.12,.07,ball);part(polished,0,hood-.2,-d*.5,w*.56,.018,.02)}
+ else if(dark)part(rubber,0,hood-.26,-d*.488,w*.2,.07,.1,hexPrism).rotation.x=PI/2;
  else if(type===4||type===13){part(polished,0,hood-.25,-d*.489,w*.33,.17,.06,ball);part(rubber,0,hood-.25,-d*.492,w*.3,.145,.06,ball);for(const y of [-.03,.03])part(polished,0,hood-.25+y,-d*.53,w*.27,.012,.02)}
  else if(type===3){part(rubber,0,hood-.33,-d*.488,w*.3,.11,.07,ball);part(polished,0,hood-.2,-d*.497,w*.22,.014,.02)}
  else if(suv){part(polished,0,hood-.27,-d*.486,w*.33,.2,.07,ball);part(rubber,0,hood-.27,-d*.49,w*.3,.18,.07,ball);for(let i=-2;i<=2;i++)part(polished,0,hood-.27+i*.055,-d*.532,w*.5*(1-Math.abs(i)*.12),.01,.015)}
@@ -809,7 +827,7 @@ function mergeStatic(g,keep){
 }
 // Commuter motorcycles share the measured Shine layout, stretched to each wheelbase. The 100 cc commuter adds a
 // bulbous headlamp cowl, side panels, tank stripes, grab rail and the sari guard common on Indian bikes.
-function commuterBike(g,body,brake,lamp,blink,spec,splendor){
+function commuterBike(g,body,brake,lamp,blink,spec,splendor,pulsar){
  const f=new T.Group();g.add(f);f.scale.z=spec.wheelbase/1.285;const part=(...args)=>mesh(f,...args);
   tube(f,rubber,.059,new V(.193,.316,.216),new V(.193,.409,.88));
   part(polished,.242,.374,.592,.018,.042,.254,ball).rotation.x=-.14;
@@ -839,7 +857,17 @@ function commuterBike(g,body,brake,lamp,blink,spec,splendor){
   }
 
  // Shine-class graphics: red and grey sweeps along the tank and tail panel, drawn plain with no lettering.
- if(!splendor)for(const s of [-1,1]){part(0xc8202a,s*.205,.87,-.19,.012,.028,.17,ball).rotation.x=.25;part(0x8a8f94,s*.2,.825,-.16,.01,.012,.15,ball).rotation.x=.25;part(0xc8202a,s*.165,.76,.5,.012,.02,.2,ball).rotation.x=-.25}
+ if(!splendor&&!pulsar)for(const s of [-1,1]){part(0xc8202a,s*.205,.87,-.19,.012,.028,.17,ball).rotation.x=.25;part(0x8a8f94,s*.2,.825,-.16,.01,.012,.15,ball).rotation.x=.25;part(0xc8202a,s*.165,.76,.5,.012,.02,.2,ball).rotation.x=-.25}
+ // Pulsar-class: bikini fairing with twin pilot lamps, tank shrouds, split seat and grab rails, black alloys and a front disc.
+ if(pulsar){const rod=(c,r,a,b)=>tube(f,c,r,new V(...a),new V(...b)),ink=0x1b1d20;
+  part(body,0,1.0,-.66,.2,.17,.15,ball).rotation.x=-.35;part(0x22272d,0,1.13,-.69,.13,.07,.05,ball).rotation.x=-.5;
+  part(polished,0,.975,-.765,.1,.075,.03,ball);part(lamp,0,.975,-.78,.082,.06,.02,ball);
+  for(const s of [-1,1]){part(lamp,s*.055,1.05,-.77,.022,.016,.01,ball);
+   part(body,s*.175,.79,-.33,.05,.14,.2,ball).rotation.x=.35;part(ink,s*.18,.74,-.27,.045,.06,.12,ball).rotation.x=.35;
+   rod(ink,.012,[s*.11,spec.seat+.06,.62],[s*.11,spec.seat+.08,.9]);
+   rod(ink,.016,[s*.05,.33,-.6],[s*.055,.52,-.58]);part(0x2c2f33,-.06,.35,-.61,.03,.07,.05)}
+  part(rubber,0,spec.seat+.035,.56,.14,.05,.17,ball);part(body,0,spec.seat-.02,.73,.12,.06,.2,ball);
+  part(brake,0,spec.seat-.03,.93,.09,.035,.03,ball);part(0x1f2226,.2,.48,.6,.06,.06,.26,ball).rotation.x=-.25;part(polished,.2,.5,.87,.035,.035,.03,ball)}
  if(splendor){const rod=(c,r,a,b)=>tube(f,c,r,new V(...a),new V(...b));
   part(body,0,.975,-.64,.125,.1,.085,ball);part(lamp,0,.965,-.716,.085,.06,.025,ball);part(0x2a2d32,0,1.06,-.6,.1,.025,.05,ball);
   for(const s of [-1,1]){part(body,s*.15,.66,.25,.03,.09,.15,ball);part(0x2b4cc4,s*.205,.87,-.19,.012,.02,.15,ball).rotation.x=.2;part(0xd3262e,s*.2,.83,-.17,.01,.012,.13,ball).rotation.x=.2;
@@ -925,19 +953,19 @@ function cityBus(g,part,body,brake,lamp,blink,wheels,metro){
  part(trim,0,1.06,-L-.008,1.2,.2,.02);part(ink,0,.52,-L-.06,w,.2,.12);
  part(glass,0,2,L+.005,w-.5,.7,.02);mesh(g,busBoard('218','కోఠి'),0,2.58,L+.012,w*.5,.25,.02);for(let i=0;i<3;i++)part(trim,0,1.06+i*.09,L+.008,1.4,.035,.02);part(ink,0,.52,L+.06,w,.2,.12)
 }
-function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g=new T.Group(),scooter=type===5||type===6,bike=type>=5&&type<10,big=type===10||type===11,body=new T.MeshStandardMaterial({color:paint,metalness:.42,roughness:.23}),brake=new T.MeshBasicMaterial({color:0xb41419}),lamp=new T.MeshBasicMaterial({color:0xffffff}),blink=[0,1].map(()=>new T.MeshBasicMaterial({color:0x613319}));
+function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g=new T.Group(),scooter=type===5||type===6,bike=type>=5&&type<10||type===18,big=type===10||type===11,body=new T.MeshStandardMaterial({color:paint,metalness:.42,roughness:.23}),brake=new T.MeshBasicMaterial({color:0xb41419}),lamp=new T.MeshBasicMaterial({color:0xffffff}),blink=[0,1].map(()=>new T.MeshBasicMaterial({color:0x613319}));
  if(type===15)return bicycle(g,body,brake,lamp,blink,hero);
  const spec=commuters[type],car=carProfiles[type],auto=type===14,bus=type===10,part=(...args)=>mesh(g,...args);
  const w=car?car.w:auto?1.34:spec?spec.width:bus?2.5:big?2.4:1.82,d=car?car.d:auto?2.72:spec?.length||(scooter?1.88:bike?2.15:bus?9.6:big?7:4.4),h=1;
  const wheels=spec?commuterWheels(g,spec):[];
- if(!spec)for(let s of [-1,1])for(let side of [-1,1]){const wheel=new T.Group();g.add(wheel);wheel.position.set(side*w*.465,.34,s*d*.32);wheels.push(wheel);for(let [r,t,c] of [[.345,.24,rubber],[.238,.255,0xa3acb3],[.18,.265,0x303742],[.075,.28,0xcbd3d8]])mesh(wheel,c,0,0,0,r,t,r,cyl).rotation.z=PI/2;for(let k=0;k<5;k++)mesh(wheel,0xa9b3bf,0,0,0,.274,.035,.4).rotation.x=k*PI/5}
+ if(!spec)for(let s of [-1,1])for(let side of [-1,1]){const wheel=new T.Group();g.add(wheel);wheel.position.set(side*w*.465,.34,s*d*.32);wheels.push(wheel);if(alloys[type]){carWheel(wheel,type,side,s<0);continue}for(let [r,t,c] of [[.345,.24,rubber],[.238,.255,0xa3acb3],[.18,.265,0x303742],[.075,.28,0xcbd3d8]])mesh(wheel,c,0,0,0,r,t,r,cyl).rotation.z=PI/2;for(let k=0;k<5;k++)mesh(wheel,0xa9b3bf,0,0,0,.274,.035,.4).rotation.x=k*PI/5}
  if(spec)commuterRider(g,spec,scooter,body,hero?undefined:rider);
  if(type===5||type===6)activaBody(g,part,body,brake,lamp,blink,spec,type===6,electric);
- else if(type===7||type===8)commuterBike(g,body,brake,lamp,blink,spec,type===8);
+ else if(type===7||type===8||type===18)commuterBike(g,body,brake,lamp,blink,spec,type===8,type===18);
  else if(type===9)retroBike(g,part,body,brake,lamp,blink,spec);
  else if(auto)autoRickshaw(g,part,lamp,brake,blink,wheels,rand((rider||id)*7.31)<.4);
  else if(bus)cityBus(g,part,body,brake,lamp,blink,wheels,paint==='#1c2e7a');
- else if(car)coachwork(g,type,w,d,body,brake,lamp,blink,wheels);
+ else if(car){coachwork(g,type,w,d,body,brake,lamp,blink,wheels);for(const wheel of wheels)if(wheel.position.z<0){const k=wheel.scale.x,x=Math.sign(wheel.position.x);part(type===17?0xb3262b:0x2c2f33,wheel.position.x+x*.035*k,wheel.position.y+.1*k,wheel.position.z+.06*k,.05*k,.1*k,.09*k)}}
  // Truck and police car keep their blocky bodies; #119 owns the police model.
  else{part(rubber,0,.39,0,w,.21,d);part(body,0,.69,0,w,.51,d);part(body,0,.91,0,w*.94,.2,d*.94);part(glass,0,1.22*h,.18,w*.9,.6*h,d*.52);part(body,0,1.53*h,.24,w*.89,.1,d*.49);
  for(let s of [-1,1]){part(glass,0,1.23*h,.17+s*d*.28,w*.88,.72*h,.1).rotation.x=s*(type===0&&s>0?.18:.61);part(body,s*w*.44,1.24*h,.11,.09,.61,.14);part(body,s*w*.52,1.1,-.85,.25,.15,.23);part(glass,s*w*.52,1.1,-.725,.2,.11,.02);part(rubber,s*w*.502,.46,0,.035,.12,d*.48);part(brake,s*w*.32,.83,d/2,.56,.14,.06);part(lamp,s*w*.31,.83,-d/2,.58,.12,.05);for(let t of [-1,1])part(blink[+(s>0)],s*w*.45,.68,t*d/2,.14,.09,.07);part(0x252831,s*w*.36,.32,d/2,.21,.1,.08)}
@@ -1037,7 +1065,7 @@ function gearPanel(){
  if(electricModel(save.model))return '<section id="gearSetup"><small>Single-speed EV</small><p>Quick launch and a quiet motor. Brake to a stop before reversing.</p></section>';
  if(cycling())return '<section id="gearSetup"><small>Hero Stonefang · Bicycle</small><p>Hold ↑ to pedal, release to coast. ↓ brakes. Cycling access is unverified.</p></section>';const scooter=[5,6].includes(save.model);return `<section id="gearSetup"><small>Transmission</small><div class="row">${btn('Automatic','setGearbox(false)',manualMode()?'':'on')}${scooter?'':btn('Stick shift','setGearbox(true)',manualMode()?'on':'')}</div><p>${scooter?'Automatic scooter. ':''}${manualMode()?(coarse()?'Tap − / + to shift.':'Shift + ↑ / ↓ to change gear. '):''}${coarse()?'Use the wheel and pedals.':'↑ drive · ↓ brake · ← → steer. At rest, press ↓ again to reverse.'}</p></section>`}
 function setGearbox(value){save.manual=value;persist();if(menu.classList.contains('setup')&&!menu.hidden){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
-function shiftGear(p,dir){if(!manualMode()||p.gear<1)return;const g=clamp(p.gear+dir,1,save.model===7?5:6);if(abs(p.v)<=gearCaps[g]+.1)p.gear=g}
+function shiftGear(p,dir){if(!manualMode()||p.gear<1)return;const g=clamp(p.gear+dir,1,[7,15].includes(save.model)?5:6);if(abs(p.v)<=gearCaps[g]+.1)p.gear=g}
 function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if(save.metres-lastStored>=20){persist();lastStored=save.metres}}
 function mileage(m){return `ODO ${(save.metres/1000).toFixed(2)} km · TRIP ${(m/1000).toFixed(2)} km`}
 function gearLabel(p){return p.park?'P':p.gear<0?'R':!p.gear?'N':manualMode()?'M'+p.gear:'D'}
@@ -1070,7 +1098,7 @@ window.addEventListener('pagehide',persist);
 function step(dt){const p=player,{bike,scooter,wheels,brake,lamp,blink}=car.userData;time+=dt;let old={...p},gas=held('KeyW','ArrowUp'),foot=held('KeyS','ArrowDown'),back=held('Space'),manual=manualMode(),clutch=manual&&held('ShiftLeft','ShiftRight'),wet=mission.wet,grip=wet?.7:1;
  if(p.gear<0&&p.reversePedal)[gas,foot]=[foot,gas];
  if(gesture){foot=gesture.brake;gas=gesture.gas&&!foot&&p.gear>0}
- let input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6,response=speed<6?2.4:speed<25?4.2:2.6;p.steer+=(input*clamp(1.15-speed/180,.55,1)-p.steer)*min(1,dt*response);let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9][p.type];
+ let input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6,response=speed<6?2.4:speed<25?4.2:2.6;p.steer+=(input*clamp(1.15-speed/180,.55,1)-p.steer)*min(1,dt*response);let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9,4.8,4.4,9.5][p.type];
  if(cycling()){maxV=7.5;power=1.72;fuel=100;pedalling(car,p,dt,gas&&!foot)}else if(manual&&p.gear>0)maxV=gearCaps[p.gear];maxV*=1-damageLevel()*.008;
  let accel=gas&&fuel>0&&!clutch&&!p.park?(p.gear===-1?-3:p.gear>0&&p.v<maxV?power*(1-.32*abs(p.v)/maxV):0):0;
  p.v+=accel*dt;let drag=.32+.009*p.v*p.v+(foot?(bike?6.8:9.6)*grip:0)+(back?(bike?4.4:12)*grip:0);p.v=Math.sign(p.v)*max(0,abs(p.v)-drag*dt);if(p.gear===-1)p.v=max(-7,p.v);if(p.park)p.v=0;
@@ -1648,8 +1676,8 @@ function spawnStreetTraffic(){
  for(const t of streetFleet){streetScene.remove(t.g);removeCar(t.g)}streetFleet=[];
  const density=Number($('pickerTraffic').value);if(!density)return;
  // Kachiguda mix: mostly two-wheelers and autos, a city bus or two and few cars.
- const spacing=density===2?17:31,types=[5,14,8,6,0,7,14,5,10,9,14,8,1,6,14,7,10,5,13,14];
-  for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?['#1c2e7a','#b3262b'][+(i>12)]:type===8?'#1e2124':type===6?['#7a5236','#5c6166','#b6babd'][i%3]:type===7?['#1e2124','#a3222c','#1e2124'][i%3]:type===5?['#b6babd','#1e2124','#eeeeea','#a3222c'][i%4]:type===9?'#6e1620':type<5?['#eeeeea','#b6babd','#eeeeea','#a3222c','#5c6166'][i%5]:paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
+ const spacing=density===2?17:31,types=[5,14,8,17,0,7,14,5,10,9,14,18,1,6,14,16,10,5,13,14];
+  for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?['#1c2e7a','#b3262b'][+(i>12)]:type===8?'#1e2124':type===6?['#7a5236','#5c6166','#b6babd'][i%3]:type===7?['#1e2124','#a3222c','#1e2124'][i%3]:type===5?['#b6babd','#1e2124','#eeeeea','#a3222c'][i%4]:type===9?'#6e1620':type<5||type===16||type===17?['#eeeeea','#b6babd','#eeeeea','#a3222c','#5c6166','#1f4f8f'][i%6]:type===18?['#1e2124','#1f4f8f','#1e2124'][i%3]:paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
    g.visible=false;streetFleet.push({g,flow,d:floor(i/2)*spacing+(flow===1?14:9),speed:(density===2?4:6)+rand(i)*3,span:spacing*(density===2?10:6),v:0})}
 }
 // In free exploration AI follows the street graph, not a player route. Only join shared OSM vertices.
@@ -4191,9 +4219,9 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  const input=gesture?gesture.steer:r.drag||Number(r.right)-Number(r.left);r.steer+=(input-r.steer)*min(1,dt*(input?6:11));roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
  if(r.loaded){
    const reverse=r.gear<0,gas=gesture?gesture.gas&&!reverse:reverse?r.brake:r.gas||r.auto,brake=gesture?gesture.brake:(reverse?r.gas:r.brake)||r.handbrake;
-   const top=[120,120,120,120,120,85,90,100,120,120,27,120,80][save.model]/3.6,cap=reverse?4:manualMode()?min(top,gearCaps[r.gear]):top;
+   const top=[120,120,120,120,120,85,90,100,120,120,27,120,80,120,120,110][save.model]/3.6,cap=reverse?4:manualMode()?min(top,gearCaps[r.gear]):top;
    if(brake&&!r.wasBraking&&abs(r.v)>3)motionKick(r,abs(r.v));r.wasBraking=brake;
-   const power=[4.3,4.7,3.9,5.1,7.2,3.2,3.3,4.4,6,5,1.55,6.4,4.9][save.model]*(1-.52*min(1,abs(r.v)/top));
+   const power=[4.3,4.7,3.9,5.1,7.2,3.2,3.3,4.4,6,5,1.55,6.4,4.9,4.6,4.2,6.5][save.model]*(1-.52*min(1,abs(r.v)/top));
    r.v=(reverse?-1:1)*clamp(abs(r.v)+dt*(brake?(cycling()?-4.5:-8):gas?power:cycling()?-.42:-1.15),0,min(r.offroad?offroadTop:Infinity,cap*(1-damageLevel()*.005)));
   if(cycling()&&reverse)r.v=max(-1.2,r.v);
   const distance=r.v*dt;let delta=distance*Math.tan(r.steer*(bike?.49:.61)/(1+.012*r.v*r.v))/(cycling()?1.09:bike?1.28:2.55);
@@ -4405,7 +4433,7 @@ function home(){
  pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='setup';menu.scrollTop=0;preview();
  const next=missions.find(m=>!save.best[m.i])||missions.at(-1);
  const vehicles=[...rideVehicles,[11,'EV Hatch',rideVehicles[0][2]],[12,'EV Scooter',rideVehicles[1][2]]];
- if(!vehicles.some(([id])=>id===save.model))vehicles.push([save.model,'Custom',rideVehicles[save.model<5?0:save.model===6?1:2][2]]);
+ if(!vehicles.some(([id])=>id===save.model))vehicles.push([save.model,'Custom',rideVehicles[save.model<5||save.model===13||save.model===14?0:save.model===6?1:2][2]]);
  menu.innerHTML=`<header><h1>DEVU <em>DRIVE</em></h1><div class="row">${btn('Controls','help()')}${btn('Settings','settings()')}</div></header>
  <section class="rideBox" aria-labelledby="rideTitle">
   <h2 id="rideTitle"><small>Kachiguda · Hyderabad</small>Set up your ride</h2>

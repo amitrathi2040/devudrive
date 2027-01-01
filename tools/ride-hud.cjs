@@ -1,4 +1,4 @@
-// node tools/ride-hud.cjs [--capture BASE_SHA] with Chrome and playwright-core.
+// node tools/ride-hud.cjs [--capture BASE_SHA | --capture-phone DIRECTORY] with Chrome and playwright-core.
 // Regression cases for the compact ride panel, optional tips and mini-map (#95).
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync}=require('node:fs');
@@ -14,6 +14,7 @@ const server=createServer((req,res)=>{
  res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
 });
 const desktop={viewport:{width:1280,height:800}},phone={viewport:{width:412,height:915},hasTouch:true,isMobile:true};
+const phoneSizes=[['small-portrait',320,568],['small-landscape',568,320],['large-portrait',430,739],['large-landscape',739,430],['reference-portrait',360,780],['reference-landscape',915,412]];
 async function open(browser,options,base=false){
  const page=await browser.newPage(options);
  const errors=[];page.on('pageerror',e=>{if(!errors.length)console.error(e);errors.push(e.message)});
@@ -27,8 +28,10 @@ async function open(browser,options,base=false){
 const visible=page=>page.evaluate(()=>[...document.querySelectorAll('#guidance button,#guidance select')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden').map(e=>e.id||e.textContent.trim()));
 async function check(browser){
  let {page,errors}=await open(browser,desktop);
+ assert(await page.locator('#cluster').isVisible());
+ assert(!(await page.locator('#phoneSpeed').isVisible()));
  const panel=await page.evaluate(()=>{const g=$('guidance').getBoundingClientRect();return {h:g.height,map:$('exploreMap').getAttribute('aria-label')}});
- const compact=['dismount','Map','moreControls'];
+ const compact=['dismount','rideMap','moreControls'];
  assert.deepEqual(await visible(page),compact);
  assert(panel.h<150,`panel ${panel.h}px`);
  const labels=panel.map.split('. ').at(-1).split(', ').filter(Boolean);
@@ -63,16 +66,76 @@ async function check(browser){
  const settingsText=await page.evaluate(()=>{settings();return menu.textContent});
  assert(/Driving tips\s*Off/.test(settingsText),'Settings shows the tips toggle');
  console.log(`#95 tips: "${tip.text.replace('Hide tips','')}" then "${next.replace('Hide tips','')}" · Hide tips persists · Profile and Settings toggles`);
- assert.deepEqual(errors,[]);await page.close();
+ assert.deepEqual(errors,[]);
 
- // Touch: ⋯ is a full-size target and the dashboard never covers the pedals.
- for(const [w,h] of [[412,915],[360,780],[915,412],[1024,768]]){
-  ({page,errors}=await open(browser,{viewport:{width:w,height:h},hasTouch:true,isMobile:true}));
-   const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','cruise'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=(id==='dismount'?44:40),top===e||e.contains(top)]}));
-  for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
+ const screenshots=process.argv[2]==='--capture-phone'&&process.argv[3];
+ await page.close();
+ if(screenshots){
+  mkdirSync(screenshots,{recursive:true});
+  ({page,errors}=await open(browser,desktop));
+  await page.screenshot({path:`${screenshots}/after-desktop.jpg`,quality:87});
   assert.deepEqual(errors,[]);await page.close();
  }
-  console.log('#95 touch: Walk, ⋯, Brake, Drive and Cruise reachable at 412×915, 360×780, 915×412 and 1024×768');
+
+ for(const [name,w,h] of phoneSizes){
+  ({page,errors}=await open(browser,{viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:1}));
+  const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','roadWheel'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=44,top===e||e.contains(top),r.width*r.height]}));
+  for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
+  const speed=page.locator('#phoneSpeed');
+  assert(await speed.isVisible());
+  const box=await speed.boundingBox(),coverage=(hits.reduce((area,hit)=>area+hit[3],0)+box.width*box.height)/(w*h);
+  assert(coverage<.16,`HUD hit boxes cover ${(100*coverage).toFixed(1)}% of ${w}×${h}`);
+  const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','rideTip'];
+  for(const id of secondary)assert(!(await page.locator(`#${id}`).isVisible()),`${id} visible with the menu closed`);
+  if(screenshots&&!name.startsWith('reference'))await page.screenshot({path:`${screenshots}/after-${name}.jpg`,quality:87});
+  const more=page.locator('#moreControls');
+  if(name==='small-landscape'){
+   await page.evaluate(()=>{trip.v=5;trip.refresh=0});
+   await page.waitForFunction(()=>$('phoneSpeed').firstElementChild.textContent!=='0');
+   assert(!(await page.locator('#dismount').isVisible()),'Walk is contextual, not a moving control');
+  }
+  await more.tap();
+  for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap']){
+   const item=await page.locator(`#${id}`).boundingBox();assert(item&&item.width>=44&&item.height>=44,`${id} menu hit area`);
+  }
+  assert(!(await page.locator('#holdGas').isVisible()),'pedals inactive behind menu');
+  if(name==='small-landscape'){
+   const spot=await page.evaluate(()=>[trip.x,trip.z]);await page.waitForTimeout(250);
+   assert.deepEqual(await page.evaluate(()=>[trip.x,trip.z]),spot,'menu pauses driving');
+   if(screenshots)await page.screenshot({path:`${screenshots}/after-menu-landscape.jpg`,quality:87});
+   await page.evaluate(()=>{save.manual=true;controlMode()});
+   await page.getByRole('button',{name:'Gear +',exact:true}).tap();
+   await page.waitForFunction(()=>$('phoneTripStats').textContent.startsWith('Gear M2'));
+   await page.getByText('Settings & tips',{exact:true}).tap();
+   const sound=page.getByText('Engine & road audio',{exact:true});
+   await sound.tap();assert.equal(await page.evaluate(()=>save.sound),false);
+   await sound.tap();assert.equal(await page.evaluate(()=>save.sound),true);
+  }
+  await page.locator('#phoneMap').tap();
+  assert.equal(await page.locator('#exploreMap').getAttribute('aria-expanded'),'true');
+  await page.locator('#exploreMap').press('Escape');
+  assert.equal(await more.getAttribute('aria-expanded'),'false');
+  assert(await page.locator('#holdGas').isVisible());
+  assert.deepEqual(errors,[]);await page.close();
+  console.log(`#152 ${w}×${h}: 44px targets, ${(coverage*100).toFixed(1)}% hit-box coverage, menu and map reachability`);
+ }
+ page=await browser.newPage({...phone,viewport:{width:739,height:430}});
+ errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);
+ await page.selectOption('#rideTo',{label:'Jagdish Market, Abids'});
+ await page.getByRole('button',{name:/Start ride/}).tap();
+ await page.waitForFunction(()=>trip?.loaded&&/· \d+ m/.test($('direction').textContent));
+ const cue=page.locator('#direction');
+ assert(await cue.isVisible());assert.match(await cue.innerText(),/· \d+ m/);
+ if(screenshots)await page.screenshot({path:`${screenshots}/after-learn-landscape.jpg`,quality:87});
+ // Exercise the same transition an arriving Learn driver uses.
+ await page.evaluate(()=>finishRoute(trip));
+ await page.getByRole('button',{name:'Test my memory'}).tap();
+ await page.waitForFunction(()=>trip?.loaded&&trip.memory&&$('direction').textContent==='Memory run');
+ assert(!(await cue.isVisible()),'Memory hides turn directions');
+ assert(await page.locator('#holdGas').isVisible());
+ assert.deepEqual(errors,[]);await page.close();
+ console.log('#152 phone Learn shows a compact distance cue; Test my memory starts without it');
 }
 const round=Math.round;
 async function views(browser,base){

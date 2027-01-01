@@ -29,6 +29,8 @@ async function explore(browser,width,height,touch){
  const dismount=page.locator('#dismount');
  const walk=()=>action('f',dismount);
  const swap=page.locator('#swap'),map=page.locator('#exploreMap');
+ const more=page.locator('#moreControls'),compactPhone=touch&&width<=767;
+ async function openMore(){if(await more.getAttribute('aria-expanded')==='false')await more.tap()}
  assert.equal(await dismount.innerText(),touch?'Walk':'Walk · F');
  assert.ok(await dismount.isVisible());
  assert.equal(await page.locator('#moreControls').getAttribute('aria-expanded'),'false');
@@ -70,20 +72,22 @@ async function explore(browser,width,height,touch){
  assert.match(await page.locator('#vehicleStatus').textContent(),/parked/i);
  async function maps(){
   const before=await pose();
+  if(compactPhone)await openMore();
   await action('m',button(/^Map$/));
   await page.locator('#roamPanel').waitFor();
   assert.deepEqual(await page.evaluate(()=>positionMarker.getLngLat().toArray()),before.position);
   if(touch)await button(/^Find me$/).tap();else await button(/^Find me$/).click();
   await action('m',button(/^Resume$/));assert.deepEqual(await pose(),before);
   if(!touch)await map.focus();
-  await action('Enter',map);assert.equal(await map.getAttribute('aria-expanded'),'true');
+  if(compactPhone){await openMore();await page.locator('#phoneMap').tap()}else await action('Enter',map);
+  assert.equal(await map.getAttribute('aria-expanded'),'true');
   await action('Escape',map);assert.equal(await map.getAttribute('aria-expanded'),'false');
   assert.deepEqual(await pose(),before);
  }
  await shot('walking');
  await maps();await move(true);await walk();assert.deepEqual(await pose(),start);
  report(`${width}x${height} ${touch?'touch':'keyboard'} | compact Walk ${metres.toFixed(2)} m, far refusal, return + reentry PASS`);
- if(touch)await page.locator('#moreControls').tap();
+ if(touch)await openMore();
  else{
   await page.locator('#moreControls').click();
   await page.locator('#guideView').focus();await press('Shift+F');
@@ -103,6 +107,7 @@ async function explore(browser,width,height,touch){
     }
    }
    await maps();
+   if(compactPhone)await openMore();
    if((await pose()).look)await action('e',page.locator('#glance button').last());
    const next=await page.evaluate(()=>options[(options.indexOf(save.model)+1)%options.length]);
    if(touch)await swap.selectOption(String(next));else await press('v');

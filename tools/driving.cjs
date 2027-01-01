@@ -45,7 +45,7 @@ async function drive(reduce){
     return pitch.toFixed(4);
   }
   if(!reduce){
-    const limits=[120,120,120,120,120,85,90,100,120,120,27,120,80],launches=[];
+    const limits=[120,120,120,120,120,85,90,100,120,120,27,120,80,120,120,110],launches=[];
     check(limits.length===models.length,'missing vehicle benchmark');
     for(const [id,limit] of limits.entries()){
       const r=reset(id);tick(60);const launch=r.v*3.6;

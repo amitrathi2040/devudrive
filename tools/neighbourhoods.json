@@ -261,6 +261,562 @@
     "clearance": 1.16,
     "closest": 1.06
    }
+  ],
+  "views": [
+   [
+    355695964,
+    "dmart-side-street"
+   ],
+   [
+    281764103,
+    "station-lane"
+   ]
+  ]
+ },
+ {
+  "id": 2,
+  "name": "Station Road west: Kachiguda Station Road toward Maheshwari Parmeshwari Mall",
+  "bounds": [
+   2000,
+   -1400,
+   2600,
+   -800
+  ],
+  "cells": "200 m cells x 10-12, z -7 to -5 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "mall",
+   "stationMarket"
+  ],
+  "widths": {
+   "28110958": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.55,
+    "samples": 255
+   },
+   "142301217": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.34,
+    "samples": 124
+   },
+   "281764024": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.79,
+    "samples": 48
+   },
+   "281764054": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.79,
+    "samples": 42
+   },
+   "281764060": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.96,
+    "samples": 31
+   },
+   "281764070": {
+    "width": 3.93,
+    "estimate": 5.4,
+    "clearance": 2.27,
+    "samples": 50
+   },
+   "281764073": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.71,
+    "samples": 32
+   },
+   "281764092": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.98,
+    "samples": 58
+   },
+   "281764107": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.34,
+    "samples": 34
+   },
+   "281764128": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.04,
+    "samples": 267
+   },
+   "310300109": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.12,
+    "samples": 67
+   },
+   "355689200": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.75,
+    "samples": 16
+   },
+   "355689791": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.23,
+    "samples": 39
+   },
+   "355690531": {
+    "width": 4.44,
+    "estimate": 5.4,
+    "clearance": 2.52,
+    "samples": 20
+   },
+   "355692840": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.87,
+    "samples": 64
+   },
+   "355694693": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.27,
+    "samples": 26
+   },
+   "355697703": {
+    "width": 3.94,
+    "estimate": 5.4,
+    "clearance": 2.27,
+    "samples": 31
+   },
+   "355699269": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.64,
+    "samples": 36
+   },
+   "355699691": {
+    "width": 4.1,
+    "estimate": 5.4,
+    "clearance": 2.35,
+    "samples": 51
+   },
+   "355700026": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.2,
+    "samples": 38
+   },
+   "355703308": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.98,
+    "samples": 31
+   },
+   "355703640": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.27,
+    "samples": 26
+   },
+   "355705031": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.59,
+    "samples": 115
+   },
+   "355706431": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.38,
+    "samples": 94
+   },
+   "355706629": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.36,
+    "samples": 24
+   },
+   "355706824": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 21
+   },
+   "355707383": {
+    "width": 4.94,
+    "estimate": 5.4,
+    "clearance": 2.77,
+    "samples": 128
+   },
+   "355707596": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.39,
+    "samples": 36
+   },
+   "355707834": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.08,
+    "samples": 44
+   },
+   "355708367": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.8,
+    "samples": 93
+   },
+   "363208524": {
+    "width": 4.42,
+    "estimate": 5.4,
+    "clearance": 2.51,
+    "samples": 34
+   },
+   "398639708": {
+    "width": 4.25,
+    "estimate": 5.4,
+    "clearance": 2.42,
+    "samples": 23
+   },
+   "399627214": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.63,
+    "samples": 38
+   },
+   "399627219": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.79,
+    "samples": 41
+   },
+   "419174032": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.56,
+    "samples": 83
+   },
+   "550410802": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.35,
+    "samples": 22
+   },
+   "822820673": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.83,
+    "samples": 22
+   },
+   "824655344": {
+    "width": 4.65,
+    "estimate": 5.4,
+    "clearance": 2.62,
+    "samples": 77
+   },
+   "995461020": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.27,
+    "samples": 18
+   },
+   "995462023": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.9,
+    "samples": 12
+   },
+   "1119782850": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.86,
+    "samples": 44
+   },
+   "1119782851": {
+    "width": 4.3,
+    "estimate": 5.4,
+    "clearance": 2.45,
+    "samples": 25
+   },
+   "1201006293": {
+    "width": 3.21,
+    "estimate": 5.4,
+    "clearance": 1.91,
+    "samples": 19
+   },
+   "1201010483": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.65,
+    "samples": 26
+   },
+   "1243379642": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.54,
+    "samples": 5
+   },
+   "1243379643": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.63,
+    "samples": 3
+   },
+   "1283599805": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.58,
+    "samples": 16
+   },
+   "1331875528": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.61,
+    "samples": 21
+   },
+   "1455140031": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.56,
+    "samples": 39
+   },
+   "1455140032": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.77,
+    "samples": 29
+   },
+   "1541209589": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.29,
+    "samples": 41
+   },
+   "1541209590": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.71,
+    "samples": 9
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 28110958,
+    "name": "",
+    "clearance": 1.55,
+    "closest": 0.85
+   },
+   {
+    "way": 142301217,
+    "name": "",
+    "clearance": 1.34,
+    "closest": 1.03
+   },
+   {
+    "way": 281764024,
+    "name": "",
+    "clearance": 0.79,
+    "closest": 0.75
+   },
+   {
+    "way": 281764060,
+    "name": "",
+    "clearance": 0.96,
+    "closest": 0.8
+   },
+   {
+    "way": 281764092,
+    "name": "",
+    "clearance": 0.98,
+    "closest": 0.31
+   },
+   {
+    "way": 281764107,
+    "name": "",
+    "clearance": 0.34,
+    "closest": 0.11
+   },
+   {
+    "way": 281764128,
+    "name": "",
+    "clearance": 1.04,
+    "closest": 0.33
+   },
+   {
+    "way": 310300109,
+    "name": "",
+    "clearance": 1.12,
+    "closest": 0.51
+   },
+   {
+    "way": 355689200,
+    "name": "",
+    "clearance": 0.75,
+    "closest": 0.69
+   },
+   {
+    "way": 355689791,
+    "name": "",
+    "clearance": 1.23,
+    "closest": 1.07
+   },
+   {
+    "way": 355692840,
+    "name": "",
+    "clearance": 0.87,
+    "closest": 0.59
+   },
+   {
+    "way": 355694693,
+    "name": "",
+    "clearance": 1.27,
+    "closest": 0.64
+   },
+   {
+    "way": 355699269,
+    "name": "",
+    "clearance": 0.64,
+    "closest": 0.56
+   },
+   {
+    "way": 355700026,
+    "name": "",
+    "clearance": 1.2,
+    "closest": 0.69
+   },
+   {
+    "way": 355703308,
+    "name": "",
+    "clearance": 0.98,
+    "closest": 0.63
+   },
+   {
+    "way": 355703640,
+    "name": "",
+    "clearance": 1.27,
+    "closest": 0.91
+   },
+   {
+    "way": 355705031,
+    "name": "",
+    "clearance": 1.59,
+    "closest": 0.64
+   },
+   {
+    "way": 355706431,
+    "name": "",
+    "clearance": 1.38,
+    "closest": 0.6
+   },
+   {
+    "way": 355706629,
+    "name": "",
+    "clearance": 1.36,
+    "closest": 1.14
+   },
+   {
+    "way": 355707596,
+    "name": "",
+    "clearance": 0.39,
+    "closest": 0.18
+   },
+   {
+    "way": 355707834,
+    "name": "",
+    "clearance": 1.08,
+    "closest": 0.89
+   },
+   {
+    "way": 419174032,
+    "name": "",
+    "clearance": 1.56,
+    "closest": 1.09
+   },
+   {
+    "way": 550410802,
+    "name": "",
+    "clearance": 1.35,
+    "closest": 1.21
+   },
+   {
+    "way": 995461020,
+    "name": "",
+    "clearance": 1.27,
+    "closest": 1.11
+   },
+   {
+    "way": 995462023,
+    "name": "",
+    "clearance": 0.9,
+    "closest": 0.73
+   },
+   {
+    "way": 1119782850,
+    "name": "",
+    "clearance": 0.86,
+    "closest": 0.32
+   },
+   {
+    "way": 1243379642,
+    "name": "",
+    "clearance": 0.54,
+    "closest": 0.11
+   },
+   {
+    "way": 1243379643,
+    "name": "",
+    "clearance": 0.63,
+    "closest": 0.2
+   },
+   {
+    "way": 1283599805,
+    "name": "",
+    "clearance": 0.58,
+    "closest": 0.55
+   },
+   {
+    "way": 1455140031,
+    "name": "",
+    "clearance": 0.56,
+    "closest": 0.48
+   },
+   {
+    "way": 1541209589,
+    "name": "",
+    "clearance": 1.29,
+    "closest": 1.22
+   },
+   {
+    "way": 1541209590,
+    "name": "",
+    "clearance": 0.71,
+    "closest": 0.65
+   }
+  ],
+  "views": [
+   [
+    281764070,
+    "mall-route-lane"
+   ],
+   [
+    281764054,
+    "station-road-west-lane"
+   ]
   ]
  }
 ]

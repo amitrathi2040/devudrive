@@ -172,9 +172,19 @@ async function check(browser,name,options){
  assert.deepEqual(await page.evaluate(()=>({state,back:!$('backToRide').hidden,v:trip.v,gas:trip.gas})),{state:'plan',back:true,v:0,gas:false},'the planner offers Back to ride with the vehicle stopped');
  if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.id),'backToRide','keyboard focus lands on Back to ride');
  const box2=await page.locator('#backToRide').boundingBox();if(options.hasTouch)assert.ok(box2.height>=44,`Back to ride is ${box2.height}px tall`);
+ if(!options.hasTouch){
+  await page.click('#changeCity');assert.equal(await page.evaluate(()=>!$('atlas').hidden),true);
+  await page.keyboard.press('KeyM');assert.deepEqual(await page.evaluate(()=>[state,!$('atlas').hidden]),['plan',true],'M in the map chooser does not resume the ride');
+  await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>[state,$('atlas').hidden,!$('backToRide').hidden]),['plan',true,true],'Esc closes the map chooser and stays on the planner');
+  await page.locator('#backToRide').focus();
+ }
  assert.equal(await page.evaluate(()=>{const t=trip;trip={...t};syncBackToRide();const hidden=$('backToRide').hidden;trip=t;syncBackToRide();return hidden}),true,'planning another trip removes Back to ride');
  if(options.hasTouch)await page.locator('#backToRide').click({noWaitAfter:true});else await page.keyboard.press('Escape');
  assert.deepEqual(await page.evaluate(()=>({state,x:+trip.x.toFixed(2),z:+trip.z.toFixed(2),travel:trip.travel,back:!$('backToRide').hidden})),{state:'ride',...paused,back:false},'Back to ride keeps position and progress');
+ // A planner left scrolled down (e.g. by a custom route preview) still reveals Back to ride on the next pause.
+ await page.evaluate(()=>{const p=$('planner');p.hidden=false;p.scrollTop=p.scrollHeight;p.hidden=true;editTrip()});
+ assert.ok(await page.evaluate(()=>{const b=$('backToRide').getBoundingClientRect(),p=$('planner').getBoundingClientRect();return !$('backToRide').hidden&&b.top>=p.top-1&&b.bottom<=p.bottom+1}),'Back to ride is scrolled into view');
+ await page.evaluate(()=>backToRide());assert.equal(await page.evaluate(()=>state),'ride');
  if(options.hasTouch)await page.locator('#moreControls').click({noWaitAfter:true});
  await page.locator('#rideHome').click({noWaitAfter:true});
  assert.equal(await page.evaluate(()=>state),'home');

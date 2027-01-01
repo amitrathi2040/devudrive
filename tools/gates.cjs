@@ -47,9 +47,11 @@ const server=gameServer();
   }
 
   // Drive the parks preset through Municipal Park's permissive lift gate (node 11142873787), then
-  // restore the old closed gate as a control.
+  // restore the old closed gate as a control. Simulated traffic is off for both drives (#315): otherwise a
+  // traffic car the real-time loop happened to place in the lane could stop the car at 63 m, short of the bar.
   const drive=async closed=>page.evaluate(async closed=>{
-   const at='25577,-18920';
+   const at='25577,-18920',traffic=$('pickerTraffic').value;
+   $('pickerTraffic').value='0';
    if(closed){localMap.openGates=localMap.openGates.filter(g=>String(g)!==at);localMap.gates.push(at.split(',').map(Number));for(const c of localMap.cells.values())for(const e of c)if(e.key==='openGates'&&String(e.item)===at)e.key='gates'}
    startSnapshot(routeSnapshot(localRides.find(s=>s[0]==='parks')),false);
    const r=trip;r.camera=1;
@@ -60,9 +62,10 @@ const server=gameServer();
    for(let i=0;i<360;i++){clock+=1/30;driveTrip(1/30);gated||=r.gated;
     let best=1e9,d=0;for(let s=20;s<90;s+=.5){const [x,z]=worldPoint(locationAt(s)),q=hypot(r.x-x,r.z-z);if(q<best){best=q;d=s}}
     far=Math.max(far,d);const [u,v]=worldPoint(locationAt(d+4));r.heading=Math.atan2(u-r.x,-(v-r.z));if(far>65)break}
-   r.gas=false;return {gated,far:round(far),gates:r.gates.length}
+   r.gas=false;$('pickerTraffic').value=traffic;return {gated,far:round(far),gates:r.gates.length,traffic:streetFleet.length}
   },closed);
   const parks=await drive(false);
+  assert.equal(parks.traffic,0,'parks gate drive runs without simulated traffic');
   assert(!parks.gated&&parks.far>65,`parks: car passes the open lift gate ${JSON.stringify(parks)}`);
   if(capture){mkdirSync(out,{recursive:true})}
   const shot=async(name,pos)=>{

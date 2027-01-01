@@ -775,7 +775,7 @@ function commuterWheels(g,spec){return spec.wheels.map(({rim,radius,tyre,ring},i
 })}
 const UP=new V(0,1,0);
 function placeLimb(m,a,b,r){const d=b.clone().sub(a),len=d.length();m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(UP,d.divideScalar(len||1));m.scale.set(r,len,r)}
-function commuterRider(g,spec,scooter,body,seed){const contact={arms:[],soles:[],hip:spec.seat+.07-.105};
+function commuterRider(g,spec,scooter,body,seed){const group=new T.Group();g.add(group);g=group;const contact={group,arms:[],soles:[],hip:spec.seat+.07-.105};
  const seat=spec.seat,hipZ=scooter?.135:.17,lean=scooter?.055:.16,neckZ=hipZ-lean,R=k=>rand(seed*613+k),mixed=seed!==undefined;
  // Traffic riders vary in clothing, gloves and cargo; the player's own rider keeps the default look.
  const jacket=!mixed?scooter?0x117974:0x324c69:[0x117974,0x324c69,0x6b2f2a,0x3c4a2e,0x7a6a55,0x2b2b2e,0xe9e5de,0x9b1c22,0xc9a45c,0x5b465c][floor(R(1)*10)];
@@ -855,14 +855,15 @@ function bicycle(g,body,brake,lamp,blink,hero){
  for(const s of [-1,1])frame([s*.06,.338,.545],bb,.015);frame([.072,.375,.55],[.072,.416,.055],.006,ink);frame([.072,.3,.55],[.072,.22,.055],.006,ink);
  mesh(g,ink,0,.952,.19,.092,.048,.163,ball);mesh(g,silver,.07,.318,.055,.1,.016,.1,cyl).rotation.z=PI/2;
  frame([-.35,1.03,-.37],[.35,1.03,-.37],.016,ink);mesh(g,lamp,0,1.03,-.4,.083,.055,.05);mesh(g,brake,0,.85,.22,.08,.045,.035);
+ const rider=new T.Group();g.add(rider);const riderFrame=(a,b,r,c)=>tube(rider,c,r,new V(...a),new V(...b));
  const legs=[];for(const s of [-1,1]){
   frame([s*.23,1.03,-.37],[s*.35,1.03,-.37],.028,rubber);
-  frame([s*.18,1.39,-.08],[s*.28,1.15,-.19],.069,0x215675);frame([s*.28,1.15,-.19],[s*.29,1.04,-.37],.048,0x955a39);
-  legs.push({s,hip:new V(.115*s,.98,.14),thigh:frame(bb,seat,.083,ink),shin:frame(bb,seat,.055,0x875039),arm:frame(bb,seat,.015,silver),shoe:mesh(g,0xf6f2dc,0,0,0,.115,.075,.22)})
+  riderFrame([s*.18,1.39,-.08],[s*.28,1.15,-.19],.069,0x215675);riderFrame([s*.28,1.15,-.19],[s*.29,1.04,-.37],.048,0x955a39);
+  legs.push({s,hip:new V(.115*s,.98,.14),thigh:riderFrame(bb,seat,.083,ink),shin:riderFrame(bb,seat,.055,0x875039),arm:frame(bb,seat,.015,silver),shoe:mesh(rider,0xf6f2dc,0,0,0,.115,.075,.22)})
  }
- mesh(g,0x215675,0,1.221,.025,.229,.345,.16,ball).rotation.x=-.45;mesh(g,0xeff05e,0,1.3,.186,.34,.056,.035).rotation.x=-.45;
- mesh(g,0xa1694c,0,1.61,-.155,.12,.144,.127,ball);mesh(g,body,0,1.706,-.16,.149,.105,.178,ball);for(let i=-1;i<2;i++)mesh(g,ink,i*.067,1.785,-.15,.014,.018,.086,ball);
- g.userData={bike:true,bicycle:true,body,brake,lamp,blink,wheels,legs,d:1.77,w:.71};pedalPose(g,0);g.traverse(o=>{if(o.isMesh)o.castShadow=hero});scene.add(g);return g
+ mesh(rider,0x215675,0,1.221,.025,.229,.345,.16,ball).rotation.x=-.45;mesh(rider,0xeff05e,0,1.3,.186,.34,.056,.035).rotation.x=-.45;
+ mesh(rider,0xa1694c,0,1.61,-.155,.12,.144,.127,ball);mesh(rider,body,0,1.706,-.16,.149,.105,.178,ball);for(let i=-1;i<2;i++)mesh(rider,ink,i*.067,1.785,-.15,.014,.018,.086,ball);
+ g.userData={bike:true,bicycle:true,body,brake,lamp,blink,wheels,legs,rider,d:1.77,w:.71};pedalPose(g,0);g.traverse(o=>{if(o.isMesh)o.castShadow=hero});scene.add(g);return g
 }
 function pedalPose(g,angle){for(const leg of g.userData.legs){const {s,hip}=leg,foot=new V(s*.13,.318+.161*s*cos(angle),.055+.161*s*sin(angle)),knee=hip.clone().lerp(foot,.5);knee.z-=Math.sqrt(max(0,.432**2-hip.distanceToSquared(foot)/4));alignTube(leg.thigh,hip,knee);alignTube(leg.shin,knee,foot);alignTube(leg.arm,new V(s*.08,.318,.055),foot);leg.shoe.position.copy(foot);leg.shoe.position.y+=.03}}
 const glass=new T.MeshStandardMaterial({color:0x243847,metalness:.65,roughness:.12}),rubber=0x15191c;
@@ -1154,8 +1155,8 @@ function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g
  part(rubber,0,.6,-d/2,w*.53,.29,.04);part(0xdfe7ed,0,.64,d/2,.52,.15,.035);part(rubber,0,.49,d/2,w*.86,.06,.04);part(0xafb9c0,0,.85,d/2,.17,.06,.05);
  if(big){part(body,0,1.77,.4,w,2,d-.8);part(glass,0,1.95,-3,w*.91,1,.35)}if(type===12){part(0x2340cf,-.32,1.68,0,.64,.18,.28);part(0xe62c33,.32,1.68,0,.64,.18,.28)}
  }
- const merged=[...mergeStatic(g,[...wheels,...(fork?[fork.pivot,...fork.arms.map(a=>a.forearm)]:[])]),...wheels.flatMap(wheel=>mergeStatic(wheel,wheel.userData.caliper?[wheel.userData.caliper]:[])),...(fork?mergeStatic(fork.bar,[wheels[0]]):[])];
- g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,fork,contact,pegs:frame?.userData.pegs,seatTop:spec?.seat,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
+ const merged=[...mergeStatic(g,[...wheels,...(contact?[contact.group]:[]),...(fork?[fork.pivot]:[])]),...wheels.flatMap(wheel=>mergeStatic(wheel,wheel.userData.caliper?[wheel.userData.caliper]:[])),...(contact?mergeStatic(contact.group,contact.arms.flatMap(a=>a.forearm?[a.forearm]:[])):[]),...(fork?mergeStatic(fork.bar,[wheels[0],...fork.arms.map(a=>a.hand)]):[])];
+ g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,fork,contact,rider:contact?.group,pegs:frame?.userData.pegs,seatTop:spec?.seat,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
  addRegistration(g,id,electric,big||auto||type===13);scene.add(g);return g}
 const gripAt=new V();
 function steerFork(fork,a){fork.bar.rotation.y=a;fork.bar.updateMatrix();fork.pivot.updateMatrix();
@@ -1920,6 +1921,7 @@ function streetModels(){
   city.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&state==='ride'&&!inNeighborhood(trip.position))dirtyCity=true});
  }
  if(streetCar){streetScene.remove(streetCar);removeCar(streetCar)}streetCar=selectedVehicle();streetScene.add(streetCar);
+ rebuildSavedPlaces();
  for(const m of photoModels){streetScene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose()}
  photoModels=personal.map(s=>{const tex=new T.TextureLoader().load(s.url);tex.colorSpace=T.SRGBColorSpace;
  const wall=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));wall.site=s;wall.visible=false;streetScene.add(wall);return wall});
@@ -1940,16 +1942,22 @@ function trafficGraph(r){const links=new Map(),edges=[];r.closedEdges=0;
  const key=p=>`${round(p[0]*10)}:${round(p[1]*10)}`;
  for(const s of r.driveways){if(s.len<.3||s.w<4)continue;
   for(const dir of s.oneway?[1]:[1,-1]){const start=dir===1?s.a:[s.a[0]+s.dx,s.a[1]+s.dz],dx=dir*s.dx/s.len,dz=dir*s.dz/s.len;
-   const edge={start,dx,dz,len:s.len,w:s.w,next:key([start[0]+s.len*dx,start[1]+s.len*dz])},k=key(start);
+   const edge={start,dx,dz,len:s.len,w:s.w,properties:s.properties,next:key([start[0]+s.len*dx,start[1]+s.len*dz])},k=key(start);
    if(laneThroughBuilding(r.solidAt,s,start,dx,dz,min(1.65,s.w*.24))){r.closedEdges=(r.closedEdges||0)+1;continue}
    if(!links.has(k))links.set(k,[]);links.get(k).push(edge);edges.push(edge)
   }
  }
- r.links=links;r.edges=edges
+ r.links=links;r.edges=edges;
+ // A rebuild can close a lane under a bus; keep buses whose lanes survive so they don't vanish on every refresh.
+ const live=new Map(edges.map(e=>[key(e.start)+'>'+e.next,e]));
+ for(const t of streetFleet){const kept=e=>{const n=e&&live.get(key(e.start)+'>'+e.next);return !e||n&&trafficFits(n,t.g.userData)};
+  if(t.g.userData.type===10&&t.edge&&!(kept(t.edge)&&kept(t.turn?.next)&&kept(t.plan?.next))){t.g.visible=false;t.edge=null;t.turn=null;t.plan=null}}
 }
-function trafficTurn(edge,next){
+function trafficFits(edge,shape){return edge.w>=max(shape.w*2+.45,shape.type===10?7:0)&&!(shape.type===10&&['no','private'].includes(edge.properties?.bus))}
+function trafficTurn(edge,next,shape){
  const cross=edge.dx*next.dz-edge.dz*next.dx,dot=edge.dx*next.dx+edge.dz*next.dz;
- const signal=dot<.94?Math.sign(cross):0,radius=min(8,edge.len*.45,next.len*.45);
+ const signal=dot<.94?Math.sign(cross):0,bus=shape?.type===10,radius=min(bus?12:8,edge.len*.45,next.len*.45);
+ if(shape&&(!trafficFits(edge,shape)||!trafficFits(next,shape))||bus&&signal&&radius<10)return null;
  if(signal&&radius<max(min(1.65,edge.w*.24),min(1.65,next.w*.24))+1)return null;
  return {edge,next,radius,signal}
 }
@@ -1986,22 +1994,24 @@ function rightTurnYield(t,dt){
 function roamingTraffic(r,dt){
  for(const [i,t] of streetFleet.entries()){
   const p=t.g.position;
+  if(t.edge&&(!trafficFits(t.edge,t.g.userData)||t.turn&&!trafficFits(t.turn.edge,t.g.userData))){t.g.visible=false;t.edge=null;t.turn=null;t.plan=null}
   // Recovery and street rebuilds can replace a vehicle's edge mid-turn.
-  if(t.plan&&t.plan.edge!==t.edge)t.plan=null;
+  if(t.plan&&(t.plan.edge!==t.edge||!trafficFits(t.plan.next,t.g.userData)))t.plan=null;
   if(t.turn&&t.turn.next!==t.edge)t.turn=null;
   if(t.g.visible&&clock<t.yieldUntil){trafficIndicator(t);t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
   if(!t.edge||hypot(p.x-r.x,p.z-r.z)>140){
    t.g.visible=false;t.edge=null;t.turn=null;t.plan=null;
-   for(let n=0;n<24&&r.edges.length;n++){const s=r.edges[floor(rand(i*217+n+floor(clock))*r.edges.length)],d=s.len*.4,off=min(1.65,s.w*.24),x=s.start[0]+s.dx*d+s.dz*off,z=s.start[1]+s.dz*d-s.dx*off;
+   const eligible=r.edges.filter(s=>trafficFits(s,t.g.userData));
+   for(let n=0;n<24&&eligible.length;n++){const s=eligible[floor(rand(i*217+n+floor(clock))*eligible.length)],d=s.len*.4,off=min(1.65,s.w*.24),x=s.start[0]+s.dx*d+s.dz*off,z=s.start[1]+s.dz*d-s.dx*off;
     // Admit only on a legal graph lane, on mapped ground, clear of buildings and other vehicles.
-    if(s.w<t.g.userData.w*2+.45||hypot(x-r.x,z-r.z)<24||hypot(x-r.x,z-r.z)>110||streetFleet.some(o=>o.g.visible&&hypot(o.g.position.x-x,o.g.position.z-z)<11))continue;
+    if(!trafficFits(s,t.g.userData)||hypot(x-r.x,z-r.z)<24||hypot(x-r.x,z-r.z)>110||streetFleet.some(o=>o.g.visible&&hypot(o.g.position.x-x,o.g.position.z-z)<11))continue;
     if(r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195])||!footprintClear(r.solidAt,x,z,Math.atan2(s.dx,-s.dz),t.g.userData.w,t.g.userData.d))continue;
     t.edge=s;t.progress=d;t.v=t.speed*.6;break
    }
    if(!t.edge)continue
   }
   if(!t.turn&&!t.plan){
-   const options=(r.links.get(t.edge.next)||[]).filter(s=>s.w>t.g.userData.w*2&&s.dx*t.edge.dx+s.dz*t.edge.dz>-.85).map(s=>trafficTurn(t.edge,s)).filter(Boolean);
+   const options=(r.links.get(t.edge.next)||[]).filter(s=>trafficFits(s,t.g.userData)&&s.dx*t.edge.dx+s.dz*t.edge.dz>-.85).map(s=>trafficTurn(t.edge,s,t.g.userData)).filter(Boolean);
    t.plan=options[floor(rand(i+floor(clock))*options.length)]||null
   }
   trafficIndicator(t);
@@ -3216,7 +3226,7 @@ function nameBoard(name,x,z,rotation){
 // © OpenStreetMap contributors (ODbL), see docs/review/transit/README.md.
 // One mapped running rail per corridor; microdegrees from 78.4 E, 17.3 N.
 function buildMetro(cx,cz){
- const lines=district.userData.metro=[];
+ const lines=district.userData.metro=[],supports=district.userData.supports=[];
  const project=([x,y])=>worldPoint([78.4+x/1e6,17.3+y/1e6]);
  function corridor(color,height,points,stations){
   const spans=[];let length=0,near=false;
@@ -3245,15 +3255,10 @@ function buildMetro(cx,cz){
    }
   }
   if(!near)return;
+  // Support spots are estimates (#208); buildStreets moves each off the carriageways before drawing it (#263).
   for(let d=12;d<length;d+=26){
-   const {x,z,angle}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>270)continue;
-   // Straddle the lower line on the stacked approach to MGBS.
-   if(height===17&&d<310){
-    for(const side of [-7,7])mesh(district,0xbcbab2,x+side*cos(angle),7.5,z-side*sin(angle),1.8,15,2).rotation.y=angle;
-    mesh(district,0x98968f,x,14.65,z,16,1.2,2.5).rotation.y=angle;continue
-   }
-   mesh(district,0xbcbab2,x,(height-2)/2,z,1.8,height-2,2).rotation.y=angle;
-   mesh(district,0x98968f,x,height-2.35,z,7.6,1.2,2.5).rotation.y=angle
+   const {x,z}=metroPoint(spans,d);if(hypot(x-cx,z-cz)>270)continue;
+   supports.push({spans,d,length,height,portal:height===17&&d<310})
   }
   for(const [name,lon,lat] of stations){
    const [x,z]=project([lon,lat]);if(hypot(x-cx,z-cz)>310)continue;
@@ -3771,6 +3776,33 @@ function buildStreets(cx,cz){
    }
   }
  }
+ // Place each estimated Metro support clear of every carriageway and footprint: nearest spot along the span,
+ // or sideways under its crosshead. A support with no clear spot is left out rather than drawn in a lane (#263).
+ function metroSupports(){
+  const out=[],clearOf=(px,pz,a)=>streets.every(k=>distanceFrom(k,px,pz)>=k.w/2+1.45)&&footprintClear(trip.solidAt,px,pz,a,1.8,2);
+  for(const {spans,d,length,height,portal} of district.userData.supports||[]){
+   let spot=null;
+   // Under the crosshead first; failing that, a verge column with the crosshead cantilevered back to the deck.
+   for(const sides of portal?[[0]]:[[0,1,-1,2,-2,2.8,-2.8],[4,-4,5.5,-5.5,7,-7,8.5,-8.5,10,-10]]){
+    for(const along of [0,2,-2,4,-4,6,-6,8,-8,10,-10,12,-12]){
+     if(d+along<0||d+along>length)continue;
+     const {x,z,angle}=metroPoint(spans,d+along),nx=cos(angle),nz=-sin(angle);
+     for(const side of sides){
+      const legs=(portal?[-7,7]:[side]).map(o=>[x+o*nx,z+o*nz]);
+      if(legs.every(([px,pz])=>clearOf(px,pz,angle))){spot={x,z,nx,nz,angle,side,legs};break}
+     }
+     if(spot)break
+    }
+    if(spot)break
+   }
+   if(!spot)continue;
+   const {x,z,nx,nz,angle,side,legs}=spot;
+   for(const [px,pz] of legs){mesh(district,0xbcbab2,px,portal?7.5:(height-2)/2,pz,1.8,portal?15:height-2,2).rotation.y=angle;out.push({x:px,z:pz,w:1.8,d:2,a:angle})}
+   const reach=abs(side)>2.8?side+Math.sign(side)*.9:0,from=-Math.sign(side)*3.8,mid=reach?(from+reach)/2:0;
+   mesh(district,0x98968f,x+mid*nx,portal?14.65:height-2.35,z+mid*nz,portal?16:reach?abs(reach-from):7.6,1.2,2.5).rotation.y=angle
+  }
+  return out
+ }
  function surface(verts,tex,material,shades){if(!verts.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));if(tex)geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));if(shades)geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));geo.computeVertexNormals();const obj=new T.Mesh(geo,material);obj.castShadow=!!shades;obj.receiveShadow=true;district.add(obj)}
   surface(shoulders,edgeUV,edgeMaterial);surface(roofs,null,roofMaterial);surface(shadeVerts,shadeUV,contactShade);
  if(parkedTyres.length){const tyres=new T.InstancedMesh(commuters[7].wheels[0].tyre,mat(rubber),parkedTyres.length);parkedTyres.forEach((matrix,i)=>tyres.setMatrixAt(i,matrix));tyres.castShadow=true;district.add(tyres,plateMesh(parkedPlates))}
@@ -3786,7 +3818,7 @@ function buildStreets(cx,cz){
  }
  for(const [trade,list] of boards){const group=new T.InstancedMesh(unitPlane,tradeBoard(trade),list.length);list.forEach((m,i)=>group.setMatrixAt(i,m));group.name='Estimated trade boards';district.add(group)}
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}
- trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);trip.solidAt=footprintIndex(trip.solid);trip.propAt=propIndex(props.concat(trip.boardPosts||[]));
+ trip.driveways=localData?streets.filter(s=>!s.restricted):streets.concat([...near]);trip.solidAt=footprintIndex(trip.solid);const pillars=trip.pillars=metroSupports();trip.pillarAt=propIndex(pillars);trip.propAt=propIndex(props.concat(trip.boardPosts||[],pillars));
  trip.fronts=fronts;streetPeople();trafficGraph(trip);trip.lastBuild=clock;dirtyCity=false
  // People tied to places: shopkeepers, customers, errands between shops, bus-stop queues and tea groups.
  function streetPeople(){
@@ -3850,8 +3882,14 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
  }
  if(!r.loaded){$('turnCue').hidden=false;$('turnPath').removeAttribute('d')}
  if(!r.loaded){$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
+ const occupied=!r.walking;streetCar.userData.rider&&(streetCar.userData.rider.visible=occupied);
+ // Fork steering reparents the hands away from the rider group.
+ for(const arm of streetCar.userData.fork?.arms||[])arm.hand.visible=occupied;
+ for(const marker of savedPlaceModels)marker.visible=!r.memory&&hypot(marker.position.x-x,marker.position.z-z)<130;
  roadSun.target.position.set(x,0,z);roadSun.position.set(x+26,55,z+32);streetCar.visible=[0,3,4].includes(r.camera);streetCar.position.set(x,.05,z);streetCar.rotation.y=-h-r.steer*.1;streetCar.rotation.z=bike?-r.steer*.22*min(1,abs(r.v)/5):0;streetCar.userData.brake.color.set(r.brake||r.waiting?0xff1717:0x961517);rollWheels(streetCar,(r.travel-(streetCar.userData.travel??r.travel))*(r.v<0?-1:1),-r.steer*(bike?.25:.55));streetCar.userData.travel=r.travel;
  const [back,up,pitch]=[[bike?5.5:7.6,bike?2.5:3.1,-.215],[0,bike?1.66:1.38,-.065],[-1.2,1.2,-.05],[2,26,-1.44],[-7,2.6,-.2]][r.camera];eye.position.set(x-sin(h)*back,up,z+cos(h)*back);eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<1?83:63;eye.updateProjectionMatrix();eye.rotation.order='YXZ';eye.rotation.set(pitch,-h-r.steer*.055+(r.camera===4?PI:0),0);
+ const markerWidth=min(260,innerWidth*.55)*2/(innerHeight*eye.projectionMatrix.elements[5]);
+ for(const marker of savedPlaceModels)marker.scale.set(markerWidth,markerWidth*160/768,1);
  const elapsed=clock-r.bumpAt,bump=-sin(elapsed*32)*Math.exp(-elapsed*8)*r.bumpSize;streetCar.position.y+=bump;eye.position.y+=bump*(r.camera===1?1:.5);eye.rotation.x+=bump*.16;
  if(r.look){let az=h+r.look*1.4,tilt=.14;
   const station=r.sites?.find(s=>s.id===238196320);if(station){const dx=station.mx-x,dz=station.mz-z,d=hypot(dx,dz);if(d<48&&Math.sign(dx*cos(h)+dz*sin(h))===r.look){az=Math.atan2(dx,-dz);tilt=Math.atan2(7,d+2)}}
@@ -3880,7 +3918,24 @@ const regions=[[78.4987,17.3899],[77.5946,12.9716],[80.2707,13.0827],[72.8777,19
 const favoritesKey='devu-places-v1';let favorites=[];
 try{favorites=JSON.parse(localStorage.getItem(favoritesKey)||'[]').filter(f=>typeof f.name==='string'&&regions[f.region]&&Array.isArray(f.pos)&&f.pos.length===2&&f.pos.every(Number.isFinite))}catch{favorites=[]}
 const favorite=name=>favorites.find(f=>f.name.toLowerCase()===name.toLowerCase());
-function keepPlaces(list){try{localStorage.setItem(favoritesKey,JSON.stringify(list));favorites=list;renderPlaces();return true}catch{statusText('Could not save. Allow browser storage and try again.');return false}}
+let savedPlaceModels=[];
+function rebuildSavedPlaces(){
+ for(const marker of savedPlaceModels){marker.removeFromParent();marker.material.map.dispose();marker.material.dispose()}
+ savedPlaceModels=[];if(!streetScene||!trip)return;
+ for(const f of favorites.filter(f=>f.region===$('region').selectedIndex)){
+  const map=texture(768,160,c=>{c.fillStyle='#07151cf5';c.fillRect(0,0,768,160);c.fillStyle='#d1ff48';c.font='bold 54px system-ui';c.textAlign='center';c.fillText('★ '+f.name,384,66,736);c.fillStyle='#effffc';c.font='28px system-ui';c.fillText('Saved place · appearance unverified',384,125,736)});
+  const marker=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,sizeAttenuation:false})),[x,z]=worldPoint(f.pos);
+  marker.name=f.name;marker.position.set(x,2.6,z);marker.visible=false;streetScene.add(marker);savedPlaceModels.push(marker)
+ }
+}
+function nearbySavedPlace(r){
+ if(r.memory)return '';
+ let name='',distance=95;
+ for(const f of favorites.filter(f=>f.region===$('region').selectedIndex)){const [x,z]=worldPoint(f.pos),d=hypot(x-r.x,z-r.z);if(d<distance){distance=d;name='★ '+f.name+' · '+round(d)+' m · saved place'}}
+ return name
+}
+function keepPlaces(list){try{localStorage.setItem(favoritesKey,JSON.stringify(list));favorites=list}catch{statusText('Could not save. Allow browser storage and try again.');return false}
+ renderPlaces();if(state==='ride'&&trip?.loaded){rebuildSavedPlaces();trip.refresh=0;driveTrip(0)}return true}
 let editing=-1;
 const placeRoots=new Map(),icons={Home:'M3 11L12 3l9 8v10h-6v-7H9v7H3z',School:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v9',Grocery:'M2 4h3l3 12h11l3-9H6M9 20h1m8 0h1'};
 function PlaceCard({name,action}){
@@ -4280,7 +4335,7 @@ const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';
 wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3>
  <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin"> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
- <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
+ <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites. Saves a named marker, not a rebuilt facade.</div>
  <div id="wrongHelp">Choose an option or type a note. A note alone saves as Other.</div>
  <textarea id="wrongNote" aria-label="Optional report note" aria-describedby="wrongHelp" maxlength="200" rows="2" placeholder="What is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
@@ -4569,7 +4624,7 @@ function streetHud(r){
  road.dataset.label=r.memory?'MEMORY':(r.walking?'ON FOOT · ':r.offroad?'OPEN GROUND · ':'')+(info.name?(pick.gap>0?'BESIDE STREET':'ON THIS STREET')+fallback:info.detail?'UNNAMED LANE · CROSS STREET':'AREA');
  const text=info.name?shown.text:info.detail||info.title;
  if(road.textContent!==text||road.firstElementChild?.lang!==shown.lang){const span=document.createElement('span');span.lang=info.name?shown.lang:'en';span.textContent=text;road.replaceChildren(span)}
- $('landmark').textContent=[info.name&&info.detail,info.place].filter(Boolean).join(' · ')
+ $('landmark').textContent=[nearbySavedPlace(r),info.name&&info.detail,info.place].filter(Boolean).join(' · ')
 }
 function straightDistance(r,pick){return `${round(hypot(pick.q.x-r.x,pick.q.z-r.z))} m straight line from you`}
 function inspectionLabel(r,pick,info){
@@ -4681,7 +4736,7 @@ function drawExploreMap(r,x,z){
   const picked=large?r.inspected:null,info=roadContext(r,picked||here);
  let nearby=false;
  if(!r.memory&&(large||r.explore)){
-  const saved=favorites.map(f=>{const [mx,mz]=worldPoint(f.pos);return {x:mx,z:mz,d:hypot(mx-x,mz-z),name:'★ '+f.name,saved:true}});
+  const saved=favorites.filter(f=>f.region===$('region').selectedIndex).map(f=>{const [mx,mz]=worldPoint(f.pos);return {x:mx,z:mz,d:hypot(mx-x,mz-z),name:'★ '+f.name,saved:true}});
   for(const p of saved.sort(byDistance))if(label(p,false)){nearby=true;if(!large)break}
  }
  dashboardMap.classList.toggle('nearby',nearby);
@@ -4770,6 +4825,8 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
   // Entering a median is blocked; a vehicle already overlapping one (spawn, rebuild) may drive out.
   if(!r.blocked&&r.medianAt){const {w,d}=streetCar.userData;
    if(r.medianAt(x,z,r.heading+delta,w,d,.05)&&!r.medianAt(r.x,r.z,r.heading,w,d,.05)){r.blocked=true;r.surface='divider'}}
+  if(!r.blocked&&r.pillarAt){const {w,d}=streetCar.userData;
+   if(r.pillarAt(x,z,r.heading+delta,w,d,.05)&&!r.pillarAt(r.x,r.z,r.heading,w,d,.05)){r.blocked=true;r.surface='pillar'}}
   if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){
    const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);
    // Cap wheel spin only after impact handling has seen the incoming speed.
@@ -4810,6 +4867,7 @@ function openGround(r,x,z,h,road){
  if(road.gap>offroadReach)return 'far';
  if(!footprintClear(r.solidAt,x,z,h,w+.3,d+.3,.2))return 'building';
  if(r.medianAt?.(x,z,h,w,d))return 'divider';
+ if(r.pillarAt?.(x,z,h,w,d))return 'pillar';
  if(r.propAt?.(x,z,h,w,d))return 'prop';
  if((r.rails||[]).some(s=>closestOn(s,x,z).d<s.w/2+reach))return 'rail';
  if(r.paths.some(s=>closestOn(s,x,z).d<s.w/2+reach*.6))return 'path';
@@ -4818,6 +4876,7 @@ function openGround(r,x,z,h,road){
 }
 const surfaceNotes={
  prop:'Something in the way · trees, poles and parked bikes are solid',
+ pillar:'Metro pillar · solid, steer around it',
  divider:'Divider · find an opening to cross',
  open:'Open ground · explore slowly, 15 km/h limit',building:'Building ahead · solid, you can’t drive through',rail:'Railway · keep off the tracks',
  path:'Footpath or steps · for people on foot',people:'People here · find another way',far:'Too far from the street · head back to the road',
@@ -4839,7 +4898,7 @@ function phoneSurfaceNotice(key){
 }
 function surfaceNotice(r){
  const stopped=r.blocked||r.held;
- const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
+ const key=r.blocked&&(r.surface==='divider'||r.surface==='pillar')?r.surface:r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
  if(note){
   if(status.textContent!==note){const text=document.createElement('span');text.className='surface-note';text.textContent=note;status.replaceChildren(text)}

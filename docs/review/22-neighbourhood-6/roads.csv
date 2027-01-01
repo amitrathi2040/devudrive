@@ -1,0 +1,82 @@
+way,name,kind,width,source,metres,frontage
+28110314,,primary,6.3,lanes,115,0.0
+28110316,Narayanaguda Road,primary,6.3,lanes,62,0.0
+28110317,Narayanaguda Road,primary,6.3,lanes,376,0.18
+28110318,,secondary,6.3,lanes,63,0.81
+28110319,Narayanguda Main Road,tertiary,6.8,class,92,0.54
+28110320,Narayanguda Main Road,tertiary,5.3,class,61,0.0
+28110321,,tertiary,5.3,class,30,0.0
+28110962,,residential,5.4,class,78,0.75
+28110963,,residential,5.4,class,83,0.83
+28110968,Narayanguda Flyover,primary,7.8,class,329,0.0
+28111570,,residential,5.4,class,328,0.63
+28668247,,residential,5.4,class,42,0.05
+42127914,Narayanguda Road,tertiary,5.3,class,223,0.38
+53625337,Workshop Lane,residential,4.3,footprints,61,0.19
+280699496,,residential,3.2,footprints,88,1.0
+280699517,,residential,3.25,footprints,143,0.78
+280699520,,residential,5.4,class,128,0.45
+280699530,,residential,3.2,footprints,88,1.0
+280699543,,residential,5.4,class,58,0.27
+280699554,Harivihar Colony Rd,residential,3.59,footprints,344,0.6
+280699559,,residential,3.2,footprints,325,0.84
+280699579,,residential,3.2,footprints,70,0.58
+280699587,,residential,3.2,footprints,193,0.93
+281764020,,residential,5.4,class,15,0.0
+281764045,,residential,3.2,footprints,71,1.0
+281764064,,residential,3.69,footprints,57,0.97
+281764071,,service,4.2,class,59,0.73
+281764096,,residential,3.2,footprints,182,0.53
+281764099,,residential,3.2,footprints,128,0.92
+281764102,,residential,3.66,footprints,147,0.7
+281764110,,residential,5.4,class,114,0.53
+281764111,,residential,5.4,class,141,0.66
+281764139,,residential,3.2,footprints,118,0.95
+281764150,,residential,3.2,footprints,32,1.0
+310463661,Himayat Nagar Road,primary,7.8,class,55,0.0
+310473525,Himayat Nagar Road,primary,7.8,class,73,0.0
+310473526,Narayanguda Flyover,primary,7.8,class,32,0.0
+310473530,Narayanguda Flyover,primary,7.8,class,334,0.0
+310473589,Narayanguda Flyover,primary,7.8,class,32,0.0
+310474521,Narayanguda Road,tertiary,5.3,class,220,0.32
+310474524,Narayanguda Road,tertiary,5.3,class,135,0.57
+310474525,Narayanaguda Road,primary,6.3,lanes,111,0.0
+312174235,Narayanaguda Road,primary,7.8,class,22,0.0
+312540040,,secondary,6.3,lanes,36,0.0
+313328794,Narayanguda Road,tertiary,5.3,class,152,0.37
+313328846,,tertiary,6.8,class,417,0.2
+355688856,,residential,5.4,class,53,0.89
+355689284,,residential,3.2,footprints,35,1.0
+355691396,,residential,4.54,footprints,14,0.62
+355693231,,residential,3.2,footprints,47,0.92
+355694731,,residential,3.2,footprints,12,1.0
+355698555,,residential,5.4,class,220,0.3
+355705422,,residential,3.2,footprints,85,0.6
+355705645,,residential,5.4,class,71,0.81
+355709792,lingampally lane 1,residential,4.26,footprints,33,0.82
+426973460,,residential,3.2,footprints,69,0.94
+747373024,,secondary,6.3,lanes,98,0.26
+747373025,,tertiary,5.3,class,31,0.0
+747373026,Narayanguda Main Road,tertiary,5.3,class,53,0.0
+826361843,,residential,4.94,footprints,25,1.0
+995461019,,residential,3.2,footprints,57,0.52
+1057079069,,residential,5.4,class,164,0.42
+1057079071,Narayanaguda Road,primary,6.3,lanes,561,0.37
+1078499566,,residential,5.4,class,15,0.0
+1078707435,,residential,3.2,footprints,72,0.95
+1188234712,,residential,4.53,footprints,100,0.7
+1188235774,,residential,3.2,footprints,21,1.0
+1189143155,Harivihar Colony Rd,residential,5.4,class,92,0.0
+1189143806,,residential,3.2,footprints,77,0.77
+1201849289,,residential,3.2,footprints,29,0.93
+1238217056,,service,4.2,class,79,0.68
+1238217057,,service,3.2,footprints,67,0.41
+1238217058,,service,4.2,class,54,0.79
+1238217085,,service,4.2,class,60,0.1
+1300168088,,residential,5.4,class,139,0.54
+1300186930,,residential,5.4,class,21,0.0
+1318820135,Narayanaguda Road,primary,6.3,lanes,29,0.0
+1318820136,Narayanaguda Road,primary,6.3,lanes,54,0.0
+1455124863,,service,3.2,footprints,101,0.75
+1455133527,,residential,3.2,footprints,53,0.85
+1523447199,,primary_link,10,class,12,0.43

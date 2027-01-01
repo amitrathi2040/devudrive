@@ -2,6 +2,8 @@
 
 ## Required images for every PR
 
+For Devu Drive bug reports from Slack, keep the issue-first workflow and place repository-named task channels in the existing **Project Devu Drive** sidebar section whenever the host supports that action. Do not require the reporter to repeat the project placement request. If the host cannot edit the sidebar, report that limitation explicitly rather than claiming the channel was moved.
+
 Before merge **or closure**, add real images directly to the description. Include before and after screenshots for UI changes and a phone screenshot for responsive work. For data, tests, or docs, show a map, diagram, rendered document, or actual check output. Caption each image and state any limitations. Do not use placeholders or only a comment.
 
 Attach through GitHub’s description editor, or commit public, sanitized images under `docs/review/<topic>/` and use `![Descriptive caption](https://raw.githubusercontent.com/amitrathi2040/devudrive/FULL_COMMIT_SHA/docs/review/topic/file.jpg)`. Verify the preview and links. The Actions check validates Markdown image references on open, edit, and update. It cannot stop someone manually closing a PR, so the author must check before closing, too.

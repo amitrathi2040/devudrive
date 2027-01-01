@@ -4567,7 +4567,8 @@ function nearbyDividerWays(r){
  return [...new Set(medianPieces(r.mapStreets||[],near,r.x,r.z).filter(p=>hypot(p.x-r.x,p.z-r.z)<25).flatMap(p=>p.ways))];
 }
 function reportWrong(r){
- if(!r?.loaded)return;r.gas=r.brake=false;const spot=wrongSpot(r),position=r.position?.slice();
+ // Gestures stop as they did when this button lived in #mobility, so nothing drives behind the dialog (#354).
+ if(!r?.loaded)return;if(gesture)stopGesture();r.gas=r.brake=false;const spot=wrongSpot(r),position=r.position?.slice();
  wrongForm.reset();wrongChoice();
  $('wrongWhere').textContent=`${spot.street||'Unnamed street'} · ${spot.lat}, ${spot.lon}${spot.turn?' · next: '+spot.turn:''}`;$('wrongNote').value='';
  $('wrongDownload').textContent=`Download reports (${wrongReports().length})`;$('wrongDownload').disabled=!wrongReports().length;

@@ -83,8 +83,11 @@ async function check(browser){
  // #345: desktop opens Wrong here? without ⋯, adds no shortcut, and releases focus so Space brakes after the dialog closes.
  assert.equal(await page.locator('#wrongHere').getAttribute('aria-keyshortcuts'),null,'Wrong here? has no keyboard shortcut');
  if(await page.evaluate(()=>$('guidance').classList.contains('more')))await page.click('#moreControls');
+ await page.evaluate(()=>{beginGesture('drag');gesture.gas=true});
+ assert(await page.evaluate(()=>gesture?.gas===true),'drag gesture is driving');
  await page.click('#wrongHere');
  assert(await page.locator('#wrongDialog').isVisible(),'Wrong here? opens from the compact panel');
+ assert.deepEqual(await page.evaluate(()=>({gesture:!!gesture,gas:trip.gas})),{gesture:false,gas:false},'Wrong here? stops gesture driving behind the dialog');
  await page.keyboard.press('Escape');
  assert(!(await page.locator('#wrongDialog').isVisible()),'Escape closes Wrong here?');
  assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'wrongHere','Wrong here? releases focus so Space brakes');

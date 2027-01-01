@@ -1281,5 +1281,304 @@
    ]
   ],
   "kerbTolerance": 0.015
+ },
+ {
+  "id": 4,
+  "name": "Station market west: the stationMarket route west of the mall",
+  "bounds": [
+   400,
+   -1400,
+   1000,
+   -800
+  ],
+  "cells": "200 m cells x 2-4, z -7 to -5 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "stationMarket"
+  ],
+  "widths": {
+   "170860194": {
+    "width": 4.2,
+    "estimate": 5.4,
+    "clearance": 2.4,
+    "samples": 74
+   },
+   "280684161": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.66,
+    "samples": 60
+   },
+   "280684162": {
+    "width": 4.96,
+    "estimate": 5.4,
+    "clearance": 2.78,
+    "samples": 80
+   },
+   "280684179": {
+    "width": 3.44,
+    "estimate": 5.4,
+    "clearance": 2.02,
+    "samples": 24
+   },
+   "280684185": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.7,
+    "samples": 32
+   },
+   "280684224": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.6,
+    "samples": 37
+   },
+   "280684261": {
+    "width": 3.88,
+    "estimate": 5.4,
+    "clearance": 2.24,
+    "samples": 89
+   },
+   "280684264": {
+    "width": 4.81,
+    "estimate": 5.4,
+    "clearance": 2.71,
+    "samples": 73
+   },
+   "280684267": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.51,
+    "samples": 70
+   },
+   "355702336": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.47,
+    "samples": 18
+   },
+   "355708190": {
+    "width": 3.73,
+    "estimate": 5.4,
+    "clearance": 2.16,
+    "samples": 71
+   },
+   "419169689": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 50
+   },
+   "419169692": {
+    "width": 4.05,
+    "estimate": 5.4,
+    "clearance": 2.32,
+    "samples": 28
+   },
+   "419169693": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.6,
+    "samples": 26
+   },
+   "419169696": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 28
+   },
+   "419169700": {
+    "width": 3.69,
+    "estimate": 5.4,
+    "clearance": 2.15,
+    "samples": 36
+   },
+   "419169701": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 41
+   },
+   "419169705": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.59,
+    "samples": 40
+   },
+   "419169706": {
+    "width": 4.39,
+    "estimate": 5.4,
+    "clearance": 2.5,
+    "samples": 35
+   },
+   "419169708": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.8,
+    "samples": 31
+   },
+   "419169710": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 106
+   },
+   "694281023": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.63,
+    "samples": 82
+   },
+   "826361846": {
+    "width": 3.7,
+    "estimate": 4.2,
+    "clearance": 2.15,
+    "samples": 24
+   },
+   "1189095845": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.43,
+    "samples": 60
+   },
+   "1189113754": {
+    "width": 3.26,
+    "estimate": 4.2,
+    "clearance": 1.93,
+    "samples": 33
+   },
+   "1189139569": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.83,
+    "samples": 54
+   },
+   "1237405154": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.0,
+    "samples": 21
+   },
+   "1353309607": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.85,
+    "samples": 16
+   },
+   "1425765357": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.23,
+    "samples": 66
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 280684267,
+    "name": "",
+    "clearance": 1.51,
+    "closest": 1.33
+   },
+   {
+    "way": 355702336,
+    "name": "",
+    "clearance": 1.47,
+    "closest": 1.1
+   },
+   {
+    "way": 419169689,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169693,
+    "name": "",
+    "clearance": 0.6,
+    "closest": 0.59
+   },
+   {
+    "way": 419169696,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169701,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169705,
+    "name": "",
+    "clearance": 0.59,
+    "closest": 0.53
+   },
+   {
+    "way": 419169708,
+    "name": "",
+    "clearance": 0.8,
+    "closest": 0.73
+   },
+   {
+    "way": 694281023,
+    "name": "",
+    "clearance": 0.63,
+    "closest": 0.35
+   },
+   {
+    "way": 1189095068,
+    "name": "",
+    "clearance": 1.59,
+    "closest": 1.3
+   },
+   {
+    "way": 1189095845,
+    "name": "",
+    "clearance": 1.43,
+    "closest": 1.29
+   },
+   {
+    "way": 1189139569,
+    "name": "",
+    "clearance": 0.83,
+    "closest": 0.53
+   },
+   {
+    "way": 1237405154,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 1425765357,
+    "name": "Fateh sultan lane",
+    "clearance": 1.23,
+    "closest": 1.0
+   }
+  ],
+  "views": [
+   [
+    419169710,
+    "jagdish-market-road"
+   ],
+   [
+    280684161,
+    "station-market-lane"
+   ]
+  ]
  }
 ]

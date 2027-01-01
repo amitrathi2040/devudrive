@@ -50,6 +50,14 @@ The area covers 200 m cells x 7–9 and z −7 to −5, west of neighbourhood 2 
 - The 115 samples (1.4%) are short building jogs on 14 lanes that are mostly already at the 3.2 m floor; 90% of each lane clears, because the rule uses the 10th percentile. Narrowing further would break the shared floor, so the manifest records `kerbTolerance: 0.015` for this hood instead of changing the rule. `neighbourhood.cjs` uses 1% for hoods without it.
 - Building frontage lines 50% of public road length.
 
+## Neighbourhood 4: station market west
+
+The area covers 200 m cells x 2–4 and z −7 to −5, around Jagdish Market road. It's the busiest block not yet covered, with about 1.17 km of the stationMarket route. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-4/).
+
+- 29 minor ways now have fitted widths. 24 residential lanes went from 5.4 m to 3.2–5.0 m, and five 4.2 m lanes went to 3.2–3.7 m. The route stays on the unchanged main roads.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 325 to 21 of 5,718, away from alignment leads. That is within the default 1%, so no `kerbTolerance` is recorded. On the 14 alignment-lead lanes it fell from 872 to 711.
+- Building frontage lines 41% of public road length.
+
 ## What this doesn't establish
 
 - Footprints are traced from imagery and can be offset. The fitted widths are estimates from mapped walls, not surveyed kerbs.

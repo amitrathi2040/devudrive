@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Azure's v1 tag is a stale 2021 commit; @v1 resolves to the v1 branch, so keep the pin manual.
+    ignore:
+      - dependency-name: Azure/static-web-apps-deploy
     groups:
       github-actions:
         patterns: ['*']

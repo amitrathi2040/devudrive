@@ -2425,5 +2425,256 @@
     "parks-west-short-lane"
    ]
   ]
+ },
+ {
+  "id": 7,
+  "name": "Station market gap: the stationMarket route between neighbourhoods 4 and 3",
+  "bounds": [
+   1000,
+   -1400,
+   1400,
+   -800
+  ],
+  "cells": "200 m cells x 5-6, z -7 to -5 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "stationMarket"
+  ],
+  "widths": {
+   "117258893": {
+    "width": 3.98,
+    "estimate": 5.4,
+    "clearance": 2.29,
+    "samples": 130
+   },
+   "117259313": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.37,
+    "samples": 9
+   },
+   "280684156": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.95,
+    "samples": 34
+   },
+   "280684168": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.16,
+    "samples": 31
+   },
+   "280684181": {
+    "width": 4.54,
+    "estimate": 5.4,
+    "clearance": 2.57,
+    "samples": 30
+   },
+   "280684205": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.9,
+    "samples": 48
+   },
+   "280684243": {
+    "width": 3.47,
+    "estimate": 5.4,
+    "clearance": 2.04,
+    "samples": 54
+   },
+   "299189031": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.26,
+    "samples": 37
+   },
+   "299189033": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.8,
+    "samples": 29
+   },
+   "299189037": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.71,
+    "samples": 25
+   },
+   "355688067": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.31,
+    "samples": 87
+   },
+   "355695025": {
+    "width": 4.73,
+    "estimate": 5.4,
+    "clearance": 2.67,
+    "samples": 47
+   },
+   "355709448": {
+    "width": 3.61,
+    "estimate": 5.4,
+    "clearance": 2.1,
+    "samples": 67
+   },
+   "694217159": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.46,
+    "samples": 42
+   },
+   "822787145": {
+    "width": 3.58,
+    "estimate": 5.4,
+    "clearance": 2.09,
+    "samples": 26
+   },
+   "822787146": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.57,
+    "samples": 35
+   },
+   "826361845": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.91,
+    "samples": 45
+   },
+   "1210726344": {
+    "width": 3.24,
+    "estimate": 5.4,
+    "clearance": 1.92,
+    "samples": 27
+   },
+   "1210726345": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.74,
+    "samples": 27
+   },
+   "1274059390": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.51,
+    "samples": 20
+   },
+   "1545083408": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.16,
+    "samples": 75
+   },
+   "1557765909": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.19,
+    "samples": 50
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 117259313,
+    "name": "",
+    "clearance": 1.37,
+    "closest": 1.34
+   },
+   {
+    "way": 280684156,
+    "name": "",
+    "clearance": 0.95,
+    "closest": 0.84
+   },
+   {
+    "way": 280684168,
+    "name": "",
+    "clearance": 1.16,
+    "closest": 1.02
+   },
+   {
+    "way": 299189031,
+    "name": "",
+    "clearance": 1.26,
+    "closest": 0.17
+   },
+   {
+    "way": 299189037,
+    "name": "",
+    "clearance": 0.71,
+    "closest": 0.61
+   },
+   {
+    "way": 355688067,
+    "name": "",
+    "clearance": 1.31,
+    "closest": 0.65
+   },
+   {
+    "way": 694217159,
+    "name": "",
+    "clearance": 1.46,
+    "closest": 1.05
+   },
+   {
+    "way": 822787146,
+    "name": "",
+    "clearance": 1.57,
+    "closest": 1.21
+   },
+   {
+    "way": 826361845,
+    "name": "",
+    "clearance": 0.91,
+    "closest": 0.65
+   },
+   {
+    "way": 1274059390,
+    "name": "",
+    "clearance": 1.51,
+    "closest": 1.28
+   },
+   {
+    "way": 1545083408,
+    "name": "",
+    "clearance": 0.67,
+    "closest": 0.51
+   },
+   {
+    "way": 1545083408,
+    "name": "",
+    "clearance": 1.16,
+    "closest": 0.85
+   },
+   {
+    "way": 1557765909,
+    "name": "",
+    "clearance": 1.19,
+    "closest": 0.1
+   }
+  ],
+  "views": [
+   [
+    117258893,
+    "station-market-gap-lane"
+   ],
+   [
+    280684243,
+    "station-market-gap-colony-lane"
+   ]
+  ]
  }
 ]

@@ -115,6 +115,7 @@ async function check(browser,name,options){
  await start(page);
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#roamPanel').isVisible(),true,'Esc still opens the street map');
+ assert.deepEqual(await page.evaluate(()=>{resumeRoam();const loaded=trip.loaded;trip.loaded=false;trip.gas=true;trip.left=true;editTrip();trip.loaded=loaded;return [state,trip.gas,trip.left]}),['plan',false,false],'pausing Explore while streets load releases held controls');
  await page.getByRole('button',{name:'Menu',exact:true}).click({noWaitAfter:true});
  await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
  await checkLayout(page);
@@ -166,6 +167,28 @@ async function check(browser,name,options){
  await resume.click({noWaitAfter:true});
  await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000});
  assert.deepEqual(await page.evaluate(()=>[trip.to,trip.memory,Math.round(trip.d||0)]),[practiceTo,true,0],'Resume restarts the same route from its start');
+ // #352: Map/Esc pauses a guided route ride on the planner; Back to ride returns to the same spot.
+ const paused=await page.evaluate(()=>{Object.assign(trip,{x:trip.x+4,travel:25,v:9,gas:true});return {x:+trip.x.toFixed(2),z:+trip.z.toFixed(2),travel:25}});
+ if(options.hasTouch){await page.locator('#moreControls').click({noWaitAfter:true});await page.locator('#rideMap').click({noWaitAfter:true})}else await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>({state,back:!$('backToRide').hidden,v:trip.v,gas:trip.gas})),{state:'plan',back:true,v:0,gas:false},'the planner offers Back to ride with the vehicle stopped');
+ if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.id),'backToRide','keyboard focus lands on Back to ride');
+ const box2=await page.locator('#backToRide').boundingBox();if(options.hasTouch)assert.ok(box2.height>=44,`Back to ride is ${box2.height}px tall`);
+ if(!options.hasTouch){
+  await page.click('#changeCity');assert.equal(await page.evaluate(()=>!$('atlas').hidden),true);
+  await page.keyboard.press('KeyM');assert.deepEqual(await page.evaluate(()=>[state,!$('atlas').hidden]),['plan',true],'M in the map chooser does not resume the ride');
+  await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>[state,$('atlas').hidden,!$('backToRide').hidden]),['plan',true,true],'Esc closes the map chooser and stays on the planner');
+  await page.evaluate(()=>showRides());await page.keyboard.press('KeyM');
+  assert.deepEqual(await page.evaluate(()=>[state,!$('rides').hidden]),['plan',true],'M over the Short rides picker does not resume the ride underneath');
+  await page.evaluate(()=>{$('rides').hidden=true;$('planner').hidden=false});
+  await page.locator('#backToRide').focus();
+ }
+ assert.equal(await page.evaluate(()=>{const t=trip;trip={...t};syncBackToRide();const hidden=$('backToRide').hidden;trip=t;syncBackToRide();return hidden}),true,'planning another trip removes Back to ride');
+ if(options.hasTouch)await page.locator('#backToRide').click({noWaitAfter:true});else await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>({state,x:+trip.x.toFixed(2),z:+trip.z.toFixed(2),travel:trip.travel,back:!$('backToRide').hidden})),{state:'ride',...paused,back:false},'Back to ride keeps position and progress');
+ // A planner left scrolled down (e.g. by a custom route preview) still reveals Back to ride on the next pause.
+ await page.evaluate(()=>{const p=$('planner');p.hidden=false;p.scrollTop=p.scrollHeight;p.hidden=true;editTrip()});
+ assert.ok(await page.evaluate(()=>{const b=$('backToRide').getBoundingClientRect(),p=$('planner').getBoundingClientRect();return !$('backToRide').hidden&&b.top>=p.top-1&&b.bottom<=p.bottom+1}),'Back to ride is scrolled into view');
+ await page.evaluate(()=>backToRide());assert.equal(await page.evaluate(()=>state),'ride');
  if(options.hasTouch)await page.locator('#moreControls').click({noWaitAfter:true});
  await page.locator('#rideHome').click({noWaitAfter:true});
  assert.equal(await page.evaluate(()=>state),'home');

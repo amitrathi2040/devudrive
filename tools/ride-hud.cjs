@@ -28,12 +28,16 @@ async function check(browser){
  assert(await page.locator('#cluster').isVisible());
  assert(!(await page.locator('#phoneSpeed').isVisible()));
  const panel=await page.evaluate(()=>{const g=$('guidance').getBoundingClientRect();return {h:g.height,map:$('exploreMap').getAttribute('aria-label')}});
- const compact=['dismount','rideMap','rideHome','moreControls'];
+ // #345: Wrong here? is the one deliberate exception to #95 and stays in the compact desktop row; everything else waits for ⋯.
+ const compact=['dismount','rideMap','rideHome','wrongHere','moreControls'];
  assert.deepEqual(await visible(page),compact);
+ const row=await page.evaluate(()=>['rideHome','wrongHere','moreControls'].map(id=>{const r=$(id).getBoundingClientRect();return {id,parent:$(id).parentElement.tagName,top:Math.round(r.top),h:Math.round(r.height)}}));
+ for(const b of row)assert.deepEqual([b.parent,b.top],[row[0].parent,row[0].top],`${b.id} sits in the compact header row: ${JSON.stringify(row)}`);
+ assert.equal(row[1].h,row[0].h,'Wrong here? matches the Home button');
  assert(panel.h<150,`panel ${panel.h}px`);
  const labels=panel.map.split('. ').at(-1).split(', ').filter(Boolean);
  assert(labels.length<=4,`small map labels: ${labels}`);
- console.log(`#95 desktop panel ${round(panel.h)} px with Walk, Map, Home and ⋯ · small map ${labels.length} labels`);
+ console.log(`#95/#345 desktop panel ${round(panel.h)} px with Walk, Map, Home, Wrong here? and ⋯ · small map ${labels.length} labels`);
 
  await page.click('#moreControls');
  const expanded=await visible(page);
@@ -76,6 +80,40 @@ async function check(browser){
   await page.keyboard.up('Space');
  }
  console.log('#339 desktop ⋯ Restart restarts Memory and Explore rides from the start');
+ // #345: desktop opens Wrong here? without ⋯, adds no shortcut, and releases focus so Space brakes after the dialog closes.
+ assert.equal(await page.locator('#wrongHere').getAttribute('aria-keyshortcuts'),null,'Wrong here? has no keyboard shortcut');
+ if(await page.evaluate(()=>$('guidance').classList.contains('more')))await page.click('#moreControls');
+ await page.evaluate(()=>{beginGesture('drag');gesture.gas=true});
+ assert(await page.evaluate(()=>gesture?.gas===true),'drag gesture is driving');
+ await page.click('#wrongHere');
+ assert(await page.locator('#wrongDialog').isVisible(),'Wrong here? opens from the compact panel');
+ assert.deepEqual(await page.evaluate(()=>({gesture:!!gesture,gas:trip.gas})),{gesture:false,gas:false},'Wrong here? stops gesture driving behind the dialog');
+ await page.keyboard.press('Escape');
+ assert(!(await page.locator('#wrongDialog').isVisible()),'Escape closes Wrong here?');
+ assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'wrongHere','Wrong here? releases focus so Space brakes');
+ // The gesture check above may leave the car coasting; start from rest so only Space is measured.
+ await page.evaluate(()=>{trip.v=0;trip.travel=7});await page.keyboard.down('Space');
+ assert.deepEqual(await page.evaluate(()=>({handbrake:trip.handbrake,travel:trip.travel,open:$('wrongDialog').open})),{handbrake:true,travel:7,open:false},'Space brakes instead of reopening Wrong here?');
+ await page.keyboard.up('Space');
+ console.log('#345 desktop Wrong here? opens from the compact panel and Space still brakes after it closes');
+ // #354 review: narrow desktops keep the responsive width, so the panel wraps rather than running under the map.
+ {const narrow=await open(browser,{viewport:{width:600,height:800}});
+  const fit=await narrow.page.evaluate(()=>{const g=$('guidance').getBoundingClientRect(),n=$('rideNav').getBoundingClientRect(),m=$('moreControls').getBoundingClientRect(),top=document.elementFromPoint(m.x+m.width/2,m.y+m.height/2);return {right:g.right,map:$('rideNav').hidden?Infinity:n.left,more:$('moreControls').contains(top),wrong:!!$('wrongHere').offsetParent}});
+  assert(fit.right<=fit.map&&fit.more&&fit.wrong,`600×800 panel clears the map with ⋯ and Wrong here? reachable: ${JSON.stringify(fit)}`);
+  assert.deepEqual(narrow.errors,[]);await narrow.page.close();
+  console.log('#354 600×800 desktop panel wraps inside its responsive width and clears the map')}
+ // #354 review: mapped rides use the navigating panel, whose later cap must still allow the one-row 380 px layout.
+ {const mapped=await browser.newPage(desktop),errors=[];mapped.on('pageerror',e=>errors.push(e.message));
+  await mapped.goto(`http://127.0.0.1:${server.address().port}/`);
+  await mapped.getByText('Route practice',{exact:true}).click();await mapped.selectOption('#rideTo','0');
+  await mapped.getByLabel('Explore',{exact:true}).check();await mapped.getByRole('button',{name:/Start ride/}).click();
+  await mapped.waitForFunction(()=>trip?.loaded&&!trip.roam&&state==='ride',null,{timeout:60000});await mapped.waitForTimeout(900);
+  const row=await mapped.evaluate(()=>({navigating:$('local').classList.contains('navigating'),buttons:[...$('guidance').querySelector('header').children].filter(e=>e.tagName==='BUTTON'&&e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.id,r.top+r.height/2]})}));
+  assert(row.navigating,'Explore preset uses the navigating panel');
+  assert.deepEqual(row.buttons.map(b=>b[0]),compact);
+  for(const [id,mid] of row.buttons)assert(Math.abs(mid-row.buttons[0][1])<6,`${id} wraps in the mapped Explore panel: ${JSON.stringify(row.buttons)}`);
+  assert.deepEqual(errors,[]);await mapped.close();
+  console.log('#354 mapped Explore ride keeps Walk, Map, Home, Wrong here? and ⋯ on one row')}
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});
@@ -110,7 +148,7 @@ async function check(browser){
    await checkSurfaceNotice(page,h);
   const box=await speed.boundingBox(),coverage=(hits.reduce((area,hit)=>area+hit[3],0)+box.width*box.height)/(w*h);
   assert(coverage<.16,`HUD hit boxes cover ${(100*coverage).toFixed(1)}% of ${w}×${h}`);
-  const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','rideTip'];
+  const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','wrongHere','rideTip'];
   for(const id of secondary)assert(!(await page.locator(`#${id}`).isVisible()),`${id} visible with the menu closed`);
   if(screenshots&&!name.startsWith('reference'))await page.screenshot({path:`${screenshots}/after-${name}.jpg`,quality:87});
   const more=page.locator('#moreControls');
@@ -120,7 +158,7 @@ async function check(browser){
    assert(!(await page.locator('#dismount').isVisible()),'Walk is contextual, not a moving control');
   }
   await more.tap();
-  for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap']){
+  for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap','wrongHere']){
    const item=await page.locator(`#${id}`).boundingBox();assert(item&&item.width>=44&&item.height>=44,`${id} menu hit area`);
   }
   assert(!(await page.locator('#menuRestart').isVisible()),'phones keep their own Restart, not the desktop one');

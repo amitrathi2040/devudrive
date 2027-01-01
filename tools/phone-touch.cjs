@@ -22,14 +22,22 @@ const centre=(page,id)=>page.evaluate(id=>{const b=$(id).getBoundingClientRect()
   // Android Chrome: hold Drive and steer with a second finger, using real touch events.
   let {browser,ctx,page,errors}=await open('chromium',pw.devices['Pixel 7']);
   const cdp=await ctx.newCDPSession(page),gas=await centre(page,'holdGas'),wheel=await centre(page,'roadWheel');
+  // Touch events stay real, but the ride only advances when stepped, and each wait is for the game to have
+  // seen the input (Chrome delivers touch pointer events on animation frames). Load changes neither (#288).
+  await page.evaluate(()=>{window.tick=driveTrip;driveTrip=()=>{};window.advance=n=>{for(let i=0;i<n;i++){clock+=1/60;tick(1/60)}};
+   roadWheel.addEventListener('pointermove',e=>window.wheelX=e.clientX,true)});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x,y:gas.y,id:1}]});
-  await page.waitForTimeout(700);
+  await page.waitForFunction(()=>trip.gas,null,{timeout:10000}).catch(()=>{});
+  await page.evaluate(()=>advance(42));
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x,y:gas.y,id:1},{x:wheel.x,y:wheel.y,id:2}]});
-  for(let i=1;i<=6;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:gas.x,y:gas.y,id:1},{x:wheel.x-8*i,y:wheel.y,id:2}]});await page.waitForTimeout(30)}
+  for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:gas.x,y:gas.y,id:1},{x:wheel.x-8*i,y:wheel.y,id:2}]});
+  await page.waitForFunction(x=>Math.abs(window.wheelX-x)<.5,wheel.x-48,{timeout:10000}).catch(()=>{});
   const held=await page.evaluate(()=>({gas:trip.gas,drag:trip.drag,kmh:trip.v*3.6}));
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(100);
-  const released=await page.evaluate(()=>({gas:trip.gas,drag:trip.drag}));
-  assert(held.gas&&held.drag<-.9&&held.kmh>3,`touch drive and steer ${JSON.stringify(held)}`);
+  // 48 px left of where the finger landed is past the 45 px full-lock travel.
+  assert(held.gas&&held.drag===-1&&held.kmh>3,`touch drive and steer ${JSON.stringify(held)}`);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForFunction(()=>!trip.gas&&trip.drag===0,null,{timeout:10000}).catch(()=>{});
+  const released=await page.evaluate(()=>{driveTrip=window.tick;return {gas:trip.gas,drag:trip.drag}});
   assert(!released.gas&&released.drag===0,`touch release ${JSON.stringify(released)}`);
   // A long press opens no menu on ride controls.
   const menus=await page.evaluate(()=>['holdGas','holdBrake','roadWheel','cruise','moreControls'].map(id=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});$(id).dispatchEvent(e);return e.defaultPrevented}));

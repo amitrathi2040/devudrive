@@ -20,9 +20,21 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs
+      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs && node --test tools/publish-release.test.cjs
+  python-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r tools/requirements-ci-regression.txt
+      - run: python -m unittest discover -s tools -p '*test*.py'
   production:
-    needs: check
+    needs: [check, python-tests]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -51,6 +63,22 @@ jobs:
             done
             cmp "public/$file" "$RUNNER_TEMP/$file"
           done
+  release:
+    needs: production
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Publish notes for the verified production revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publish-release.cjs
   refresh:
     if: github.event_name == 'schedule'
     needs: production

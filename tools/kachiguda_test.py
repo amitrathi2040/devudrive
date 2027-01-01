@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from shapely import box
+from shapely import Point, Polygon, box
 
 import kachiguda
 
@@ -72,7 +72,8 @@ class PlaceBakeTest(unittest.TestCase):
         kachiguda.supplement(data, rows)
         self.assertEqual([p[5] for p in data['places']], [dict(id=i,business=False) for i in (1,'way/1')])
         x,z = data['places'][1][:2]
-        self.assertTrue(0 < x < 107 or 0 < -z < 112)
+        polygon = Polygon([kachiguda.xy(p) for p in ring])
+        self.assertTrue(polygon.contains(Point(x / 10, z / 10)))
         data['places'] = []
         node['lon'] = lon+.00005
         self.assertEqual(kachiguda.supplement(data, rows), {'way/1'})

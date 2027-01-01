@@ -1,6 +1,6 @@
 # Devu Drive
 
-[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
+[**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Release notes](https://github.com/amitrathi2040/devudrive/releases) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
 
 ![Checks and hosting](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml/badge.svg?branch=main)
 
@@ -37,6 +37,8 @@ Choose **Day** or **Night** under Lighting before starting a ride. During mapped
 
 In mapped drives, drivers ahead can ease left on a clear straight stretch. Commuter riders glance back and nearby pedestrians turn toward a horn or bell, even with sound muted. Repeated honking does not force a gap or override traffic signals.
 
+On phones, hold **Horn / Bell** directly above the steering wheel while driving; no menu is needed. Only steering, pedals and the horn stay in the driving area. Vehicle, camera, cruise and other optional actions remain in **⋯**. **R no longer restarts mapped rides**; use **⋯ → Restart** on a phone or **Restart** on larger screens. On computers, **R** repairs in place; academy and free-drive **B** selects reverse.
+
 Simulated buses use roads at least 7 m wide and avoid turns below a 10 m radius; other vehicles retain their own width clearance. Explicit bus prohibitions are respected when present in map data. Estimated widths and simulated traffic do not establish actual bus access.
 
 ## What is real?
@@ -49,6 +51,15 @@ The local game uses `public/index.html` and `public/kachiguda.json`. Run `node p
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
 
+CI also runs the offline Python regressions before production deployment. On Python 3.11, run:
+
+```sh
+python -m pip install -r tools/requirements-ci-regression.txt
+python -m unittest discover -s tools -p '*test*.py'
+```
+
+The tests cover data processing, including synthetic road access and direction, geometry, privacy filtering, and evidence fixtures. They do not validate driving feel or real-world recognition; those remain separate under [gameplay #182](https://github.com/amitrathi2040/devudrive/issues/182) and [recognition #13](https://github.com/amitrathi2040/devudrive/issues/13).
+
 ### Install and ride offline
 
 Open Devu Drive online first. On Chrome, open **Controls** and choose **Install Devu Drive** when available; on iOS Safari use **Share → Add to Home Screen**. Open the installed app online and wait until **Controls** shows **Offline ride ready**. Afterward, the local ride and its street data work offline. Live basemap tiles, city search, online routing, and reports still need a connection. When **Update available** appears in the menu, choose **Reload** when you're ready; the game won't interrupt a ride.
@@ -58,6 +69,12 @@ With Chrome and `playwright-core` installed, run `node tools/pwa.cjs` to rehears
 With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally.
 
 `node tools/resume-play.cjs` checks dismount/remount, saved-place reload and live bus width eligibility on desktop and Pixel 7 using those same installed CDN versions without external requests. Use `--capture` for review images or `--capture --baseline SHA` to reproduce the original rider/landmark bugs. `node tools/rider-contact.cjs --offline` checks that the separated rider still follows the bike's grips, seat and pegs.
+
+### CI security and dependencies
+
+CodeQL scans JavaScript and Python in one workflow run with two jobs on code changes in PRs targeting `main` and pushes to `main`. It does not run on a schedule or gate the Azure deployment. Keep CodeQL default setup off while this workflow is in use to avoid duplicate scans. Dependency review is not enabled: GitHub's dependency graph API was unavailable for this repository when checked. Confirm the dependency graph is enabled before adding a PR dependency-review job.
+
+Dependabot checks GitHub Actions and the Python manifests under `tools/` weekly, with version updates grouped by ecosystem. For a local coverage dependency check, install `python -m pip install -r tools/requirements-ci-coverage.txt` on Python 3.11 and run `python -m pip check`, `python tools/commons_test.py`, and `python tools/overture_places_test.py`. The scheduled neighborhood report separately uses live Overture and Wikimedia sources.
 
 ## Neighborhood coverage
 
@@ -77,6 +94,8 @@ Station approach photo: [Tushar0034](https://commons.wikimedia.org/wiki/File:In_
 ## Hosting
 
 The [site workflow](.github/workflows/site.yml) checks pull requests, deploys checked `main` changes and redeploys Sundays at 08:00 India time (GitHub schedules can be delayed). It compares both public files against the release. A weekly rebuild checks for changes to the map and reports differences on [#4](https://github.com/amitrathi2040/devudrive/issues/4); updated geography goes through a PR instead of replacing the reviewed snapshot automatically. Use **Actions → Check and host Devu Drive → Run workflow** to retry on `main`.
+
+After production verification succeeds, the workflow publishes [release notes](https://github.com/amitrathi2040/devudrive/releases) for that exact revision. Notes link the deployment and merged PRs since the previous published production release, grouped into Fixes, Improvements and Other changes using PR labels. The first release includes earlier project history. Redeploying the same revision does not create another release. See [publication and recovery](docs/release-checks.md#release-notes).
 
 The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit credentials. To roll back, revert the problematic change through a PR and verify the deployment run. Vercel is an alternative configuration, not a second active deployment.
 

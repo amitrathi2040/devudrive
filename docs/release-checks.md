@@ -55,3 +55,13 @@ If a file differs or the run is `action_required`, report it on #91 for the owne
 1. On regression, notify the #91 train lead, pause further integrations by agreement and record the bad SHA, run and last verified good SHA. Keep the shared queue enabled.
 2. From current main, prepare a rollback branch and reviewed PR reverting the offending change (`git revert -m 1 <merge-sha>` for a mainline merge, `git revert <sha>` for an ordinary commit). Check the diff against the good revision, especially both public files; preserve unrelated fixes. Repeat local checks and attach evidence.
 3. The designated releaser coordinates the checked rollback through #91 and the normal main queue. Verify the production job, both byte comparisons and a fresh browser ride. Record the resulting SHA, run and outcome on #91 and the incident issue. For any separately connected Vercel project, have its owner confirm the corrected Git revision and both files there. No independent uploads or workflow dispatches.
+
+### Release notes
+
+The `release` job in `site.yml` runs only after `production` succeeds on main, including its deployed-file comparisons. It publishes a GitHub Release tagged `production-<full Git SHA>`, targeting that exact deployed revision rather than a moving branch. Its notes identify the revision and verification run, then use GitHub's generated PR notes since the latest published production release. The first release includes earlier project history rather than claiming those changes are all new.
+
+Use descriptive, user-facing PR titles and label regressions `bug` and improvements `enhancement`; `.github/release.yml` groups them under Fixes and Improvements. Other PRs remain visible under Other changes. Generated notes describe merged PRs, not an independent gameplay or real-world accuracy audit. Add a manual note for changes committed without a PR, which GitHub's generated PR list may omit.
+
+PR runs and failed deployments cannot reach publication. Weekly redeploys and retries of a published revision leave its notes unchanged. Only the release job receives `contents: write`; the deployment keeps read-only repository access. Run `node --test tools/publish-release.test.cjs` to check publication arguments, previous-release selection, retries and failure handling without credentials or network access.
+
+If publication fails, the workflow fails visibly even though production may already be live. The designated releaser should inspect the `release` job and rerun **failed jobs** after fixing the reported error, without redeploying or dispatching a new build. Never publish notes for an unverified revision. Do not delete the production tags: they delimit the next release's change history.

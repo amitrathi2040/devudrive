@@ -4169,7 +4169,7 @@ function renderPlaces(){const list=$('savedList');list.replaceChildren();const h
  const row=document.createElement('div'),name=document.createElement('b');name.textContent=f.name;row.append(name);
   for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{const at=favorites.indexOf(f),held=list.contains(document.activeElement);if(keepPlaces(favorites.filter(v=>v!==f))){$('results').replaceChildren();statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart();
    // The row was rebuilt, so move focus to the neighbouring Remove, or to Save start once the list is empty.
-   if(held){const rows=$('savedList').children;(rows[Math.min(at,rows.length-1)]?.lastChild||fields[0].closest('.field').querySelector('.star')).focus()}}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;button.onkeydown=ignoreHeldKey;row.append(button)}list.append(row)}
+   if(held){const rows=$('savedList').children;(rows[Math.min(at,rows.length-1)]?.lastChild||fields[0].closest('.field').querySelector('.star')).focus()}}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;if(text==='Remove'){button.setAttribute('aria-label','Remove '+f.name);button.onkeydown=ignoreHeldKey}row.append(button)}list.append(row)}
  syncPlaces();
 }
 function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}

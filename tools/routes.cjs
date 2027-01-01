@@ -323,6 +323,7 @@ async function test(page, touch = false) {
   await page.keyboard.press('Enter');
   assert.equal(await page.isVisible('#schoolTrip'), false);
   assert.equal(await focusedRow(), beforeRemove.filter(n=>n!=='School')[schoolAt], 'keyboard Remove should focus the row that took its place');
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Remove '+beforeRemove.filter(n=>n!=='School')[schoolAt]);
   // From the last row each Enter removes one favorite and keeps focus on the new last Remove, then on Save start.
   const held=await rowNames();
   await page.locator('#savedList > div').last().getByText('Remove').focus();

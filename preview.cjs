@@ -9,7 +9,10 @@ const previewAssets = {
   '/icons/drive.svg': 'image/svg+xml',
   '/icons/drive-180.png': 'image/png',
   '/icons/drive-192.png': 'image/png',
-  '/icons/drive-512.png': 'image/png'
+  '/icons/drive-512.png': 'image/png',
+  '/vendor/gltf-loader.js': 'text/javascript; charset=utf-8',
+  '/models/swift-gen4.glb': 'model/gltf-binary',
+  '/models/jupiter-grande.glb': 'model/gltf-binary'
 };
 http.createServer((req, res) => {
   if (Object.hasOwn(previewAssets, req.url)) {

@@ -49,10 +49,14 @@ async function run(browser,mobile,before){
  await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute({'/':before&&baseline}));
  await page.goto('http://localhost/');
  if(!before){
-  for(const id of [11,12]){
-   await page.locator(`.pick:has(input[value="${id}"])`).click();
+  // #270 moved vehicle choice from home into the garage's family shelves.
+  await page.getByRole('button',{name:/Garage/}).click();
+  for(const [id,family] of [[11,'Cars'],[12,'Scooters']]){
+   await page.getByRole('button',{name:family,exact:true}).click();
+   await page.locator(`[data-model="${id}"]`).click();
    assert.deepEqual(await page.evaluate(()=>[save.model,car.userData.electric]),[id,true]);
   }
+  await page.getByRole('button',{name:'← Home',exact:true}).click();
  }
  if(capture){
   await page.evaluate(([mobile,before])=>{

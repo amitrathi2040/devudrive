@@ -11,6 +11,7 @@ async function check(browser,width,height,base){
  const hit=async locator=>touch?locator.tap():locator.click();
   const shot=async stage=>{if(capture)await page.screenshot({path:`docs/review/map-icon/${width}-${stage}.jpg`,quality:88})};
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
+ if(!base)await hit(page.locator('.route-card > summary'));
  await page.selectOption('#rideTo','6');await hit(page.getByRole('button',{name:/Start ride/}));
  await page.waitForFunction(()=>trip?.loaded&&$('direction').textContent.includes('right'));
  await page.waitForTimeout(350);
@@ -43,6 +44,13 @@ async function check(browser,width,height,base){
  assert.equal(cues[1][0],'off');assert.equal(cues[2][0],'arrive');assert.equal(cues[3],'Stop here');
  await page.evaluate(()=>{trip.deviation=0;trip.memory=true;routeLabels(trip,100)});
  assert(!(await page.locator('#turnCue').isVisible()));
+ if(touch&&height<=500){
+  await page.evaluate(()=>ride(false,true));
+  await page.waitForFunction(()=>trip.loaded&&$('turnCue').dataset.kind==='destination');
+  const home=await page.locator('#rideHome').boundingBox(),cue=await page.locator('#turnCue').boundingBox();
+  assert(home&&cue&&home.x+home.width<=cue.x,JSON.stringify({home,cue}));
+  await hit(page.locator('#rideHome'));await page.locator('.route-card > summary').waitFor();
+ }
  assert.deepEqual(errors,[]);console.log(width,height,'turn, map controls, pose, deviation and memory passed');await page.close();
 }
 server.listen(0,'127.0.0.1',async()=>{

@@ -6,7 +6,10 @@ async function replay(browser,phone){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute());
   await page.goto('http://localhost/');
-  await page.getByLabel('Activa',{exact:true}).click();
+  await page.getByRole('button',{name:/Garage/}).click();
+  await page.getByRole('button',{name:'Scooters',exact:true}).click();
+  await page.getByRole('button',{name:'Honda Activa',exact:true}).click();
+  await page.getByRole('button',{name:'← Home',exact:true}).click();
   await page.evaluate(()=>{$('pickerTraffic').value='0';save.sound=false;save.voice=false});
   await page.getByRole('button',{name:/Start ride/}).first().click();
   await page.waitForFunction(()=>trip?.loaded&&trip.mapStreets?.length);

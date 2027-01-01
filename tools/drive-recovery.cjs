@@ -6,13 +6,15 @@ const {chromium} = require('playwright-core');
 function drive() {
   const r = trip, turn = r.turns[1], held = new Set();
   const direction = () => document.getElementById('direction').textContent;
+  // Like a physical keyboard, target the focused element and bubble to window.
+  const send = (type,code) => (document.activeElement||document.body).dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
   function keys(...codes) {
     for (const code of held) if (!codes.includes(code)) {
-      window.dispatchEvent(new KeyboardEvent('keyup', {code}));
+      send('keyup', code);
       held.delete(code);
     }
     for (const code of codes) if (!held.has(code)) {
-      window.dispatchEvent(new KeyboardEvent('keydown', {code}));
+      send('keydown', code);
       held.add(code);
     }
   }

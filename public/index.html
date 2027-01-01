@@ -1566,7 +1566,7 @@ $('photoFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;c
  const bitmap=await createImageBitmap(file),c=document.createElement('canvas'),k=min(1,800/max(bitmap.width,bitmap.height));c.width=round(bitmap.width*k);c.height=round(bitmap.height*k);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();storePhotos([...personal,{pos,url:c.toDataURL('image/jpeg',.82),width:9,name:'My landmark '+(personal.length+1)}])
  }catch{statusText('Cannot read this photo. Try JPEG or PNG.')}};
 let photoPins=[];
-function showPhotoPins(){photoPins.forEach(m=>m.remove());photoPins=[...stations,...personal].map(site=>{const img=document.createElement('img');img.src=site.url;img.alt=site.name;img.title=site.name;img.style.cssText='border:2px solid white;border-radius:6px;width:42px;height:28px;object-fit:cover;pointer-events:none';img.onerror=()=>img.hidden=true;return new maplibregl.Marker({element:img,anchor:'bottom'}).setLngLat(site.pos).addTo(city)});$('photoInfo').textContent=personal.length+' personal photos saved';$('removePhoto').disabled=!personal.length}
+function showPhotoPins(){photoPins.forEach(m=>m.remove());photoPins=[...stations,...personal].map(site=>{const img=document.createElement('img');img.src=site.url;img.alt=site.name;img.title=site.name;img.style.cssText='border:2px solid white;border-radius:6px;width:42px;height:28px;object-fit:cover;pointer-events:none';img.onerror=()=>{img.dataset.failed='';img.hidden=true};return new maplibregl.Marker({element:img,anchor:'bottom'}).setLngLat(site.pos).addTo(city)});$('photoInfo').textContent=personal.length+' personal photos saved';$('removePhoto').disabled=!personal.length}
 function showLandmark(pos){let site=null,range=95;for(const s of [...personal,...stations]){const d=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(s.pos));if(d<range){range=d;site=s}}
   if(activePhoto===site)return;activePhoto=site;$('photoCue').hidden=true;if(!site)return;
  const img=$('photoView');img.onload=()=>{$('photoCue').hidden=state!=='ride'||site!==activePhoto};img.onerror=()=>$('photoCue').hidden=true;img.alt=site.name;img.src=site.url;
@@ -3872,7 +3872,7 @@ function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planne
  $('local').classList.toggle('riding',mode==='ride');$('local').classList.toggle('keyboard',!coarse());$('cockpit').hidden=$('sourceNote').hidden=mode!=='ride';persist();
  for(const k of ['dragPan','scrollZoom','doubleClickZoom','touchZoomRotate','dragRotate','keyboard','boxZoom'])city[k][mode==='plan'?'enable':'disable']();
  for(const id of ['outline','guide'])city.setLayoutProperty(id,'visibility',mode==='ride'&&trip.memory?'none':'visible');
- if(volume){volume.gain.value=0;wind.gain.value=0}city.setPadding({top:0,bottom:0,left:0,right:0});placing=false;activePhoto=null;$('photoCue').hidden=true;$('roadWheel').hidden=mode!=='ride';[...markers,...photoPins].forEach(m=>m.getElement().hidden=mode==='ride');stopSpeech()
+ if(volume){volume.gain.value=0;wind.gain.value=0}city.setPadding({top:0,bottom:0,left:0,right:0});placing=false;activePhoto=null;$('photoCue').hidden=true;$('roadWheel').hidden=mode!=='ride';[...markers,...photoPins].forEach(m=>{const e=m.getElement();e.hidden=mode==='ride'||'failed' in e.dataset});stopSpeech()
 }
 async function startRoam(direct=false){
  const status=direct?$('loadText'):$('rideReady');status.textContent='Loading streets…';const data=await loadNeighborhood();if(state!=='plan'||(!direct&&$('rides').hidden))return;

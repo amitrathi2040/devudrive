@@ -166,6 +166,15 @@ async function check(browser,name,options){
  await resume.click({noWaitAfter:true});
  await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000});
  assert.deepEqual(await page.evaluate(()=>[trip.to,trip.memory,Math.round(trip.d||0)]),[practiceTo,true,0],'Resume restarts the same route from its start');
+ // #352: Map/Esc pauses a guided route ride on the planner; Back to ride returns to the same spot.
+ const paused=await page.evaluate(()=>{Object.assign(trip,{x:trip.x+4,travel:25,v:9,gas:true});return {x:+trip.x.toFixed(2),z:+trip.z.toFixed(2),travel:25}});
+ if(options.hasTouch){await page.locator('#moreControls').click({noWaitAfter:true});await page.locator('#rideMap').click({noWaitAfter:true})}else await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>({state,back:!$('backToRide').hidden,v:trip.v,gas:trip.gas})),{state:'plan',back:true,v:0,gas:false},'the planner offers Back to ride with the vehicle stopped');
+ if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.id),'backToRide','keyboard focus lands on Back to ride');
+ const box2=await page.locator('#backToRide').boundingBox();if(options.hasTouch)assert.ok(box2.height>=44,`Back to ride is ${box2.height}px tall`);
+ assert.equal(await page.evaluate(()=>{const t=trip;trip={...t};syncBackToRide();const hidden=$('backToRide').hidden;trip=t;syncBackToRide();return hidden}),true,'planning another trip removes Back to ride');
+ if(options.hasTouch)await page.locator('#backToRide').click({noWaitAfter:true});else await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>({state,x:+trip.x.toFixed(2),z:+trip.z.toFixed(2),travel:trip.travel,back:!$('backToRide').hidden})),{state:'ride',...paused,back:false},'Back to ride keeps position and progress');
  if(options.hasTouch)await page.locator('#moreControls').click({noWaitAfter:true});
  await page.locator('#rideHome').click({noWaitAfter:true});
  assert.equal(await page.evaluate(()=>state),'home');

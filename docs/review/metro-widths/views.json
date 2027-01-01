@@ -1,0 +1,110 @@
+[
+ {
+  "device": "desktop",
+  "way": 1318600447,
+  "fraction": 0.25,
+  "lon": 78.489091,
+  "lat": 17.391174,
+  "bearing": 14.9,
+  "file": "desktop-1318600447-25.jpg"
+ },
+ {
+  "device": "desktop",
+  "way": 312540040,
+  "fraction": 0.25,
+  "lon": 78.489181,
+  "lat": 17.391151,
+  "bearing": 192.8,
+  "file": "desktop-312540040-25.jpg"
+ },
+ {
+  "device": "desktop",
+  "way": 1318600447,
+  "fraction": 0.5,
+  "lon": 78.489175,
+  "lat": 17.391508,
+  "bearing": 10.2,
+  "file": "desktop-1318600447-50.jpg"
+ },
+ {
+  "device": "desktop",
+  "way": 312540040,
+  "fraction": 0.5,
+  "lon": 78.489259,
+  "lat": 17.391492,
+  "bearing": 191.5,
+  "file": "desktop-312540040-50.jpg"
+ },
+ {
+  "device": "desktop",
+  "way": 1318600447,
+  "fraction": 0.75,
+  "lon": 78.489239,
+  "lat": 17.391848,
+  "bearing": 10.2,
+  "file": "desktop-1318600447-75.jpg"
+ },
+ {
+  "device": "desktop",
+  "way": 312540040,
+  "fraction": 0.75,
+  "lon": 78.489332,
+  "lat": 17.391833,
+  "bearing": 191.5,
+  "file": "desktop-312540040-75.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 1318600447,
+  "fraction": 0.25,
+  "lon": 78.489091,
+  "lat": 17.391174,
+  "bearing": 14.9,
+  "file": "pixel7-1318600447-25.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 312540040,
+  "fraction": 0.25,
+  "lon": 78.489181,
+  "lat": 17.391151,
+  "bearing": 192.8,
+  "file": "pixel7-312540040-25.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 1318600447,
+  "fraction": 0.5,
+  "lon": 78.489175,
+  "lat": 17.391508,
+  "bearing": 10.2,
+  "file": "pixel7-1318600447-50.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 312540040,
+  "fraction": 0.5,
+  "lon": 78.489259,
+  "lat": 17.391492,
+  "bearing": 191.5,
+  "file": "pixel7-312540040-50.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 1318600447,
+  "fraction": 0.75,
+  "lon": 78.489239,
+  "lat": 17.391848,
+  "bearing": 10.2,
+  "file": "pixel7-1318600447-75.jpg"
+ },
+ {
+  "device": "pixel7",
+  "way": 312540040,
+  "fraction": 0.75,
+  "lon": 78.489332,
+  "lat": 17.391833,
+  "bearing": 191.5,
+  "file": "pixel7-312540040-75.jpg"
+ }
+]

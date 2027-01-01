@@ -1,0 +1,57 @@
+way,name,kind,width,source,metres,frontage
+28110146,Nampally Station Road,secondary,6.24,class,256,0.25
+28110147,Chirag Ali Lane,tertiary,5.3,class,388,0.42
+28110324,,tertiary,6.8,class,155,0.47
+28110542,Hanuman tekdi road,tertiary,6.8,class,253,0.56
+117259857,Street Number 5,residential,5.4,class,132,0.18
+170860187,Abids south 2 street,tertiary,6.8,class,42,0.0
+170860192,,residential,5.4,class,93,0.74
+170860194,,residential,4.2,footprints,146,0.55
+216811181,Abids to MJ Market Road,primary,7.8,class,82,0.0
+280684155,,residential,5.4,class,40,0.9
+280684161,,residential,3.2,footprints,118,0.78
+280684162,,residential,4.96,footprints,159,0.46
+280684179,,residential,3.44,footprints,47,0.75
+280684192,,residential,5.4,class,43,0.05
+280684261,,residential,3.88,footprints,176,0.29
+280684264,,residential,4.81,footprints,144,0.51
+310175544,Abids Road,primary,7.8,class,115,0.0
+310462103,,primary,7.8,class,31,0.0
+311216130,,primary_link,7.8,class,35,0.0
+311216131,King koti road,tertiary,6.8,class,118,0.1
+313201162,Abids to MJ Market Road,primary,7.8,class,27,0.0
+313336448,,primary_link,7.8,class,52,0.0
+313337231,Abids Road,primary,7.8,class,95,0.0
+313337280,Bank Street,primary,7.8,class,168,0.2
+314216874,Abids Road,primary,7.8,class,186,0.0
+314673017,King koti road,tertiary,5.3,class,55,0.0
+355702336,,residential,3.2,footprints,34,0.89
+355702871,,residential,5.4,class,39,0.7
+355706611,,residential,5.4,class,115,0.29
+355707901,,service,4.2,class,113,0.02
+355708190,,residential,3.73,footprints,142,0.58
+355708257,,service,4.2,class,147,0.46
+419169692,,residential,4.05,footprints,56,0.75
+419169693,,residential,3.2,footprints,50,0.96
+419169705,,residential,3.2,footprints,79,0.97
+419169708,,residential,3.2,footprints,60,0.81
+419169710,Jagdish Market road,residential,3.2,footprints,212,0.53
+426100094,,living_street,4.2,class,67,1.0
+432358592,Abids Road,primary,7.8,class,71,0.0
+694281023,,residential,3.2,footprints,104,0.44
+826361846,,living_street,3.7,footprints,47,0.5
+1071438247,,residential,5.4,class,56,0.79
+1096227875,Tilak Road,secondary,8,class,328,0.54
+1103419497,Abids to MJ Market Road,primary,7.8,class,140,0.0
+1103419498,Abids to MJ Market Road,primary,7.8,class,137,0.0
+1120052319,,residential,5.4,class,40,0.24
+1189092478,,living_street,4.2,class,67,0.03
+1189094270,,service,3.28,class,219,0.72
+1189094555,,service,4.2,class,10,0.5
+1201595553,,residential,5.4,class,144,0.6
+1201595555,,residential,5.4,class,47,0.71
+1340502280,King koti road,tertiary,5.3,class,42,0.0
+1353309607,,residential,3.2,footprints,31,0.75
+1425765357,Fateh sultan lane,residential,3.2,footprints,76,0.89
+1425765358,Chirag Ali Lane,tertiary,5.3,class,49,0.84
+1536453247,,residential,5.4,class,21,0.91

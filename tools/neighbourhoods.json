@@ -818,5 +818,1241 @@
     "station-road-west-lane"
    ]
   ]
+ },
+ {
+  "id": 3,
+  "name": "Mall approach: Station Road west of neighbourhood 2 toward Maheshwari Parmeshwari Mall",
+  "bounds": [
+   1400,
+   -1400,
+   2000,
+   -800
+  ],
+  "cells": "200 m cells x 7-9, z -7 to -5 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "mall",
+   "stationMarket"
+  ],
+  "widths": {
+   "117258289": {
+    "width": 4.13,
+    "estimate": 5.4,
+    "clearance": 2.37,
+    "samples": 16
+   },
+   "281764049": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.44,
+    "samples": 46
+   },
+   "281764149": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.86,
+    "samples": 115
+   },
+   "281764154": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.83,
+    "samples": 96
+   },
+   "299189038": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.43,
+    "samples": 87
+   },
+   "299189041": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.38,
+    "samples": 52
+   },
+   "342731256": {
+    "width": 4.93,
+    "estimate": 5.4,
+    "clearance": 2.76,
+    "samples": 56
+   },
+   "355688017": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.59,
+    "samples": 20
+   },
+   "355688448": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.99,
+    "samples": 106
+   },
+   "355691005": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.32,
+    "samples": 35
+   },
+   "355691776": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.01,
+    "samples": 25
+   },
+   "355693338": {
+    "width": 4.21,
+    "estimate": 5.4,
+    "clearance": 2.4,
+    "samples": 106
+   },
+   "355701522": {
+    "width": 3.65,
+    "estimate": 5.4,
+    "clearance": 2.13,
+    "samples": 11
+   },
+   "355703892": {
+    "width": 3.64,
+    "estimate": 5.4,
+    "clearance": 2.12,
+    "samples": 24
+   },
+   "355705110": {
+    "width": 4.79,
+    "estimate": 5.4,
+    "clearance": 2.7,
+    "samples": 40
+   },
+   "355705278": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.66,
+    "samples": 50
+   },
+   "355707359": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.49,
+    "samples": 31
+   },
+   "355707467": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.41,
+    "samples": 53
+   },
+   "355707505": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.2,
+    "samples": 31
+   },
+   "355708676": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.3,
+    "samples": 34
+   },
+   "355708750": {
+    "width": 3.83,
+    "estimate": 5.4,
+    "clearance": 2.21,
+    "samples": 41
+   },
+   "355708775": {
+    "width": 4.21,
+    "estimate": 5.4,
+    "clearance": 2.4,
+    "samples": 30
+   },
+   "355709051": {
+    "width": 4.55,
+    "estimate": 5.4,
+    "clearance": 2.57,
+    "samples": 100
+   },
+   "355709092": {
+    "width": 4.63,
+    "estimate": 5.4,
+    "clearance": 2.61,
+    "samples": 78
+   },
+   "355709360": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 54
+   },
+   "355709451": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.45,
+    "samples": 45
+   },
+   "355709784": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.66,
+    "samples": 27
+   },
+   "368088868": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.74,
+    "samples": 17
+   },
+   "375610838": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.6,
+    "samples": 31
+   },
+   "419189070": {
+    "width": 3.92,
+    "estimate": 5.4,
+    "clearance": 2.26,
+    "samples": 26
+   },
+   "419852446": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.83,
+    "samples": 52
+   },
+   "421213760": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.49,
+    "samples": 19
+   },
+   "421213778": {
+    "width": 3.76,
+    "estimate": 5.4,
+    "clearance": 2.18,
+    "samples": 64
+   },
+   "694529583": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.73,
+    "samples": 76
+   },
+   "913443526": {
+    "width": 3.99,
+    "estimate": 5.4,
+    "clearance": 2.29,
+    "samples": 21
+   },
+   "1189090274": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.23,
+    "samples": 25
+   },
+   "1201006292": {
+    "width": 3.88,
+    "estimate": 5.4,
+    "clearance": 2.24,
+    "samples": 20
+   },
+   "1274057525": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.29,
+    "samples": 56
+   },
+   "1304833071": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.85,
+    "samples": 47
+   },
+   "1355361416": {
+    "width": 4.46,
+    "estimate": 5.4,
+    "clearance": 2.53,
+    "samples": 35
+   },
+   "1455144496": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.6,
+    "samples": 18
+   },
+   "1455144497": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.9,
+    "samples": 14
+   },
+   "1455147449": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.55,
+    "samples": 25
+   },
+   "1455147450": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.21,
+    "samples": 23
+   },
+   "1455379735": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.53,
+    "samples": 12
+   },
+   "1455379736": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.95,
+    "samples": 13
+   },
+   "1565532021": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.98,
+    "samples": 14
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 281764049,
+    "name": "",
+    "clearance": 1.44,
+    "closest": 1.28
+   },
+   {
+    "way": 299189038,
+    "name": "",
+    "clearance": 1.43,
+    "closest": 0.7
+   },
+   {
+    "way": 299189041,
+    "name": "",
+    "clearance": 1.38,
+    "closest": 0.74
+   },
+   {
+    "way": 355688017,
+    "name": "Moti Singh Ln",
+    "clearance": 0.59,
+    "closest": 0.44
+   },
+   {
+    "way": 355688448,
+    "name": "",
+    "clearance": 0.99,
+    "closest": 0.57
+   },
+   {
+    "way": 355691005,
+    "name": "",
+    "clearance": 1.32,
+    "closest": 0.85
+   },
+   {
+    "way": 355691776,
+    "name": "",
+    "clearance": 1.01,
+    "closest": 0.97
+   },
+   {
+    "way": 355707359,
+    "name": "",
+    "clearance": 0.49,
+    "closest": 0.44
+   },
+   {
+    "way": 355707467,
+    "name": "",
+    "clearance": 0.41,
+    "closest": 0.1
+   },
+   {
+    "way": 355707505,
+    "name": "",
+    "clearance": 1.2,
+    "closest": 0.68
+   },
+   {
+    "way": 355708676,
+    "name": "",
+    "clearance": 1.3,
+    "closest": 0.94
+   },
+   {
+    "way": 355709451,
+    "name": "",
+    "clearance": 0.45,
+    "closest": 0.07
+   },
+   {
+    "way": 375610838,
+    "name": "",
+    "clearance": 0.6,
+    "closest": 0.46
+   },
+   {
+    "way": 421213760,
+    "name": "",
+    "clearance": 1.49,
+    "closest": 1.24
+   },
+   {
+    "way": 1189090274,
+    "name": "",
+    "clearance": 1.23,
+    "closest": 1.19
+   },
+   {
+    "way": 1274057525,
+    "name": "",
+    "clearance": 1.29,
+    "closest": 0.51
+   },
+   {
+    "way": 1304833071,
+    "name": "",
+    "clearance": 0.85,
+    "closest": 0.59
+   },
+   {
+    "way": 1455144496,
+    "name": "",
+    "clearance": 0.6,
+    "closest": 0.42
+   },
+   {
+    "way": 1455147449,
+    "name": "",
+    "clearance": 0.55,
+    "closest": 0.42
+   },
+   {
+    "way": 1455147450,
+    "name": "",
+    "clearance": 0.21,
+    "closest": 0.03
+   },
+   {
+    "way": 1455379735,
+    "name": "",
+    "clearance": 1.53,
+    "closest": 1.38
+   },
+   {
+    "way": 1455379736,
+    "name": "",
+    "clearance": 0.95,
+    "closest": 0.74
+   },
+   {
+    "way": 1565532021,
+    "name": "",
+    "clearance": 0.98,
+    "closest": 0.91
+   }
+  ],
+  "views": [
+   [
+    281764149,
+    "mall-route-lane"
+   ],
+   [
+    355705278,
+    "station-market-lane"
+   ]
+  ],
+  "kerbTolerance": 0.015
+ },
+ {
+  "id": 4,
+  "name": "Station market west: the stationMarket route west of the mall",
+  "bounds": [
+   400,
+   -1400,
+   1000,
+   -800
+  ],
+  "cells": "200 m cells x 2-4, z -7 to -5 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "stationMarket"
+  ],
+  "widths": {
+   "170860194": {
+    "width": 4.2,
+    "estimate": 5.4,
+    "clearance": 2.4,
+    "samples": 74
+   },
+   "280684161": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.66,
+    "samples": 60
+   },
+   "280684162": {
+    "width": 4.96,
+    "estimate": 5.4,
+    "clearance": 2.78,
+    "samples": 80
+   },
+   "280684179": {
+    "width": 3.44,
+    "estimate": 5.4,
+    "clearance": 2.02,
+    "samples": 24
+   },
+   "280684185": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.7,
+    "samples": 32
+   },
+   "280684224": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.6,
+    "samples": 37
+   },
+   "280684261": {
+    "width": 3.88,
+    "estimate": 5.4,
+    "clearance": 2.24,
+    "samples": 89
+   },
+   "280684264": {
+    "width": 4.81,
+    "estimate": 5.4,
+    "clearance": 2.71,
+    "samples": 73
+   },
+   "280684267": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.51,
+    "samples": 70
+   },
+   "355702336": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.47,
+    "samples": 18
+   },
+   "355708190": {
+    "width": 3.73,
+    "estimate": 5.4,
+    "clearance": 2.16,
+    "samples": 71
+   },
+   "419169689": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 50
+   },
+   "419169692": {
+    "width": 4.05,
+    "estimate": 5.4,
+    "clearance": 2.32,
+    "samples": 28
+   },
+   "419169693": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.6,
+    "samples": 26
+   },
+   "419169696": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 28
+   },
+   "419169700": {
+    "width": 3.69,
+    "estimate": 5.4,
+    "clearance": 2.15,
+    "samples": 36
+   },
+   "419169701": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.0,
+    "samples": 41
+   },
+   "419169705": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.59,
+    "samples": 40
+   },
+   "419169706": {
+    "width": 4.39,
+    "estimate": 5.4,
+    "clearance": 2.5,
+    "samples": 35
+   },
+   "419169708": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.8,
+    "samples": 31
+   },
+   "419169710": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.84,
+    "samples": 106
+   },
+   "694281023": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.63,
+    "samples": 82
+   },
+   "826361846": {
+    "width": 3.7,
+    "estimate": 4.2,
+    "clearance": 2.15,
+    "samples": 24
+   },
+   "1189095845": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.43,
+    "samples": 60
+   },
+   "1189113754": {
+    "width": 3.26,
+    "estimate": 4.2,
+    "clearance": 1.93,
+    "samples": 33
+   },
+   "1189139569": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.83,
+    "samples": 54
+   },
+   "1237405154": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.0,
+    "samples": 21
+   },
+   "1353309607": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.85,
+    "samples": 16
+   },
+   "1425765357": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.23,
+    "samples": 66
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 280684267,
+    "name": "",
+    "clearance": 1.51,
+    "closest": 1.33
+   },
+   {
+    "way": 355702336,
+    "name": "",
+    "clearance": 1.47,
+    "closest": 1.1
+   },
+   {
+    "way": 419169689,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169693,
+    "name": "",
+    "clearance": 0.6,
+    "closest": 0.59
+   },
+   {
+    "way": 419169696,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169701,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 419169705,
+    "name": "",
+    "clearance": 0.59,
+    "closest": 0.53
+   },
+   {
+    "way": 419169708,
+    "name": "",
+    "clearance": 0.8,
+    "closest": 0.73
+   },
+   {
+    "way": 694281023,
+    "name": "",
+    "clearance": 0.63,
+    "closest": 0.35
+   },
+   {
+    "way": 1189095068,
+    "name": "",
+    "clearance": 1.59,
+    "closest": 1.3
+   },
+   {
+    "way": 1189095845,
+    "name": "",
+    "clearance": 1.43,
+    "closest": 1.29
+   },
+   {
+    "way": 1189139569,
+    "name": "",
+    "clearance": 0.83,
+    "closest": 0.53
+   },
+   {
+    "way": 1237405154,
+    "name": "",
+    "clearance": 0.0,
+    "closest": 0.0
+   },
+   {
+    "way": 1425765357,
+    "name": "Fateh sultan lane",
+    "clearance": 1.23,
+    "closest": 1.0
+   }
+  ],
+  "views": [
+   [
+    419169710,
+    "jagdish-market-road"
+   ],
+   [
+    280684161,
+    "station-market-lane"
+   ]
+  ]
+ },
+ {
+  "id": 5,
+  "name": "Parks and school approach: the parks and school routes north of the station",
+  "bounds": [
+   2600,
+   -2200,
+   3200,
+   -1600
+  ],
+  "cells": "200 m cells x 13-15, z -11 to -9 (pack metres east, south of 78.47 E, 17.38 N)",
+  "source": "public/kachiguda.json, OSM 2026-12-31T08:36:07Z",
+  "rule": {
+   "percentile": 10,
+   "margin": 0.3,
+   "minWidth": 3.2,
+   "minChange": 0.4,
+   "kinds": [
+    "residential",
+    "living_street",
+    "service",
+    "unclassified"
+   ]
+  },
+  "routes": [
+   "parks",
+   "school"
+  ],
+  "widths": {
+   "28668512": {
+    "width": 4.8,
+    "estimate": 5.4,
+    "clearance": 2.7,
+    "samples": 53
+   },
+   "28669018": {
+    "width": 4.35,
+    "estimate": 5.4,
+    "clearance": 2.47,
+    "samples": 116
+   },
+   "28669060": {
+    "width": 3.51,
+    "estimate": 5.4,
+    "clearance": 2.05,
+    "samples": 26
+   },
+   "213992450": {
+    "width": 4.76,
+    "estimate": 5.4,
+    "clearance": 2.68,
+    "samples": 26
+   },
+   "213992456": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.07,
+    "samples": 16
+   },
+   "213992518": {
+    "width": 3.84,
+    "estimate": 5.4,
+    "clearance": 2.22,
+    "samples": 15
+   },
+   "213992554": {
+    "width": 4.34,
+    "estimate": 5.4,
+    "clearance": 2.47,
+    "samples": 26
+   },
+   "213992565": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.5,
+    "samples": 42
+   },
+   "213992620": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.42,
+    "samples": 82
+   },
+   "281764023": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.68,
+    "samples": 102
+   },
+   "281764091": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 1.57,
+    "samples": 23
+   },
+   "281764150": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.57,
+    "samples": 74
+   },
+   "355690093": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.44,
+    "samples": 58
+   },
+   "355691331": {
+    "width": 3.2,
+    "estimate": 4.2,
+    "clearance": 0.52,
+    "samples": 12
+   },
+   "355694731": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.75,
+    "samples": 27
+   },
+   "355703609": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.32,
+    "samples": 69
+   },
+   "355704698": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.38,
+    "samples": 43
+   },
+   "355705967": {
+    "width": 4.48,
+    "estimate": 5.4,
+    "clearance": 2.54,
+    "samples": 48
+   },
+   "355706479": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.83,
+    "samples": 106
+   },
+   "355707724": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.4,
+    "samples": 25
+   },
+   "355708167": {
+    "width": 3.52,
+    "estimate": 5.4,
+    "clearance": 2.06,
+    "samples": 39
+   },
+   "355708199": {
+    "width": 3.65,
+    "estimate": 5.4,
+    "clearance": 2.12,
+    "samples": 22
+   },
+   "355709792": {
+    "width": 4.26,
+    "estimate": 5.4,
+    "clearance": 2.43,
+    "samples": 79
+   },
+   "363348292": {
+    "width": 3.64,
+    "estimate": 5.4,
+    "clearance": 2.12,
+    "samples": 162
+   },
+   "397570960": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.49,
+    "samples": 34
+   },
+   "397570961": {
+    "width": 3.67,
+    "estimate": 5.4,
+    "clearance": 2.14,
+    "samples": 23
+   },
+   "397570970": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.18,
+    "samples": 23
+   },
+   "398289672": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.92,
+    "samples": 27
+   },
+   "398639762": {
+    "width": 3.55,
+    "estimate": 5.4,
+    "clearance": 2.08,
+    "samples": 14
+   },
+   "398639767": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.51,
+    "samples": 28
+   },
+   "414315705": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.2,
+    "samples": 50
+   },
+   "414315707": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.31,
+    "samples": 40
+   },
+   "414579704": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.89,
+    "samples": 34
+   },
+   "426973465": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.88,
+    "samples": 10
+   },
+   "736403570": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.17,
+    "samples": 60
+   },
+   "995461016": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.19,
+    "samples": 16
+   },
+   "1078707435": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.9,
+    "samples": 80
+   },
+   "1078707436": {
+    "width": 3.51,
+    "estimate": 5.4,
+    "clearance": 2.06,
+    "samples": 11
+   },
+   "1210941250": {
+    "width": 3.67,
+    "estimate": 5.4,
+    "clearance": 2.13,
+    "samples": 45
+   },
+   "1210941252": {
+    "width": 4.37,
+    "estimate": 5.4,
+    "clearance": 2.48,
+    "samples": 16
+   },
+   "1279049926": {
+    "width": 4.62,
+    "estimate": 5.4,
+    "clearance": 2.61,
+    "samples": 52
+   },
+   "1300180336": {
+    "width": 4.96,
+    "estimate": 5.4,
+    "clearance": 2.78,
+    "samples": 11
+   },
+   "1300181314": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.71,
+    "samples": 8
+   },
+   "1300181315": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.35,
+    "samples": 5
+   },
+   "1300187891": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 0.6,
+    "samples": 10
+   },
+   "1322875361": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.05,
+    "samples": 12
+   },
+   "1465001192": {
+    "width": 3.2,
+    "estimate": 5.4,
+    "clearance": 1.53,
+    "samples": 34
+   }
+  },
+  "alignmentLeads": [
+   {
+    "way": 213992456,
+    "name": "",
+    "clearance": 1.07,
+    "closest": 0.95
+   },
+   {
+    "way": 213992565,
+    "name": "",
+    "clearance": 1.5,
+    "closest": 0.8
+   },
+   {
+    "way": 213992620,
+    "name": "",
+    "clearance": 1.42,
+    "closest": 0.78
+   },
+   {
+    "way": 281764091,
+    "name": "",
+    "clearance": 1.57,
+    "closest": 1.39
+   },
+   {
+    "way": 281764150,
+    "name": "",
+    "clearance": 1.57,
+    "closest": 1.2
+   },
+   {
+    "way": 355690093,
+    "name": "",
+    "clearance": 1.44,
+    "closest": 1.35
+   },
+   {
+    "way": 355691331,
+    "name": "",
+    "clearance": 0.52,
+    "closest": 0.42
+   },
+   {
+    "way": 355703609,
+    "name": "",
+    "clearance": 1.32,
+    "closest": 0.92
+   },
+   {
+    "way": 355704698,
+    "name": "",
+    "clearance": 1.38,
+    "closest": 0.75
+   },
+   {
+    "way": 355706479,
+    "name": "",
+    "clearance": 0.83,
+    "closest": 0.29
+   },
+   {
+    "way": 355707724,
+    "name": "",
+    "clearance": 1.4,
+    "closest": 1.21
+   },
+   {
+    "way": 397570960,
+    "name": "",
+    "clearance": 0.49,
+    "closest": 0.3
+   },
+   {
+    "way": 397570970,
+    "name": "",
+    "clearance": 1.18,
+    "closest": 0.79
+   },
+   {
+    "way": 398289672,
+    "name": "",
+    "clearance": 0.92,
+    "closest": 0.76
+   },
+   {
+    "way": 398639767,
+    "name": "",
+    "clearance": 1.51,
+    "closest": 1.31
+   },
+   {
+    "way": 414315705,
+    "name": "",
+    "clearance": 1.2,
+    "closest": 0.87
+   },
+   {
+    "way": 414315707,
+    "name": "",
+    "clearance": 1.31,
+    "closest": 0.48
+   },
+   {
+    "way": 414579704,
+    "name": "",
+    "clearance": 0.89,
+    "closest": 0.61
+   },
+   {
+    "way": 736403570,
+    "name": "",
+    "clearance": 1.17,
+    "closest": 0.59
+   },
+   {
+    "way": 995461016,
+    "name": "",
+    "clearance": 0.19,
+    "closest": 0.16
+   },
+   {
+    "way": 1078707435,
+    "name": "",
+    "clearance": 0.9,
+    "closest": 0.33
+   },
+   {
+    "way": 1300181315,
+    "name": "",
+    "clearance": 1.35,
+    "closest": 1.3
+   },
+   {
+    "way": 1300187891,
+    "name": "",
+    "clearance": 0.6,
+    "closest": 0.59
+   },
+   {
+    "way": 1322875361,
+    "name": "",
+    "clearance": 1.05,
+    "closest": 1.01
+   },
+   {
+    "way": 1465001192,
+    "name": "",
+    "clearance": 1.53,
+    "closest": 1.15
+   }
+  ],
+  "views": [
+   [
+    355709792,
+    "lingampally-lane-1"
+   ],
+   [
+    281764023,
+    "parks-route-lane"
+   ]
+  ]
  }
 ]

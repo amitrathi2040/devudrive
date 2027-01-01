@@ -4,7 +4,7 @@ This checklist is for an adult and a consenting participant. Browser checks are 
 
 ## In the simulator
 
-On a phone, the wheel sits under the left thumb and Brake/Drive under the right. The speed and Learn cue sit above the road; rotate to landscape for a wider view. Open the ⋯ ride menu for the street map, trip planner, vehicle, camera and driving tips. In Explore, stop to reveal **Walk**; use **Get in** when back beside the vehicle. Keyboard controls and the desktop dashboard are unchanged.
+On a phone, the wheel sits under the left thumb and Brake/Drive under the right. The speed and Learn cue sit above the road; rotate to landscape for a wider view. A brief notice near the top explains blocked or off-road driving without repeating continuously. Open the ⋯ ride menu for the full status, street map, trip planner, vehicle, camera and driving tips. In Explore, stop to reveal **Walk**; use **Get in** when back beside the vehicle. Keyboard controls and the desktop dashboard are unchanged.
 
 1. On a phone and a keyboard device, open the eight Hyderabad car cards. For each, check the order of turns and whether Learn starts with guidance and Test my memory hides it. Complete at least one short trip in each mode without changing the simulation clock.
 2. In an isolated browser profile, use different **public, non-school landmarks** to test the Home, School, Grocery, and custom favorite labels. Reload, reuse a favorite for each end of a trip, then remove the test favorites. Never use an actual commute, address, or home pin. Place searches and car route pins are sent to the public search and routing providers.

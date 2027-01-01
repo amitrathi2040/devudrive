@@ -27,17 +27,19 @@
 #planner select,#planner input,#local #guideView{font-size:16px}
 #atlas{position:fixed;inset:0;z-index:9;overflow:auto;background:radial-gradient(ellipse at 78% 0,#19364a,transparent 57%),#081420;padding:clamp(16px,4vh,50px) 5vw;color:#f6fafc}
 #atlas,#atlas *{touch-action:pan-y}#atlas>div{max-width:1120px;margin:auto}#atlas h2{margin:3vh 0 4px;line-height:1.1}#atlas header{gap:12px}#atlas .destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
-#atlas .spotlight-card{position:relative;isolation:isolate;overflow:hidden;padding:0;border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,#102338),#101d2c 80%);border:1px solid #ffffff26;box-shadow:0 18px 40px -24px #000a;text-align:left;color:white;animation:arrive .4s ease both;animation-delay:var(--delay);transition:transform .2s,border-color .2s}
-#atlas .spotlight-card:is(:hover,:focus-visible){border-color:var(--accent);transform:translateY(-3px);outline:none}#atlas .spotlight-card:active{transform:scale(.98)}
-.spotlight-card__light,.spotlight-card__edge{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:radial-gradient(circle 210px at var(--x,50%) var(--y,50%),var(--accent),transparent);transition:opacity .22s}
-.spotlight-card__edge{padding:2px;mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude}
-.spotlight-card:is(:hover,:focus-visible) .spotlight-card__light{opacity:.17}.spotlight-card:is(:hover,:focus-visible) .spotlight-card__edge{opacity:.9}
-.spotlight-card svg{width:100%;height:clamp(105px,17vh,185px);display:block;color:var(--accent)}.spotlight-card .caption{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07142275}.caption b{font-size:clamp(18px,2vw,24px);letter-spacing:-.04em}.caption span{display:block;color:#c3d1db;font:13px system-ui;margin-top:4px}.caption i{font:24px system-ui;color:var(--accent)}.spotlight-card small{position:absolute;top:12px;left:14px;color:var(--accent)}
+#atlas .glow-card{position:relative;isolation:isolate;overflow:hidden;padding:0;border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,#102338),#101d2c 80%);border:1px solid #ffffff26;box-shadow:0 18px 40px -24px #000a;text-align:left;color:white;animation:arrive .4s ease both;animation-delay:var(--delay);transition:transform .2s,border-color .2s}
+#atlas .glow-card:is(:hover,:focus-visible){border-color:var(--accent);transform:translateY(-3px);outline:none}#atlas .glow-card:active{transform:scale(.98)}
+/* Pointer glow: ::before tints the face, ::after lights a 2px rim; trackGlow() sets the centre. */
+.glow-card::before,.glow-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:radial-gradient(circle 210px at var(--glow-x,50%) var(--glow-y,50%),var(--accent),transparent);transition:opacity .22s}
+.glow-card::after{padding:2px;mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude}
+.glow-card:is(:hover,:focus-visible)::before{opacity:.17}.glow-card:is(:hover,:focus-visible)::after{opacity:.9}
+.glow-card svg{width:100%;height:clamp(105px,17vh,185px);display:block;color:var(--accent)}.glow-card .caption{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07142275}.caption b{font-size:clamp(18px,2vw,24px);letter-spacing:-.04em}.caption span{display:block;color:#c3d1db;font:13px system-ui;margin-top:4px}.caption i{font:24px system-ui;color:var(--accent)}.glow-card small{position:absolute;top:12px;left:14px;color:var(--accent)}
 #local #changeCity{width:100%;display:flex;justify-content:space-between;margin:12px 0;background:#223649;color:#d1ff48}#local #changeCity:hover{background:#30495e}
 @keyframes arrive{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
-@media(max-width:780px){#atlas .destinations{grid-template-columns:1fr 1fr;gap:10px}.spotlight-card .caption{padding:10px}.caption span{font-size:11px}.spotlight-card svg{height:110px}.caption i{display:none}}
+@media(max-width:780px){#atlas .destinations{grid-template-columns:1fr 1fr;gap:10px}.glow-card .caption{padding:10px}.caption span{font-size:11px}.glow-card svg{height:110px}.caption i{display:none}}
 @media(max-width:350px){#atlas .destinations{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){#atlas .spotlight-card,#atlas .spotlight-card *{transition:none;animation:none}}
+#rideNav.glow-card::before{z-index:4}#rideNav.glow-card::after{z-index:5}
+@media(prefers-reduced-motion:reduce){#atlas .glow-card,#atlas .glow-card *,.glow-card::before,.glow-card::after{transition:none;animation:none}}
 #local .star{min-width:43px;height:43px;padding:0;font:25px system-ui;color:#ffdb74;background:#16293c}#local .star:hover,#local .star[aria-expanded=true]{border-color:#ffdb74;background:#503c1a}#local .field[data-current=true] input{border-color:#a6d756}#local .field label{color:#d2dfea}#local .field[data-current=true] label{color:#d1ff48}
 #placeEditor{margin:8px 0;border:1px solid #ffdb7466;border-radius:15px;padding:10px;background:#162539}#placeEditor header{font-weight:bold}#local #placeEditor #cancelSave{padding:3px 8px}#local #placeEditor p{margin:5px 0;color:#c5d4e4}#local #placeEditor #saveNotice{color:#ffdb74}#placeEditor input{margin-top:8px}#customPlace{display:flex;gap:5px;align-items:end}#local #saveOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#local .placeCard{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;color:#f2f7ff;background:#1c3246;--accent:#ceff62;padding:10px 8px;min-height:43px;max-width:100%;font-size:13px}#local .placeCard strong{overflow-wrap:anywhere;z-index:1}#local .placeCard:hover,#local .placeCard:focus-visible{border-color:var(--accent)}.placeCard svg{color:var(--accent);flex:none}#local #saveOptions button{flex-direction:column;font-size:12px;padding:9px 2px}#local #favorites:empty{display:none}#favorites small{width:100%;color:#b3c4d5;font-size:10px}#local #manage summary{color:#bdd0df}#local #schoolTrip{padding:12px;font-size:16px}#local #savedList button{padding:8px;font-size:12px}#local #savedList b{font-size:13px}
 #local .placeCard svg{width:24px;height:24px}#local #favorites .placeCard svg{width:17px;height:17px}#local #feedback{white-space:pre-line}#local.keyboard #rideControls{max-width:95%;box-shadow:none}
@@ -359,7 +361,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
   </dialog>
  </article>
  <style>
-  /* Use the existing React Bits SpotlightCard interaction without remounting the live canvas. */
+  /* Ride navigation reuses the glow-card pointer highlight without remounting the live canvas. */
   #rideNav,#guidance{--accent:#6aeed2}
   #local #guidance #road{position:static;text-transform:none;letter-spacing:normal}
   #rideNav{position:absolute;top:11px;right:12px;z-index:4;width:clamp(282px,26vw,362px);background:#071520f7;border:1px solid #92c7d6;border-radius:18px;box-shadow:0 6px 24px #00132166;overflow:hidden}
@@ -419,7 +421,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
    #local #rideNav:has(.large) #mapSize{margin:0;width:100%;justify-content:center}
   }
  </style>
- <div id="rideNav" hidden class="spotlight-card" aria-label="Street navigation" role="group">
+ <div id="rideNav" hidden class="glow-card" aria-label="Street navigation" role="group">
   <div id="turnCue" hidden><svg id="turnArrow" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path id="turnPath"/></svg></div>
   <canvas id="exploreMap" width="720" height="600" hidden role="button" tabindex="0" aria-expanded="false" aria-label="Enlarge street map" title="Open street map"></canvas>
   <div id="navFooter"><button id="mapSize" aria-controls="exploreMap" aria-expanded="false" aria-label="Expand map">
@@ -1444,20 +1446,6 @@ function loadMapLibrary(){
   const js=document.createElement('script');js.src=base+'.js';js.onload=resolve;js.onerror=()=>reject(Error('Map library unavailable. Check internet and try again.'));document.head.append(js)
  });return library
 }
-// React Bits SpotlightCard, adapted for native button semantics and a single-file game.
-/* MIT + Commons Clause License Condition v1.0
-Copyright (c) 2026 David Haz
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, and distribute the Software as part of an application, website, or product, subject to the following conditions:
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-Commons Clause Restriction
-You may use this Software, including for any commercial purpose, so long as you do not sell, sublicense, or redistribute the components themselves-whether alone, in a bundle, or as a ported version.
-The same restriction covers the React Bits tools (Background Studio, Texture Lab, Shape Magic, Center Stage, Sound Lab and any tools added later) and the sounds in the sound library. You may not sell, sublicense, or redistribute the tools or the sounds themselves, or offer the tools or a substantially similar copy of them as a hosted service-whether alone, in a bundle, or as a ported version.
-What you make with the tools is yours to use. You can use exported code, images, videos, and audio files in any personal or commercial application, website, or product, including paid ones. You may not sell or redistribute the exports on their own, either individually or as the product itself, such as a sound, texture, background, or template pack.
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-https://github.com/DavidHDev/react-bits/tree/main/src/content/Components/SpotlightCard */
 const atlasCities=[
  ['Hyderabad','Charminar · Telangana','#dcfb7c','M112 139V50l-4-6h4q0-13 9-16q9 3 9 16h4l-4 6v89M112 70h18m-18 6h18m-18 25h18M130 139V81h100v58M148 139v-14q0-19 32-31q32 12 32 31v14M130 88h100M140 80V66q10-17 20 0v14m40 0V66q10-17 20 0v14M230 139V50l-4-6h4q0-13 9-16q9 3 9 16h4l-4 6v89M230 70h18m-18 6h18m-18 25h18'],
  ['Bengaluru','Vidhana Soudha · Karnataka','#8ee1ff','M64 138V96h55V81h26V68h70v13h26v15h55v42M145 68q2-34 35-35q33 1 35 35M180 33V20M78 96q10-38 24 0M258 96q10-38 24 0M64 105h232M122 90h117M80 110v27m15 0v-27m15 0v27m30 0v-27m16 0v27m16 0v-27m16 0v27m16 0v-27m16 0v27m30 0v-27m15 0v27m15 0v-27'],
@@ -1466,31 +1454,26 @@ const atlasCities=[
  ['Delhi','India Gate · Delhi','#fbc870','M106 139v-12h8V71h-7v-9h14V44h13V32h92v12h13v18h14v9h-7v56h8v12M114 71h132M121 54h118M142 139V99a38 38 0 0 1 76 0v40M150 139V99a30 30 0 0 1 60 0v40M180 32V21M121 117h21m76 0h21'],
  ['Search anywhere','Find another city or street','#c6afff','M210 78a46 46 0 1 1-92 0a46 46 0 1 1 92 0M164 32q-45 46 0 92q45-46 0-92M118 78h92M124 58h80m-80 40h80M198 111l35 32']
 ];
-let cardRoot,reactLoading,quickSchool=false;
-function loadReact(){
- if(!reactLoading)reactLoading=(async()=>{for(const pkg of ['react','react-dom'])await new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src=`https://cdn.jsdelivr.net/npm/${pkg}@18.3.1/umd/${pkg}.production.min.js`;s.onload=resolve;s.onerror=reject;document.head.append(s)
- })})();return reactLoading
+let quickSchool=false;
+function trackGlow(e){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const card=e.currentTarget,box=card.getBoundingClientRect();card.style.setProperty('--glow-x',`${e.clientX-box.left}px`);card.style.setProperty('--glow-y',`${e.clientY-box.top}px`)}
+function svgNode(tag,attrs={},...children){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);node.append(...children);return node}
+function htmlNode(tag,props={},...children){const node=Object.assign(document.createElement(tag),props);node.append(...children);return node}
+function cityCard([title,subtitle,color,path],index){
+ const card=htmlNode('button',{className:'glow-card',onclick:()=>enterMap(index),onpointermove:trackGlow},
+  htmlNode('small',{textContent:'0'+(index+1)}),
+  svgNode('svg',{viewBox:'0 0 360 160','aria-hidden':'true'},
+   svgNode('circle',{cx:210,cy:84,r:65,fill:'currentColor',opacity:.1}),
+   svgNode('path',{d:'M0 142h360M0 138h60v-12h13v12h214v-14h16v14h57',stroke:'currentColor',fill:'none',opacity:.4}),
+   svgNode('path',{d:path,stroke:'currentColor','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round',fill:'none'})),
+  htmlNode('div',{className:'caption'},htmlNode('div',{},htmlNode('b',{textContent:title}),htmlNode('span',{textContent:subtitle})),htmlNode('i',{textContent:'↗'})));
+ card.style.setProperty('--accent',color);card.style.setProperty('--delay',index*45+'ms');return card
 }
-function followSpotlight(e){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const card=e.currentTarget,box=card.getBoundingClientRect();card.style.setProperty('--x',`${e.clientX-box.left}px`);card.style.setProperty('--y',`${e.clientY-box.top}px`)}
-function SpotlightCard({item,index}){
- const el=React.createElement,[title,subtitle,color,path]=item;
- return el('button',{className:'spotlight-card',style:{'--accent':color,'--delay':index*45+'ms'},onPointerMove:followSpotlight,onClick:()=>enterMap(index)},
-  el('span',{className:'spotlight-card__light'}),el('small',null,'0'+(index+1)),
-  el('svg',{viewBox:'0 0 360 160','aria-hidden':true},
-   el('circle',{cx:210,cy:84,r:65,fill:'currentColor',opacity:.1}),
-   el('path',{d:'M0 142h360M0 138h60v-12h13v12h214v-14h16v14h57',stroke:'currentColor',fill:'none',opacity:.4}),
-   el('path',{d:path,stroke:'currentColor',strokeWidth:2.6,strokeLinejoin:'round',strokeLinecap:'round',fill:'none'})),
-  el('div',{className:'caption'},el('div',null,el('b',null,title),el('span',null,subtitle)),el('i',null,'↗')),
-  el('span',{className:'spotlight-card__edge'}))
-}
-async function openCity(){
+function openCity(){
  const atlas=$('atlas'),box=$('mapCards'),saved=favorite('Home');atlas.hidden=false;atlas.scrollTop=0;$('atlasBack').focus();
  $('quickTrips').replaceChildren();if(saved){const b=document.createElement('button');b.className='primary';const school=!!favorite('School');b.textContent=school?'★ Home → School':'★ Start from Home';b.onclick=()=>enterMap(saved.region,school);$('quickTrips').append(b)}
- if(!cardRoot){box.replaceChildren();atlasCities.forEach(([title],i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>enterMap(i);box.append(b)})}
- try{await loadReact();if(atlas.hidden)return;cardRoot??=ReactDOM.createRoot(box);cardRoot.render(atlasCities.map((item,index)=>React.createElement(SpotlightCard,{key:index,item,index})))}catch{ /* Native choices remain usable when the optional UI CDN is unavailable. */ }
+ box.replaceChildren(...atlasCities.map(cityCard))
 }
-function closeAtlas(){$('atlas').hidden=true;cardRoot?.render(null);if(state==='plan')$('changeCity').focus();else menu.querySelector('.primary')?.focus()}
+function closeAtlas(){$('atlas').hidden=true;$('mapCards').replaceChildren();if(state==='plan')$('changeCity').focus();else menu.querySelector('.primary')?.focus()}
 document.addEventListener('keydown',e=>{if(!$('atlas').hidden&&e.key==='Escape')closeAtlas()});
 // Kachiguda route snapshots: OSRM driving geometry (polyline6), © OpenStreetMap contributors.
 // Steps use the actual junction coordinates rather than recomputing routes during play.
@@ -4132,16 +4115,22 @@ function nearbySavedPlace(r){
 function keepPlaces(list){try{localStorage.setItem(favoritesKey,JSON.stringify(list));favorites=list}catch{statusText('Could not save. Allow browser storage and try again.');return false}
  renderPlaces();if(state==='ride'&&trip?.loaded){rebuildSavedPlaces();trip.refresh=0;driveTrip(0)}return true}
 let editing=-1;
-const placeRoots=new Map(),icons={Home:'M3 11L12 3l9 8v10h-6v-7H9v7H3z',School:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v9',Grocery:'M2 4h3l3 12h11l3-9H6M9 20h1m8 0h1'};
-function PlaceCard({name,action}){
- const h=React.createElement;
- return h('button',{className:'spotlight-card placeCard',onClick:action,onPointerMove:followSpotlight},
-  h('span',{className:'spotlight-card__light'}),h('svg',{width:20,height:20,viewBox:'0 0 24 24','aria-hidden':true},h('path',{d:icons[name]||'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',fill:'none'})),h('strong',null,name),h('span',{className:'spotlight-card__edge'}))
+const icons={Home:'M3 11L12 3l9 8v10h-6v-7H9v7H3z',School:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v9',Grocery:'M2 4h3l3 12h11l3-9H6M9 20h1m8 0h1'};
+function placeCard({name,action}){
+ return htmlNode('button',{className:'glow-card placeCard',onclick:action,onpointermove:trackGlow},
+  svgNode('svg',{width:20,height:20,viewBox:'0 0 24 24','aria-hidden':'true'},svgNode('path',{d:icons[name]||'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'})),
+  htmlNode('strong',{textContent:name}))
 }
 function placeCards(id,items,caption=''){
- const box=$(id);if(window.ReactDOM&&window.React){if(!placeRoots.has(id))placeRoots.set(id,ReactDOM.createRoot(box));const h=React.createElement;
-  placeRoots.get(id).render(h(React.Fragment,null,caption?h('small',null,caption):null,items.map(({name,action})=>h(PlaceCard,{key:name,name,action}))));return}
- box.replaceChildren();if(caption){const label=document.createElement('small');label.textContent=caption;box.append(label)}for(const item of items){const b=document.createElement('button');b.textContent=item.name;b.onclick=item.action;box.append(b)}
+ const box=$(id),existing=box.querySelectorAll('.placeCard'),heading=box.querySelector('small');
+ if(existing.length===items.length&&!!caption===!!heading&&items.every(({name},i)=>name===existing[i].textContent)){
+  if(heading)heading.textContent=caption;
+  items.forEach(({action},i)=>existing[i].onclick=action);return
+ }
+ const focused=box.contains(document.activeElement)&&document.activeElement.textContent,cards=items.map(placeCard);
+ box.replaceChildren(...(caption?[htmlNode('small',{textContent:caption})]:[]),...cards);
+ // Keep keyboard focus on the same place when the list is rebuilt.
+ if(focused)cards.find(card=>card.textContent===focused)?.focus()
 }
 function syncPlaces(){
  fields.forEach((f,i)=>{const saved=pins[i]&&favorites.find(v=>v.pos.join()===pins[i][0].join()),star=f.closest('.field').querySelector('.star');f.closest('.field').dataset.current=i===activePin;star.textContent=saved?'★':'☆';star.setAttribute('aria-expanded',editing===i);star.title=saved?'Saved as '+saved.name:'Save '+(i?'destination':'start')});
@@ -4727,8 +4716,7 @@ function motionKick(r,speed,collision=false){
 const dashboardMap=$('exploreMap');
 $('turnCue').append($('direction'));$('navFooter').prepend($('tripInfo'));
 for(const card of [$('rideNav'),$('guidance')]){
- card.classList.add('spotlight-card');card.addEventListener('pointermove',followSpotlight);
- for(const part of ['light','edge']){const span=document.createElement('span');span.className='spotlight-card__'+part;card.append(span)}
+ card.classList.add('glow-card');card.addEventListener('pointermove',trackGlow);
 }
 function mapSizeLabel(large){
  const button=$('mapSize');button.setAttribute('aria-label',large?'Back to ride':'Expand map');button.setAttribute('aria-expanded',String(large));

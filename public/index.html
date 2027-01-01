@@ -1670,8 +1670,11 @@ function trafficTurnPose(turn,progress){
  const dx=v*v*(x1-x0)+2*v*u*(x2-x1)+u*u*(x3-x2),dz=v*v*(z1-z0)+2*v*u*(z2-z1)+u*u*(z3-z2);
  return {x,z,h:-Math.atan2(dx,-dz)}
 }
-function trafficIndicator(t,signal){
- t.g.userData.blink.forEach((lamp,i)=>lamp.color.set(signal===i*2-1&&clock%1<.65?0xffb000:0x613319))
+function trafficIndicator(t){
+ const active=t.turn||t.plan;
+ const signal=active&&(t.turn||t.edge.len-t.progress<22)?active.signal:0;
+ const elapsed=signal?clock-(active.signalAt??=clock):Infinity;
+ t.g.userData.blink.forEach((lamp,i)=>lamp.color.set(signal===i*2-1&&elapsed%1<.65?0xffb000:0x613319))
 }
 function rightTurnYield(t,dt){
  if(t.turn||t.plan?.signal!==1)return false;
@@ -1693,9 +1696,7 @@ function roamingTraffic(r,dt){
   // Recovery and street rebuilds can replace a vehicle's edge mid-turn.
   if(t.plan&&t.plan.edge!==t.edge)t.plan=null;
   if(t.turn&&t.turn.next!==t.edge)t.turn=null;
-  const active=t.turn||t.plan;
-  trafficIndicator(t,active&&(t.turn||t.edge.len-t.progress<22)?active.signal:0);
-  if(t.g.visible&&clock<t.yieldUntil){t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
+  if(t.g.visible&&clock<t.yieldUntil){trafficIndicator(t);t.v=0;t.g.userData.brake.color.set(0xff1717);continue}
   if(!t.edge||hypot(p.x-r.x,p.z-r.z)>140){
    t.g.visible=false;t.edge=null;t.turn=null;t.plan=null;
    for(let n=0;n<24&&r.edges.length;n++){const s=r.edges[floor(rand(i*217+n+floor(clock))*r.edges.length)],d=s.len*.4,off=min(1.65,s.w*.24),x=s.start[0]+s.dx*d+s.dz*off,z=s.start[1]+s.dz*d-s.dx*off;
@@ -1710,16 +1711,24 @@ function roamingTraffic(r,dt){
    const options=(r.links.get(t.edge.next)||[]).filter(s=>s.w>t.g.userData.w*2&&s.dx*t.edge.dx+s.dz*t.edge.dz>-.85).map(s=>trafficTurn(t.edge,s)).filter(Boolean);
    t.plan=options[floor(rand(i+floor(clock))*options.length)]||null
   }
+  trafficIndicator(t);
   const before={x:p.x,z:p.z,h:t.g.rotation.y,edge:t.edge,progress:t.progress,visible:t.g.visible,turn:t.turn,plan:t.plan};
   const braking=clock<t.hornUntil||redLightAhead(r,t,dt)||rightTurnYield(t,dt);
   // Buses pull up at mapped stops ahead on their own edge, then wait for boarding.
   const stop=t.g.userData.type===10&&!t.turn&&r.busStops?.find(s=>{if(s===t.served)return false;const x=s.x-p.x,z=s.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>-.5&&a<12&&abs(x*t.edge.dz-z*t.edge.dx)<t.edge.w/2+2});
   if(stop&&t.v<.3){t.served=stop;t.yieldUntil=clock+6}
   const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
-  const turning=t.turn?.signal||t.plan?.signal&&t.edge.len-t.progress<max(22,t.v*2);
-  const target=blocked||stop?0:min(t.speed,turning?3:Infinity,r.police?policeLimit(r.police,t):Infinity);
+  const turning=t.turn||t.edge.len-t.progress<max(22,t.v*2)&&t.plan;
+  const turnSpeed=turning?.signal?min(3,turning.radius/2.5):Infinity;
+  const target=blocked||stop?0:min(t.speed,t.turn?turnSpeed:turning?.signal?3:Infinity,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,(t.g.userData.electric?2.4:2)*dt),0,t.speed);
-  const limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
+  let limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
+  // Keep the first amber pulse visible before steering, even on a short approach.
+  if(!t.turn&&t.plan?.signal){
+   const toCurve=max(0,t.edge.len-t.progress-t.plan.radius);
+   if(clock-(t.plan.signalAt??clock)<.35)limit=toCurve;
+   else if(dt*t.v>toCurve)t.v=min(t.v,turnSpeed)
+  }
   t.progress+=min(dt*t.v,limit);
   while(t.edge&&t.progress>=t.edge.len){const old=t.edge;t.progress-=old.len;
    t.turn=t.plan;t.edge=t.plan?.next;t.plan=null

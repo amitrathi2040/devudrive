@@ -4,7 +4,19 @@ Run `node tools/signals.cjs` from the repository root with Chrome and `playwrigh
 
 The packed [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data has **20 signal nodes and 32 incoming road segments**. The test rebuilds each district, matches directions from the raw road vertices respecting one-way flags, checks for unmapped head keys, and verifies three attached lenses per approach. A controlled clock samples green, amber and red materials on every head.
 
-The usual simulated mount puts the lenses 1.04 m upstream. On segments shorter than 9 m the red lens would be above the driver's view (4.16 m above eye level, about 26° of upward view). An overhead extension puts the face about 10 m from the start of the segment, with extra room for the windscreen trim. At shared nodes it also shifts toward the incoming lane to avoid other heads. The signal key and stopping reference stay at the mapped node.
+## Close approaches (#216)
+
+The old 1.04 m upstream face disappeared above the windscreen on longer segments as the driver approached. The simulated arm now carries the face 6 m beyond the node (at least 10.5 m from the segment start). Shared faces are staggered laterally to clear poles and scenery, including a separate offset on the positive-Z approach to `10727855887`. The mapped reference still controls stopping and phases.
+
+Run `node tools/signals.cjs --moving --capture` and repeat with `--baseline 1d580f0` for the previous HTML against the same map. Each incoming direction starts at min(5 m, segment length), coasting from 4 m/s through three 100 ms `driveTrip` steps on red. Count only lens pixels clear of the cockpit canvas in **every** frame. In Chrome at 1280 × 800 and emulated touch 844 × 390, day and night, **4/32 → 31/32** passed per condition (384 frames per revision). Captures combine world and cockpit at Ajantha Gate Junction, way `313336425`. Quiet roads, no HTML HUD, short samples, no physical phone or human recognition test.
+
+Way `280699549` into `10727855887` passes the distant check but the close view runs into a facade. This is the same approach without an AI edge. Keep it visible in the denominator; investigate road/building overlap separately.
+
+## Source coverage
+
+`python3 tools/signal_source.py` (Shapely 2.1+, Overpass) checks the full pack bounds at `2026-12-31T08:36:07Z`. All 20 `highway=traffic_signals` IDs and decimetre positions match; no extra or duplicate rows. The wider tag query also found [Chaderghat Rotary](https://www.openstreetmap.org/node/3158856616) (`traffic_signals=yes` only). Overpass `node(3158856616);out;way(bn);out tags;` at that date returned no parent way. The nearest packed road vertex is 10.6 m away, shared by three ways. Do not guess a direction or snap it to them.
+
+Independent leads checked Jan 1: [DataMeet Hyderabad](https://github.com/datameet/Municipal_Spatial_Data/tree/master/Hyderabad) lists area, ward and zone boundaries; [ArcGIS public search](https://www.arcgis.com/sharing/rest/search?q=Hyderabad%20traffic%20signals&f=json) returned zero hits. The [police branch](https://www.hyderabadpolice.gov.in/traffic_branch.html) points to an HTP site whose certificate could not be verified here. No additional approach-level inventory was established. Unmapped control remains unknown, including near the station. Absence is not evidence of an uncontrolled junction.
 
 ## Reading the rows
 

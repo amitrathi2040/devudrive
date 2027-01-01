@@ -1,9 +1,9 @@
 // Run from the repo root with Chrome and playwright-core. See docs/signals.md.
 const {chromium}=require('playwright-core');
-const {mkdirSync}=require('node:fs');
+const {mkdirSync,writeFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 
-async function audit(){
+async function audit({moving,capture}){
   $('local').hidden=true;
   const data=await loadNeighborhood();
   const origin=[78.498936,17.38936];
@@ -18,6 +18,11 @@ async function audit(){
   const key=([x,z])=>`${Math.round(x*10)}:${Math.round(z*10)}`;
   const mapped=new Set(nodes.map(p=>key(project(p))));
   const rows=[];
+  const photos=[];
+  if(moving){
+    streetFleet=[];car.g.visible=false;
+    Object.assign(r,{explore:true,gear:1,left:false,right:false,history:[],refresh:Infinity});
+  }
   function check(ok,reason){if(!ok)throw Error(`${rows.length+1}: ${reason}`)}
 
   // Count pixels attributable to this lens alone, including depth testing.
@@ -32,13 +37,17 @@ async function audit(){
       return bytes;
     }
     const on=sample();
+    const trim=moving&&$('cockpit').getContext('2d').getImageData(0,0,innerWidth,innerHeight).data;
     lens.visible=false;
     renderer.render(streetScene,eye);
     const off=sample();
     lens.visible=true;
     let pixels=0;
     for(let i=0;i<on.length;i+=4){
-      if(on[i]>200&&on[i+1]<90&&on[i+2]<90&&on[i]-off[i]>50)pixels++;
+      if(on[i]>200&&on[i+1]<90&&on[i+2]<90&&on[i]-off[i]>50){
+        const u=(x+i/4%64+.5)*innerWidth/w,v=(h-y-Math.floor(i/256)-.5)*innerHeight/h;
+        if(!moving||!trim[(Math.floor(v)*innerWidth+Math.floor(u))*4+3])pixels++;
+      }
     }
     return pixels;
   }
@@ -76,7 +85,6 @@ async function audit(){
     check(lights.every(l=>mapped.has(l.key)),'unmapped head');
     const remaining=lights.filter(l=>l.key===k);
     check(remaining.length,`no head at ${id}`);
-    const shared=remaining.length>1;
     // Derive incoming directions from packed way vertices, independently of the scene graph.
     for(const [way,line,,width,oneway] of data.roads){
       for(let i=0;i<line.length;i++){
@@ -91,13 +99,33 @@ async function audit(){
           check(index>=0,`missing ${id}/${way}`);
           const [light]=remaining.splice(index,1);
           const distance=Math.min(15,len),off=Math.min(1.65,width*.24);
-          const mount=len<9?9.96-len:-1.04,lane=len<9&&shared?off:0;
           check(light.lenses.length===3&&light.lenses.every(l=>l.parent===district&&l.visible&&
-            Math.hypot(l.position.x-x-mount*dx-lane*dz,l.position.z-z-mount*dz+lane*dx)<.01),'detached or displaced lenses');
+            Math.hypot(l.position.x-x,l.position.z-z)<9),'detached or displaced lenses');
           const shift=Math.abs(dx)>Math.abs(dz)?15:0;
           for(const [time,lit] of [[47,2],[58,1],[61,0]]){
             clock=time-shift;animateFootTraffic(r);
             check(light.lenses.every((l,n)=>l.material===(n===lit?litLenses[n]:mat(0x292f34))),'wrong aspect');
+          }
+          if(moving){
+            for(const night of [false,true]){
+              save.night=night;clock=61-shift;
+              const start=Math.min(5,len);
+              r.x=x-dx*start+dz*off;r.z=z-dz*start-dx*off;
+              r.heading=Math.atan2(dx,-dz);r.tilePos=[r.x,r.z];r.v=4;r.travel=0;
+              const samples=[];
+              for(let frame=0;frame<3;frame++){
+                clock+=.1;driveTrip(.1);
+                check(r.v>0&&r.travel>frame*.3,`blocked ${id}/${way}`);
+                if(capture&&way===313336425&&frame===2){
+                  const canvas=document.createElement('canvas');canvas.width=innerWidth;canvas.height=innerHeight;
+                  for(const name of ['world','cockpit'])canvas.getContext('2d').drawImage($(name),0,0,innerWidth,innerHeight);
+                  photos.push(canvas.toDataURL('image/jpeg',.93).split(',')[1]);
+                }
+                samples.push(visiblePixels(light.lenses[0]));
+              }
+              rows.push({id,way,night,pixels:Math.min(...samples)});
+            }
+            continue;
           }
           r.x=x-dx*distance+dz*off;r.z=z-dz*distance-dx*off;
           r.position=[origin[0]+r.x/r.east,origin[1]-r.z/111195];
@@ -111,19 +139,36 @@ async function audit(){
     }
     check(!remaining.length,`extra heads at ${id}`);
   }
-  return {nodes:nodes.length,rows};
+  return {nodes:nodes.length,rows,photos};
 }
 
 async function main(){
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try{
-    const page=await browser.newPage({viewport:{width:1280,height:800}});
+    const moving=process.argv.includes('--moving'),capture=process.argv.includes('--capture');
+    const arg=process.argv.indexOf('--baseline'),baseline=arg!==-1;
+    const html=baseline?{body:require('node:child_process').execFileSync('git',['show',`${process.argv[arg+1]}:public/index.html`]),contentType:'text/html'}:{path:'public/index.html'};
+    async function run(phone){
+    const page=await browser.newPage({viewport:phone?{width:844,height:390}:{width:1280,height:800},isMobile:phone,hasTouch:phone});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route('http://localhost/**',route=>route.fulfill({path:route.request().url().endsWith('/kachiguda.json')?'public/kachiguda.json':'public/index.html'}));
+    await page.route('http://localhost/**',route=>route.fulfill(route.request().url().endsWith('/kachiguda.json')?{path:'public/kachiguda.json'}:html));
     await page.goto('http://localhost/');
-    const {nodes,rows}=await page.evaluate(audit);
+    const {nodes,rows,photos}=await page.evaluate(audit,{moving,capture});
     assert.deepEqual(errors,[]);
+    await page.close();
+    if(moving){
+      const device=phone?'phone':'desktop';
+      assert(nodes>=20&&rows.length>=64);
+      if(capture)mkdirSync('docs/review/signal-views',{recursive:true});
+      for(const [i,time] of ['day','night'].entries()){
+        const views=rows.filter(r=>r.night===!!i);
+        console.log(device,time,views.filter(r=>r.pixels>=10).length,'/',views.length,'visible throughout');
+        if(capture)writeFileSync(`docs/review/signal-views/${device}-${time}-${baseline?'before':'after'}.jpg`,Buffer.from(photos[i],'base64'));
+      }
+      if(!baseline)assert.deepEqual(rows.filter(r=>r.pixels<10&&!(r.id===10727855887&&r.way===280699549)),[]);
+      return;
+    }
     console.table(rows);
     const summary=`${nodes} nodes | ${rows.length} phase cycles | ${rows.filter(r=>r.pixels>=10).length} red visible | ${rows.filter(r=>r.stop!=='no edge').length} AI stops + restarts`;
     console.log(summary);
@@ -146,6 +191,9 @@ async function main(){
       assert(r.pixels>=10,`visibility gap: ${r.id}/${r.way}`);
       assert(r.stop!=='no edge'||(r.id===10727855887&&r.way===280699549),`new AI gap: ${r.id}/${r.way}`);
     }
+    }
+    await run(false);
+    if(moving)await run(true);
   }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

@@ -4,6 +4,13 @@ const fs = require('node:fs');
 const file = require('node:path').join(__dirname, 'public', 'index.html');
 const extract = require('node:path').join(__dirname, 'public', 'kachiguda.json');
 http.createServer((req, res) => {
+  if (/^\/recognition\/(?:index\.html|benchmark\.js|(?:\d{1,3}m-(?:out|back)|way-\d+(?:-back)?|ward-\d+)\.jpg)?$/.test(req.url)) {
+    const asset = req.url === '/recognition/' ? '/recognition/index.html' : req.url;
+    res.setHeader('Content-Type', asset.endsWith('.jpg') ? 'image/jpeg' :
+      asset.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8');
+    return fs.createReadStream(require('node:path').join(__dirname,'public',asset))
+      .on('error', () => {res.statusCode=404;res.end()}).pipe(res);
+  }
   if (/^\/facades\/\d+-\d+\/(manifest\.json|wall\.jpg)$/.test(req.url)) {
     res.setHeader('Content-Type', req.url.endsWith('.jpg') ? 'image/jpeg' : 'application/json');
     return fs.createReadStream(require('node:path').join(__dirname, 'public', req.url))

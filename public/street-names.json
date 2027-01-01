@@ -1,0 +1,553 @@
+{
+"counts": {
+"hi": {
+"osm": 0,
+"transliteration": 19
+},
+"te": {
+"osm": 6,
+"transliteration": 43
+}
+},
+"extract": "2026-12-31T08:36:07Z",
+"names": {
+"AG Office Road": {
+"te": {
+"ref": [
+"way/45058013",
+"way/313220790"
+],
+"source": "osm",
+"text": "ఏజి ఆఫీస్ రోడ్డు"
+}
+},
+"Abids Road": {
+"hi": {
+"ref": [
+"wikidata Q4667611 hi label"
+],
+"source": "transliteration",
+"text": "अबिड्स रोड"
+},
+"te": {
+"ref": [
+"osm node/2261561636 name:te"
+],
+"source": "transliteration",
+"text": "అబిడ్స్ రోడ్డు"
+}
+},
+"Ashok Nagar Road": {
+"te": {
+"ref": [
+"osm node/2935028738 name:te"
+],
+"source": "transliteration",
+"text": "అశోక్ నగర్ రోడ్డు"
+}
+},
+"Bagh Lingampally Main Road": {
+"te": {
+"ref": [
+"wikidata Q4841716 te label"
+],
+"source": "transliteration",
+"text": "బాగ్ లింగంపల్లి మెయిన్ రోడ్డు"
+}
+},
+"Barkatpura Main Road": {
+"te": {
+"ref": [
+"osm node/2935028741 name:te"
+],
+"source": "transliteration",
+"text": "బర్కత్‌పురా మెయిన్ రోడ్డు"
+}
+},
+"Barkatpura Road": {
+"te": {
+"ref": [
+"osm node/2935028741 name:te"
+],
+"source": "transliteration",
+"text": "బర్కత్‌పురా రోడ్డు"
+}
+},
+"Barkhatpura Road": {
+"te": {
+"ref": [
+"osm node/2935028741 name:te"
+],
+"source": "transliteration",
+"text": "బర్కత్‌పురా రోడ్డు"
+}
+},
+"Basheer Bagh Flyover": {
+"te": {
+"ref": [
+"way/28110149"
+],
+"source": "osm",
+"text": "బషీర్ బాగ్ ఫ్లైఓవర్"
+}
+},
+"Basheerbagh road": {
+"te": {
+"ref": [
+"osm node/2935028742 name:te"
+],
+"source": "transliteration",
+"text": "బషీర్ బాగ్ రోడ్డు"
+}
+},
+"Begum Bazar Road": {
+"te": {
+"ref": [
+"osm node/2942998818 name:te"
+],
+"source": "transliteration",
+"text": "బేగంబజార్ రోడ్డు"
+}
+},
+"Chaderghat Road": {
+"te": {
+"ref": [
+"osm node/2461447804 name:te"
+],
+"source": "transliteration",
+"text": "చాదర్‌ఘాట్ రోడ్డు"
+}
+},
+"Chikkadapally Road": {
+"hi": {
+"ref": [
+"wikidata Q5097440 hi label"
+],
+"source": "transliteration",
+"text": "चिक्कड़पल्ली रोड"
+},
+"te": {
+"ref": [
+"osm node/2935028745 name:te"
+],
+"source": "transliteration",
+"text": "చిక్కడపల్లి రోడ్డు"
+}
+},
+"Goshamahal": {
+"te": {
+"ref": [
+"osm node/2942998826 name:te"
+],
+"source": "transliteration",
+"text": "గోషామహల్"
+}
+},
+"Goshamahal Road": {
+"te": {
+"ref": [
+"osm node/2942998826 name:te"
+],
+"source": "transliteration",
+"text": "గోషామహల్ రోడ్డు"
+}
+},
+"Goshamahal Street No. 1": {
+"te": {
+"ref": [
+"osm node/2942998826 name:te"
+],
+"source": "transliteration",
+"text": "గోషామహల్ స్ట్రీట్ నెంబర్ 1"
+}
+},
+"Gowliguda road": {
+"te": {
+"ref": [
+"osm node/2948168561 name:te"
+],
+"source": "transliteration",
+"text": "గౌలిగూడ రోడ్డు"
+}
+},
+"Himayat Nagar Main Road": {
+"hi": {
+"ref": [
+"wikidata Q125634736 hi label"
+],
+"source": "transliteration",
+"text": "हिमायतनगर मेन रोड"
+},
+"te": {
+"ref": [
+"osm node/2935028749 name:te"
+],
+"source": "transliteration",
+"text": "హిమాయత్ నగర్ మెయిన్ రోడ్డు"
+}
+},
+"Himayat Nagar Road": {
+"hi": {
+"ref": [
+"wikidata Q125634736 hi label"
+],
+"source": "transliteration",
+"text": "हिमायतनगर रोड"
+},
+"te": {
+"ref": [
+"osm node/2935028749 name:te"
+],
+"source": "transliteration",
+"text": "హిమాయత్ నగర్ రోడ్డు"
+}
+},
+"Himayath Nagar Main Road": {
+"hi": {
+"ref": [
+"wikidata Q125634736 hi label"
+],
+"source": "transliteration",
+"text": "हिमायतनगर मेन रोड"
+},
+"te": {
+"ref": [
+"osm node/2935028749 name:te"
+],
+"source": "transliteration",
+"text": "హిమాయత్ నగర్ మెయిన్ రోడ్డు"
+}
+},
+"Himayath Nagar Road": {
+"hi": {
+"ref": [
+"wikidata Q125634736 hi label"
+],
+"source": "transliteration",
+"text": "हिमायतनगर रोड"
+},
+"te": {
+"ref": [
+"osm node/2935028749 name:te"
+],
+"source": "transliteration",
+"text": "హిమాయత్ నగర్ రోడ్డు"
+}
+},
+"Hyderguda Main Road": {
+"te": {
+"ref": [
+"way/316767842",
+"way/587649173",
+"way/1153491044"
+],
+"source": "osm",
+"text": "హైదర్ గుడా రోడ్డు"
+}
+},
+"Jambagh Road": {
+"te": {
+"ref": [
+"osm node/2948168564 name:te"
+],
+"source": "transliteration",
+"text": "జాంబాగ్ రోడ్డు"
+}
+},
+"Kachiguda Station Road": {
+"hi": {
+"ref": [
+"wikidata Q6344675 hi label"
+],
+"source": "transliteration",
+"text": "काचीगुडा स्टेशन रोड"
+},
+"te": {
+"ref": [
+"osm node/2460493707 name:te"
+],
+"source": "transliteration",
+"text": "కాచిగూడ స్టేషన్ రోడ్డు"
+}
+},
+"King Koti Road": {
+"te": {
+"ref": [
+"osm node/3312372396 name:te"
+],
+"source": "transliteration",
+"text": "కింగ్ కోటి రోడ్డు"
+}
+},
+"King koti road": {
+"te": {
+"ref": [
+"osm node/3312372396 name:te"
+],
+"source": "transliteration",
+"text": "కింగ్ కోటి రోడ్డు"
+}
+},
+"Main Road": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "मेन रोड"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "మెయిన్ రోడ్డు"
+}
+},
+"Nallakunta Main Road": {
+"te": {
+"ref": [
+"osm node/2935028752 name:te"
+],
+"source": "transliteration",
+"text": "నల్లకుంట మెయిన్ రోడ్డు"
+}
+},
+"Nallakunta Road": {
+"te": {
+"ref": [
+"osm node/2935028752 name:te"
+],
+"source": "transliteration",
+"text": "నల్లకుంట రోడ్డు"
+}
+},
+"Nampalli Assembly Road - Public Garden Road": {
+"te": {
+"ref": [
+"way/207478296"
+],
+"source": "osm",
+"text": "నాంపల్లి అసెంబ్లీ రోడ్డు"
+}
+},
+"Nampally Station Road": {
+"hi": {
+"ref": [
+"wikidata Q124214198 hi label"
+],
+"source": "transliteration",
+"text": "नामपल्ली स्टेशन रोड"
+},
+"te": {
+"ref": [
+"osm node/2460480721 name:te"
+],
+"source": "transliteration",
+"text": "నాంపల్లి స్టేషన్ రోడ్డు"
+}
+},
+"Narayanaguda Road": {
+"te": {
+"ref": [
+"osm node/2935028753 name:te"
+],
+"source": "transliteration",
+"text": "నారాయణగూడ రోడ్డు"
+}
+},
+"Narayanguda Flyover": {
+"te": {
+"ref": [
+"osm node/2935028753 name:te"
+],
+"source": "transliteration",
+"text": "నారాయణగూడ ఫ్లైఓవర్"
+}
+},
+"Narayanguda Main Road": {
+"te": {
+"ref": [
+"osm node/2935028753 name:te"
+],
+"source": "transliteration",
+"text": "నారాయణగూడ మెయిన్ రోడ్డు"
+}
+},
+"Narayanguda Road": {
+"te": {
+"ref": [
+"osm node/2935028753 name:te"
+],
+"source": "transliteration",
+"text": "నారాయణగూడ రోడ్డు"
+}
+},
+"Public Garden Road": {
+"te": {
+"ref": [
+"way/28109580",
+"way/313336330"
+],
+"source": "osm",
+"text": "పబ్లిక్ గార్డెన్ రోడ్డు"
+}
+},
+"RTC X Road": {
+"te": {
+"ref": [
+"wikidata Q7277816 te label"
+],
+"source": "transliteration",
+"text": "ఆర్టీసీ క్రాస్ రోడ్"
+}
+},
+"Red Hills Road": {
+"te": {
+"ref": [
+"osm node/2935023033 name:te"
+],
+"source": "transliteration",
+"text": "రెడ్ హిల్స్ రోడ్డు"
+}
+},
+"Street No 1": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 1"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 1"
+}
+},
+"Street No 11": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 11"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 11"
+}
+},
+"Street No 18": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 18"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 18"
+}
+},
+"Street No 5": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 5"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 5"
+}
+},
+"Street No 6": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 6"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 6"
+}
+},
+"Street No 7": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 7"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 7"
+}
+},
+"Street No 8": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 8"
+},
+"te": {
+"ref": [
+"way/288592788"
+],
+"source": "osm",
+"text": "స్ట్రీట్ నెంబర్ 8"
+}
+},
+"Street no 13": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 13"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 13"
+}
+},
+"Street no 14": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 14"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 14"
+}
+},
+"Street no. 12": {
+"hi": {
+"ref": [],
+"source": "transliteration",
+"text": "गली नं. 12"
+},
+"te": {
+"ref": [],
+"source": "transliteration",
+"text": "స్ట్రీట్ నెంబర్ 12"
+}
+},
+"Sultan Bazar road": {
+"te": {
+"ref": [
+"osm node/2948168578 name:te"
+],
+"source": "transliteration",
+"text": "సుల్తాన్ బజార్ రోడ్డు"
+}
+},
+"Uppal Road": {
+"te": {
+"ref": [
+"osm node/2942958218 name:te"
+],
+"source": "transliteration",
+"text": "ఉప్పల్ రోడ్డు"
+}
+}
+},
+"source": "OpenStreetMap contributors (ODbL) and Wikidata (CC0); transliterations are estimates, not official names",
+"streets": 194
+}

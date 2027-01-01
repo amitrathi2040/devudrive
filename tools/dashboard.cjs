@@ -18,16 +18,19 @@ async function check(browser,mobile){
  const rect=await map.boundingBox();
  if(mobile)assert.equal(rect,null,'phone map stays behind the menu');else assert.ok(rect.y<16&&rect.x+rect.width>page.viewportSize().width-16);
  await page.evaluate(()=>{noise();window.meter=audio.createAnalyser();meter.fftSize=1024;horn.connect(meter);window.peak=()=>{const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);return Math.max(...samples.map(Math.abs))}});
- // Walk, horn and gesture controls live behind the ⋯ button (#95).
- if(mobile)await page.locator('#moreControls').tap();
  const btn=page.locator('#honk');const session=await page.context().newCDPSession(page);
+ if(mobile)assert(await btn.isVisible(),'Phone horn is directly accessible without a menu');
  if(mobile){const box=await btn.boundingBox();await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+8,y:box.y+8}]})}else await page.keyboard.down('h');
  await page.waitForFunction(()=>peak()>.01);await shot(mobile?'phone':'after');
  if(mobile)await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up('h');
  await page.waitForFunction(()=>peak()<.001);
  await page.keyboard.down('h');await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.keyboard.up('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);
  await page.evaluate(()=>save.sound=false);await page.keyboard.down('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);await page.keyboard.up('h');
-  if(mobile)await page.locator('#phoneMap').tap();else await map.click();
+  if(mobile){
+   await page.locator('#moreControls').tap();
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   await page.locator('#phoneMap').tap()
+  }else await map.click();
   assert.equal(await map.getAttribute('aria-expanded'),'true');await shot(mobile?'phone-large':'large');
   const target=await page.evaluate(()=>{
     const r=trip;

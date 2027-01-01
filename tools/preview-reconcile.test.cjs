@@ -7,11 +7,10 @@ const {reconcile, closeEnvironment, IMAGE} = require('./preview-reconcile.cjs');
 const {MARKER} = require('./preview-comment.cjs');
 
 const repo = 'amitrathi2040/devudrive';
-const now = Date.parse('2027-01-02T00:00:00Z');
-const env = {GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: '9', AZURE_STATIC_WEB_APPS_API_TOKEN: 'secret', LOOKBACK_DAYS: '30'};
+const env = {GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: '9', AZURE_STATIC_WEB_APPS_API_TOKEN: 'secret'};
 const live = `${MARKER}\n**Preview:** https://calm-meadow-00b30ae00-346.eastasia.3.azurestaticapps.net/\n`;
 const done = `${MARKER}\n**Preview closed.** removed`;
-const pr = (number, extra = {}) => ({number, title: `PR ${number}`, updated_at: '2027-01-01T22:00:00Z', user: 'amitrathi2040',
+const pr = (number, extra = {}) => ({number, title: `PR ${number}`, user: 'amitrathi2040',
   head_repo: repo, head_ref: `b/${number}`, base_ref: 'main', sha: String(number % 10).repeat(40), ...extra});
 const json = items => items.map(item => JSON.stringify(item)).join('\n');
 
@@ -28,30 +27,32 @@ function fixture({prs, comments = {}, states = {}}) {
   return {gh, calls};
 }
 
-test('removes only recently closed same-repo previews whose comment is still live', async () => {
+test('removes every closed same-repo preview whose comment is still live, however old', async () => {
   const prs = [pr(346), pr(350), pr(351), pr(352, {head_repo: 'someone/fork'}), pr(353, {user: 'dependabot[bot]'}),
-    pr(354, {updated_at: '2026-11-01T00:00:00Z'}), pr(355)];
-  const {gh} = fixture({prs, comments: {346: [live], 350: [done], 352: [live], 353: [live], 354: [live], 355: [live]},
+    pr(354), pr(355)];
+  const {gh, calls} = fixture({prs, comments: {346: [live], 350: [done], 352: [live], 353: [live], 354: [live], 355: [live]},
     states: {355: 'open'}});
   const closed = [], commented = [];
-  const result = await reconcile(env, {gh, now, close: (r, p) => closed.push([r, p.number, p.head_ref]),
+  const result = await reconcile(env, {gh, close: (r, p) => closed.push([r, p.number, p.head_ref]),
     comment: async e => commented.push([e.PR_NUMBER, e.HEAD_SHA, e.PREVIEW_STATE])});
-  assert.deepEqual(result, {removed: [346], failed: []});
-  assert.deepEqual(closed, [[repo, 346, 'b/346']]);
-  assert.deepEqual(commented, [['346', '6'.repeat(40), 'closed']]);
+  assert.deepEqual(result, {removed: [346, 354], failed: []});
+  assert.deepEqual(closed, [[repo, 346, 'b/346'], [repo, 354, 'b/354']]);
+  assert.deepEqual(commented, [['346', '6'.repeat(40), 'closed'], ['354', '4'.repeat(40), 'closed']]);
+  assert(calls[0].includes('--paginate'));
+  assert.match(calls[0][1], /^repos\/amitrathi2040\/devudrive\/pulls\?state=closed&per_page=100$/);
 });
 
 test('a preview that cannot be confirmed removed is reported without stopping the others', async () => {
   const {gh} = fixture({prs: [pr(346), pr(347)], comments: {346: [live], 347: [live]}});
-  const result = await reconcile(env, {gh, now, close: () => {},
+  const result = await reconcile(env, {gh, close: () => {},
     comment: async e => { if (e.PR_NUMBER === '346') throw Error('still being served'); }});
   assert.deepEqual(result, {removed: [347], failed: [346]});
 });
 
 test('refuses to run without the deploy token or with bad inputs', async () => {
-  for (const bad of [{AZURE_STATIC_WEB_APPS_API_TOKEN: ''}, {LOOKBACK_DAYS: 'all'}, {GITHUB_RUN_ID: ''}]) {
+  for (const bad of [{AZURE_STATIC_WEB_APPS_API_TOKEN: ''}, {GITHUB_REPOSITORY: 'bad repo'}, {GITHUB_RUN_ID: ''}]) {
     const {gh, calls} = fixture({prs: [pr(346)], comments: {346: [live]}});
-    await assert.rejects(reconcile({...env, ...bad}, {gh, now, close: assert.fail, comment: assert.fail}));
+    await assert.rejects(reconcile({...env, ...bad}, {gh, close: assert.fail, comment: assert.fail}));
     assert.equal(calls.length, 0);
   }
 });

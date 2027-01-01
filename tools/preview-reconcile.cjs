@@ -34,17 +34,16 @@ function closeEnvironment(repo, pr, env = process.env, run = execFileSync) {
   {stdio: 'inherit', env: {...env, INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN: env.AZURE_STATIC_WEB_APPS_API_TOKEN}});
 }
 
-async function reconcile(env = process.env, {gh = github, close = closeEnvironment, comment = previewComment,
-  now = Date.now()} = {}) {
-  const {GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: run, AZURE_STATIC_WEB_APPS_API_TOKEN: token, LOOKBACK_DAYS: days = '30'} = env;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '') || !/^\d+$/.test(run || '') || !/^\d+$/.test(days)) {
-    throw Error('A repository, run ID and whole-number look-back are required');
+async function reconcile(env = process.env, {gh = github, close = closeEnvironment, comment = previewComment} = {}) {
+  const {GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: run, AZURE_STATIC_WEB_APPS_API_TOKEN: token} = env;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '') || !/^\d+$/.test(run || '')) {
+    throw Error('A repository and run ID are required');
   }
   if (!token) throw Error('AZURE_STATIC_WEB_APPS_API_TOKEN is required to remove previews');
-  const since = now - Number(days) * 86400000;
-  const closed = lines(gh(['api', `repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, '--jq',
-    '.[] | {number, title, updated_at, user: .user.login, head_repo: (.head.repo.full_name // ""), head_ref: .head.ref, base_ref: .base.ref, sha: .head.sha} | @json']))
-    .filter(pr => Date.parse(pr.updated_at) >= since && pr.head_repo === repo && pr.user !== 'dependabot[bot]');
+  // Every closed PR, however long ago it closed: a leaked preview keeps its Free-plan slot indefinitely.
+  const closed = lines(gh(['api', `repos/${repo}/pulls?state=closed&per_page=100`, '--paginate', '--jq',
+    '.[] | {number, title, user: .user.login, head_repo: (.head.repo.full_name // ""), head_ref: .head.ref, base_ref: .base.ref, sha: .head.sha} | @json']))
+    .filter(pr => pr.head_repo === repo && pr.user !== 'dependabot[bot]');
   const removed = [], failed = [];
   for (const pr of closed) {
     const [latest] = lines(gh(['api', `repos/${repo}/issues/${pr.number}/comments?per_page=100`, '--paginate', '--jq',

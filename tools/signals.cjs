@@ -76,6 +76,14 @@ async function audit({moving,capture,focus}){
     check(car.edge===edge&&car.v>0&&edge.len-car.progress<gap,'no green restart');
     return gap.toFixed(2);
   }
+  // #216: OSM node 3158856616 (Chaderghat Rotary) is tagged traffic_signals=yes on no way, so its approaches are unknown.
+  // Render no head or phase for it and don't snap it to the junction 10.6 m away.
+  {
+    const rotary=worldPoint([78.4916175,17.3777566]);
+    check(!nodes.some(p=>p[5].id===3158856616||Math.hypot(...project(p).map((v,i)=>v-rotary[i]))<60),'signal fabricated at Chaderghat Rotary');
+    r.position=[78.4916175,17.3777566];buildStreets(...rotary);
+    check(!(streetLights.get(r.placeNodes)||[]).some(l=>l.lenses.some(m=>Math.hypot(m.position.x-rotary[0],m.position.z-rotary[1])<60)),'head rendered at Chaderghat Rotary');
+  }
 
   for(const node of nodes){
     const id=node[5].id,[x,z]=project(node),k=key([x,z]);

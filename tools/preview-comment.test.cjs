@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {previewComment, MARKER} = require('./preview-comment.cjs');
+const {previewComment, previewGone, MARKER} = require('./preview-comment.cjs');
 
 const url = 'https://calm-meadow-00b30ae00-42.eastasia.3.azurestaticapps.net/';
 const env = {
@@ -58,5 +58,19 @@ test('rejects non-Azure or malformed preview addresses before calling GitHub', a
     const {gh, calls} = fixture();
     await assert.rejects(previewComment({...env, PREVIEW_URL: bad}, gh, never), /Azure Static Web Apps/);
     assert.equal(calls.length, 0);
+  }
+});
+
+test('only 404 or 410 count as removed; rate limits, outages and network errors do not', async () => {
+  const original = global.fetch;
+  try {
+    for (const [status, removed] of [[404, true], [410, true], [200, false], [301, false], [429, false], [500, false], [503, false]]) {
+      global.fetch = async () => ({status});
+      assert.equal(await previewGone(url), removed, String(status));
+    }
+    global.fetch = async () => { throw Error('offline'); };
+    assert.equal(await previewGone(url), false);
+  } finally {
+    global.fetch = original;
   }
 });

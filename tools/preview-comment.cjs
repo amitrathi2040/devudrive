@@ -9,7 +9,7 @@ function github(args) {
 async function previewGone(url) {
   try {
     const response = await fetch(`${url}index.html`, {redirect: 'manual', signal: AbortSignal.timeout(30000)});
-    return response.status >= 400;
+    return response.status === 404 || response.status === 410;
   } catch {
     return false;
   }
@@ -57,4 +57,4 @@ async function previewComment(env = process.env, gh = github, gone = previewGone
 if (require.main === module) {
   previewComment().then(console.log, error => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = {previewComment, MARKER};
+module.exports = {previewComment, previewGone, MARKER};

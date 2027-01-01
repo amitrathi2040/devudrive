@@ -9,7 +9,7 @@ async function check(browser,width,height,base){
  const touch=width<1000,page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const hit=async locator=>touch?locator.tap():locator.click();
- const shot=async stage=>{if(capture)await page.screenshot({path:`docs/review/nav-card/${width}-${stage}.jpg`,quality:88})};
+  const shot=async stage=>{if(capture)await page.screenshot({path:`docs/review/map-icon/${width}-${stage}.jpg`,quality:88})};
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
  await page.selectOption('#rideTo','6');await hit(page.getByRole('button',{name:/Start ride/}));
  await page.waitForFunction(()=>trip?.loaded&&$('direction').textContent.includes('right'));
@@ -17,6 +17,8 @@ async function check(browser,width,height,base){
  await shot(base?'before':'after');
  if(base){await page.close();return}
  const toggle=page.locator('#mapSize'),map=page.locator('#exploreMap');
+ assert.equal((await toggle.innerText()).trim(),'');assert.equal(await toggle.getAttribute('aria-label'),'Expand map');
+ const icon=await toggle.boundingBox();assert(icon.width>=44&&icon.height>=44&&await toggle.locator('svg').isVisible());
  assert.equal(await page.locator('#turnCue').getAttribute('data-kind'),'right');
  assert(await page.locator('#rideNav #direction').isVisible());
  assert(!(await page.locator('#road').isVisible()));

@@ -947,6 +947,16 @@ function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g
  const merged=[...mergeStatic(g,wheels),...wheels.flatMap(wheel=>mergeStatic(wheel,[]))];
  g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
  addRegistration(g,id,electric,big||auto||type===13);scene.add(g);return g}
+// Roll each wheel by the distance travelled on its own radius (its hub height at rest), forwards or in reverse.
+// Front wheels (local -z) yaw with the steering angle; when none is given it follows from yaw rate and wheelbase.
+function rollWheels(g,dist,steer){const u=g.userData,wheels=u.wheels;if(!wheels?.length)return;
+ if(u.wheelbase===undefined){const zs=wheels.map(w=>w.position.z);u.wheelbase=max(.5,Math.max(...zs)-Math.min(...zs));u.steerAngle=0;u.lastYaw=g.rotation.y;
+  for(const w of wheels){w.userData.r=w.position.y;w.rotation.order='YXZ'}}
+ const lock=u.bike?.25:u.d>5?.3:.55,yaw=angle(g.rotation.y-u.lastYaw);u.lastYaw=g.rotation.y;
+ if(steer===undefined&&abs(dist)>.002)steer=Math.atan(u.wheelbase*yaw/dist);
+ if(steer!==undefined&&isFinite(steer))u.steerAngle+=(clamp(steer,-lock,lock)-u.steerAngle)*.35;
+ for(const w of wheels){w.rotation.x-=dist/w.userData.r;if(w.position.z<0)w.rotation.y=u.steerAngle}
+}
 function removeCar(g){if(!g)return;scene.remove(g);let {body,brake,lamp,blink,plates,merged=[]}=g.userData;plates?.geometry.dispose();merged.forEach(m=>m.dispose());[body,brake,lamp,...blink].forEach(m=>m.dispose())}
 const dash=new T.Group();camera.add(dash);scene.add(camera);mesh(dash,0x1a2029,0,-.45,-.65,2,.46,.44);const steering=mesh(dash,rubber,-.21,-.25,-.45,1,1,1,new T.TorusGeometry(.148,.017,8,32));mesh(steering,0x343941,0,0,0,.29,.048,.03);const dial=mesh(dash,0x8af6df,.14,-.23,-.41,.3,.05,.01);
 const beam=new T.SpotLight(0xfff2cb,0,90,.45,.6,1.2);scene.add(beam,beam.target);
@@ -1070,7 +1080,7 @@ function step(dt){const p=player,{bike,scooter,wheels,brake,lamp,blink}=car.user
  if(!island(a,b)&&prior*dir< -13&&along*dir>=-13&&(horiz?phase>=8:phase<9||phase>=17))p.v=min(p.v,0);
  travel+=abs(p.v)*dt;fuel=max(0,fuel-abs(p.v)*dt*.009);if(p.signal)challenge.signal=true;if(foot&&old.v>6.94)challenge.braking=true;if(!foot&&p.v>1)challenge.braking=false;if(challenge.braking&&p.v<.2)challenge.stop=true;
   streets(dt,old);distanceDriven(dist(old,p));if(p.signal&&abs(angle(p.h-p.signalAt))>1.25)p.signal=0;
-  stream(p);orient(car,p,p.h);car.rotation.z=(bike?.42:.045)*p.steer*min(1,abs(p.v)/8);car.rotation.x+=clamp((p.v-old.v)*.25,-.04,.04);wheels.forEach(m=>m.rotation.x-=p.v*dt/.34);brake.color.set(foot||back?0xff291a:0xa20e14);lamp.color.set(p.lights?0xfff7bd:0x86919b);blink.forEach((m,i)=>m.color.set(p.signal===i*2-1&&time%1<.55?0xffa000:0x512914));beam.intensity=p.lights?130:0;beam.position.copy(point(p.x+cos(p.h)*2,p.z+sin(p.h)*2,1));beam.target.position.copy(point(p.x+cos(p.h)*22,p.z+sin(p.h)*22));
+  stream(p);orient(car,p,p.h);car.rotation.z=(bike?.42:.045)*p.steer*min(1,abs(p.v)/8);car.rotation.x+=clamp((p.v-old.v)*.25,-.04,.04);rollWheels(car,p.v*dt,-p.steer*(bike?.25:.55));brake.color.set(foot||back?0xff291a:0xa20e14);lamp.color.set(p.lights?0xfff7bd:0x86919b);blink.forEach((m,i)=>m.color.set(p.signal===i*2-1&&time%1<.55?0xffa000:0x512914));beam.intensity=p.lights?130:0;beam.position.copy(point(p.x+cos(p.h)*2,p.z+sin(p.h)*2,1));beam.target.position.copy(point(p.x+cos(p.h)*22,p.z+sin(p.h)*22));
  $('coach').hidden=true;
  if(!free&&travel>15&&abs(p.x-mission.goal.x)<4&&abs(p.z-mission.goal.z)<2.1&&abs(p.v)<.25){let task=mission.task;if(task===11&&p.gear!==-1)hint('Select R and back into the bay.');else if(task===10&&abs(sin(p.h))>.2)hint('Straighten parallel to the kerb.');else if(task===3&&dist(p,mission.goal)>3)hint('Move closer to the middle of the bay.');else finish()}
 }
@@ -1737,9 +1747,9 @@ function roamingTraffic(r,dt){
   const {start,dx,dz,w}=t.edge,off=min(1.65,w*.24);t.g.visible=true;t.flow=1;
   const curve=t.turn&&t.progress<t.turn.radius?t.turn:t.plan&&t.progress>t.edge.len-t.plan.radius?t.plan:null;
   const pose=curve?trafficTurnPose(curve,t.turn?t.progress:t.progress-t.edge.len):{x:start[0]+dx*t.progress+dz*off,z:start[1]+dz*t.progress-dx*off,h:-Math.atan2(dx,-dz)};
-  p.set(pose.x,.05,pose.z);t.g.rotation.y=pose.h;t.g.userData.brake.color.set(blocked||target<t.speed&&t.v>target+.1?0xff1717:0x96211a);for(const wheel of t.g.userData.wheels)wheel.rotation.x-=t.v*dt/.34
+  p.set(pose.x,.05,pose.z);t.g.rotation.y=pose.h;t.g.userData.brake.color.set(blocked||target<t.speed&&t.v>target+.1?0xff1717:0x96211a);
   if(trafficBlocked(t,r,before)){p.set(before.x,.05,before.z);t.g.rotation.y=before.h;t.g.visible=before.visible;t.edge=before.visible?before.edge:null;t.progress=before.progress;t.turn=before.turn;t.plan=before.plan;t.v=0}
-  else if(t.turn&&t.progress>=t.turn.radius)t.turn=null
+  else{const moved=hypot(p.x-before.x,p.z-before.z);if(before.visible&&moved<3)rollWheels(t.g,moved);if(t.turn&&t.progress>=t.turn.radius)t.turn=null}
  }
 }
 // Minimum separating vector between oriented vehicle footprints, in world metres.
@@ -1935,7 +1945,7 @@ function ambulanceModel(){
  const g=new T.Group(),doors=[],signs=ambulanceSigns(),white=0xf5f7f3,red=0xd52036,navy=0x123f76,black=0x17202a,steel=0x9caeb9,glass=0x26485d,amber=0xffab19;
  const redLight=new T.MeshBasicMaterial({color:0x5a1010}),blueLight=new T.MeshBasicMaterial({color:0x10205a});
  // Batch solid trim by rigid assembly, so opening a leaf moves its hardware too.
- const batches=new Map();
+ const batches=new Map(),wheels=[];
  function parts(parent){
   const shapes=new Map();batches.set(parent,shapes);
   return (color,x,y,z,w,h,d,geo=cube)=>{
@@ -1976,11 +1986,11 @@ function ambulanceModel(){
    part(black,s*1.024,2.11,z,.012,.39,1.52);part(glass,s*1.034,2.11,z,.008,.32,1.44);
    part(steel,s*1.039,2.21,z,.002,.018,1.36)
   }
-  for(const z of [-1.7,1.75]){
-   part(0x161719,s*.95,.42,z,.42,.26,.42,cyl).rotation.z=PI/2;
-   part(steel,s*1.07,.42,z,.26,.032,.26,cyl).rotation.z=PI/2;
-   part(black,s*1.085,.42,z,.1,.01,.1,cyl).rotation.z=PI/2;
-   for(let i=0;i<8;i++)part(black,s*1.087,.42+.185*sin(i*PI/4),z+.185*cos(i*PI/4),.035,.006,.035,cyl).rotation.z=PI/2
+  for(const z of [-1.7,1.75]){const wheel=new T.Group(),hub=parts(wheel);wheel.position.set(s*.95,.42,z);g.add(wheel);wheels.push(wheel);
+   hub(0x161719,0,0,0,.42,.26,.42,cyl).rotation.z=PI/2;
+   hub(steel,s*.12,0,0,.26,.032,.26,cyl).rotation.z=PI/2;
+   hub(black,s*.135,0,0,.1,.01,.1,cyl).rotation.z=PI/2;
+   for(let i=0;i<8;i++)hub(black,s*.137,.185*sin(i*PI/4),.185*cos(i*PI/4),.035,.006,.035,cyl).rotation.z=PI/2
   }
   part(white,s*.93,1.49,2.55,.18,1.68,.1);part(black,s*.945,1.14,2.606,.12,.62,.024);
   for(const [y,color] of [[.95,red],[1.14,white],[1.33,amber]])part(color,s*.945,y,2.625,.09,.15,.01);
@@ -2011,7 +2021,7 @@ function ambulanceModel(){
   items.forEach(([p,color],i)=>{p.updateMatrix();batch.setMatrixAt(i,p.matrix);batch.setColorAt(i,new T.Color(color))});
   batch.castShadow=true;parent.add(batch)
  }
- g.userData={w:2.04,d:5.2,redLight,blueLight,doors};
+ g.userData={w:2.04,d:5.2,redLight,blueLight,doors,wheels};
  if(typeof addRegistration==='function')addRegistration(g,900,false,false);
  return ambulance=g
 }
@@ -2197,7 +2207,7 @@ function ambulanceContact(c,kind,speed){
 }
 function advanceAmbulance(c,next,dt){
  const from=routePose(c.route,c.ambS),to=routePose(c.route,next),hit=ambulanceObstacle(c,from,to);
- if(!hit){c.ambS=next;return}
+ if(!hit){rollWheels(c.amb,next-c.ambS);c.ambS=next;return}
  if(c.contact){finishPickup(c);return}
  ambulanceContact(c,hit,abs(next-c.ambS)/max(.001,dt))
 }
@@ -2409,7 +2419,7 @@ function streetTraffic(dt){const r=trip;let gap=Infinity;
   const width=(streetCar.userData.w+t.g.userData.w)/2,half=(t.g.userData.d+streetCar.userData.d)/2;
   const a=worldPoint(locationAt(t.d)),b=worldPoint(locationAt(min(t.d+1,r.length))),h=Math.atan2(b[0]-a[0],a[1]-b[1]),off=(forward?-1:1)*clamp(road.w*.25,1.15,2.1);
   if(!r.explore&&abs(off-r.offset)<width&&forward&&t.d>r.d)gap=min(gap,t.d-r.d-half);
-  t.g.position.set(a[0]+cos(h)*off,.06,a[1]+sin(h)*off);t.g.rotation.y=-h+(forward?0:PI);t.g.userData.wheels.forEach(m=>m.rotation.x-=t.v*dt/.34);t.g.userData.brake.color.set(target<t.speed-.5?0xff3221:0x96211a)
+  t.g.position.set(a[0]+cos(h)*off,.06,a[1]+sin(h)*off);t.g.rotation.y=-h+(forward?0:PI);rollWheels(t.g,t.v*dt);t.g.userData.brake.color.set(target<t.speed-.5?0xff3221:0x96211a)
   if(!footprintClear(r.solidAt,t.g.position.x,t.g.position.z,-t.g.rotation.y,t.g.userData.w,t.g.userData.d)){t.g.visible=false;t.placed=false;continue}
   if(trafficBlocked(t,r,previous)){t.g.position.set(previous.x,.06,previous.z);t.g.rotation.y=previous.h;t.d=previous.d;t.g.visible=!!previous.visible;t.v=0}else t.placed=true
  }return gap
@@ -3406,7 +3416,7 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
   else r.lastBuild=clock;
  }
  if(!r.loaded){$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
- roadSun.target.position.set(x,0,z);roadSun.position.set(x+26,55,z+32);streetCar.visible=[0,3,4].includes(r.camera);streetCar.position.set(x,.05,z);streetCar.rotation.y=-h-r.steer*.1;streetCar.rotation.z=bike?-r.steer*.22*min(1,abs(r.v)/5):0;streetCar.userData.brake.color.set(r.brake||r.waiting?0xff1717:0x961517);streetCar.userData.wheels.forEach(m=>m.rotation.x=-r.travel/.34);
+ roadSun.target.position.set(x,0,z);roadSun.position.set(x+26,55,z+32);streetCar.visible=[0,3,4].includes(r.camera);streetCar.position.set(x,.05,z);streetCar.rotation.y=-h-r.steer*.1;streetCar.rotation.z=bike?-r.steer*.22*min(1,abs(r.v)/5):0;streetCar.userData.brake.color.set(r.brake||r.waiting?0xff1717:0x961517);rollWheels(streetCar,(r.travel-(streetCar.userData.travel??r.travel))*(r.v<0?-1:1),-r.steer*(bike?.25:.55));streetCar.userData.travel=r.travel;
  const [back,up,pitch]=[[bike?5.5:7.6,bike?2.5:3.1,-.215],[0,bike?1.66:1.38,-.065],[-1.2,1.2,-.05],[2,26,-1.44],[-7,2.6,-.2]][r.camera];eye.position.set(x-sin(h)*back,up,z+cos(h)*back);eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<1?83:63;eye.updateProjectionMatrix();eye.rotation.order='YXZ';eye.rotation.set(pitch,-h-r.steer*.055+(r.camera===4?PI:0),0);
  const elapsed=clock-r.bumpAt,bump=-sin(elapsed*32)*Math.exp(-elapsed*8)*r.bumpSize;streetCar.position.y+=bump;eye.position.y+=bump*(r.camera===1?1:.5);eye.rotation.x+=bump*.16;
  if(r.look){let az=h+r.look*1.4,tilt=.14;

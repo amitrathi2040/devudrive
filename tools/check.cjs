@@ -50,6 +50,8 @@ vm.runInContext(`
  const t={edge,progress:10,v:4,speed:6,hornUntil:12.5,
   g:{position:pos,visible:true,rotation:{y:0},userData:{w:2,d:4,wheels:[],blink:[],brake:{color:{set(v){this.value=v}}}}}};
  const streetFleet=[t],r={x:0,z:0,links:new Map(),edges:[edge]};
+ const PI=Math.PI,mod=(a,b)=>((a%b)+b)%b,angle=a=>mod(a+PI,2*PI)-PI;
+ ${section('function rollWheels(', 'function removeCar(')}
  ${section('function trafficTurn(', '// Minimum separating vector')}
  roamingTraffic(r,.1);
 `,trafficTest);

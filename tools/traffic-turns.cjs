@@ -3,12 +3,15 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('public/index.html','utf8');
 const code=html.slice(html.indexOf('function trafficTurn('),html.indexOf('// Minimum separating vector'));
+const roll=html.slice(html.indexOf('function rollWheels('),html.indexOf('function removeCar('));
 const ctx=vm.createContext({Math});
 vm.runInContext(`
  const {min,max,hypot,abs,floor}=Math;
  const clamp=(n,a,b)=>max(a,min(b,n)),rand=()=>0;
  let clock=0,red=false,hit=false;
  const redLightAhead=()=>red,trafficBlocked=()=>hit;
+ const PI=Math.PI,mod=(a,b)=>((a%b)+b)%b,angle=a=>mod(a+PI,2*PI)-PI;
+ ${roll}
  const streetCar={position:{x:-100,z:-100},userData:{w:2,d:4}};
  let streetFleet=[];
  ${code}

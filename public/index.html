@@ -214,8 +214,8 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 .path-card small{display:block;color:#81e6d0;font-size:10px;letter-spacing:1px;margin-bottom:8px}.path-card strong{font-size:20px;display:block}.path-card p{font-size:12px;margin-top:7px}
 .path-card svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;margin-bottom:8px}
 button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
-.route-card summary{cursor:pointer;list-style:none;min-height:100px}.route-card summary::-webkit-details-marker{display:none}.route-card summary:after{content:'Open +';display:block;font-size:12px;color:#a4e9ff;margin-top:10px}
-.route-card[open]{grid-column:1/-1}.route-card[open] summary{min-height:0}.route-card[open] summary:after{content:'Close -'}
+.route-card>summary{cursor:pointer;list-style:none;min-height:100px}.route-card>summary::-webkit-details-marker{display:none}.route-card>summary:after{content:'Open +';display:block;font-size:12px;color:#a4e9ff;margin-top:10px}
+.route-card[open]{grid-column:1/-1}.route-card[open]>summary{min-height:0}.route-card[open]>summary:after{content:'Close -'}
 .route-card .rideBox{width:100%;background:none;border:0;border-radius:0;box-shadow:none;padding:16px 0 0;gap:12px}
 .route-card .rideBox legend{font-size:15px}.route-card .pick{min-height:44px}
 .vehicle-stage{position:relative;align-self:stretch;min-height:320px;border:1px solid #c9ffed35;border-radius:36px;background:radial-gradient(ellipse at 50% 65%,#79e9c617,transparent 65%);box-shadow:inset 0 0 60px #8cded409;pointer-events:none}

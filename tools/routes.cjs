@@ -316,11 +316,23 @@ async function test(page, touch = false) {
   assert.equal(await page.inputValue('#endPlace'), 'Grocery');
   assert.match(await page.innerText('#plannerReview'),/Supervised errand practice:.*plan the return/i);
   await page.click('#manage summary');
-  await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').click();
+  const schoolRemove=page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove');
+  await schoolRemove.focus();
+  await page.keyboard.press('Enter');
   assert.equal(await page.isVisible('#schoolTrip'), false);
+  const focusAfterRemove=await page.evaluate(()=>[document.activeElement.textContent,document.activeElement.parentNode.firstChild.textContent]);
+  assert.equal(focusAfterRemove[0],'Remove',`focus after keyboard Remove went to ${focusAfterRemove}`);
+  assert.notEqual(focusAfterRemove[1],'School');
   if (!await page.locator('#manage').evaluate(el=>el.open)) await page.click('#manage summary');
   await page.locator('#savedList > div').filter({hasText:'Grocery'}).getByText('Remove').click();
   assert.equal(await page.isVisible('#groceryTrip'), false);
+  while (await page.locator('#savedList > div').count()) {
+    if (!await page.locator('#manage').evaluate(el=>el.open)) await page.click('#manage summary');
+    await page.locator('#savedList > div').first().getByText('Remove').focus();
+    await page.keyboard.press('Enter');
+  }
+  assert.equal(await page.isVisible('#manage'), false);
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Save start');
   assert.deepEqual(errors, []);
   console.log('Four favorites, alternate car practice, fresh return and supervised grocery planning passed');
 }

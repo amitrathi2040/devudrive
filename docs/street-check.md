@@ -16,6 +16,8 @@ The tool calls the game's route decoder and street renderer directly. It replace
 
 Default: six outbound views every 100 m through 500 m, a reverse station view and two unnamed residential ways (28110954 and 28110959, unrestricted in the extract). `--full` adds views approaching each of 12 decisions from both sides, about 8 m away. Reverse headings are for comparison only; they do not establish legal reverse travel.
 
+`node tools/street-check.cjs recognition` makes the fourteen 960×540 views for the [standalone recognition kit](recognition-benchmark.md), adding a 300 m reverse corridor view, an additional ordinary way, a reverse ordinary view, and two fixed Ward 80 samples. It allows only the loopback server and the game's JS CDN. Review every frame for leaked names before using it as a test cue.
+
 Every profile checks the full stationMarket snapshot: 3,500–3,540 m baseline, increasing distances, ordered turns on vertices, finite interpolation with at most 1.01 m displacement per metre, and coverage by baked asphalt triangles every metre including the endpoint. Gap ranges are inclusive sample indices (last index rounds length up). Nonzero exit means investigate gaps, changed assumptions, browser errors or failed frame checks including blank/repeated images. Review any changed route or lane IDs before updating baselines. Sampling can miss sub-metre breaks; it does not check lane connectivity, collisions or traversability.
 
 ## Local evidence — game 6692009, Chrome 159.0.8154.113

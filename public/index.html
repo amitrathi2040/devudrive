@@ -45,6 +45,8 @@
 /* Compact ride panel (#95): secondary controls wait behind ⋯; keyboard shortcuts and tips teach them. */
 #local #guidance>header{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#local #moreControls{min-width:44px;min-height:40px;padding:4px 10px;font-size:20px;line-height:1}#local #guidance.more #moreControls{background:#d1ff48;color:#08131c}
 #local #guidance:not(.more) :is(#glance,#guideView,#rideNight,#swap,#honk,#compareStreet,#wrongHere){display:none!important}#local #guidance:not(.more) #gestureBar:not(:has(#gestureStop:not([hidden]))){display:none!important}#local.roaming #guidance:not(.more) :is(#landmark,#rough){display:none}
+#hud #tools details{pointer-events:auto;position:relative}#hud #tools summary{min-width:44px;min-height:44px;display:grid;place-items:center;background:#162432df;border:1px solid #ffffff30;border-radius:12px;cursor:pointer}
+#hud #tools details[open] button{position:absolute;top:48px;right:0;min-width:60px}
 #local #dismount{min-width:44px;min-height:44px;padding:6px 8px;color:#d1ff48;border-color:#d1ff48}
 #local #dismount:is(:hover,:active){background:#d1ff48;color:#08131c}
 #rideTip{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;width:max-content;max-width:min(430px,38vw);display:flex;gap:10px;align-items:center;background:#0a192af2;border:1px solid #d1ff4870;border-radius:12px;padding:7px 7px 7px 14px;font:600 14px/1.3 system-ui;color:#f2f7fa;pointer-events:auto;box-shadow:0 6px 18px #0006}#rideTip[hidden]{display:none}#rideTip button{padding:6px 10px;font-size:12px;min-height:36px;flex:none}
@@ -336,29 +338,35 @@ try{Object.assign(save,JSON.parse(localStorage.getItem(storage)))}catch{fail('St
 if(!['captions','voice'].includes(save.dialogue))save.dialogue='off';
 save.night=save.night===true;
 function persist(){try{localStorage.setItem(storage,JSON.stringify(save))}catch{fail('Could not save progress. Allow local storage.')}}
-// #161: optional street-name language. Only mapped OSM name:te / name:hi tags are shown; anything else stays in the mapped (English) name.
+// #161/#220: optional street-name language. Mapped OSM names come first; public/street-names.json adds sourced names and
+// transliterations built from attested parts, which are always marked ≈ and never painted on signs. Anything else stays in English.
 const streetLanguages={en:'English',te:'Telugu',hi:'Hindi'},scriptFonts='"Noto Sans Telugu","Telugu Sangam MN","Nirmala UI","Noto Sans Devanagari","Kohinoor Devanagari","Devanagari Sangam MN",Mangal';
 if(!Object.hasOwn(streetLanguages,save.streetLang))save.streetLang='en';
-const localStreetNames=new Map(),streetNameCoverage={names:0,te:0,hi:0};
+const localStreetNames=new Map(),streetNameCoverage={names:0,te:0,hi:0,teEstimate:0,hiEstimate:0};
 const streetKey=name=>(name||'').replace(/\s+/g,' ').trim();
-function indexStreetNames(roads){
+function indexStreetNames(roads,extra={}){
  const found=new Map();
  for(const [,,name,,,,,,,properties={}] of roads){const key=streetKey(name);if(!key)continue;
   if(!found.has(key))found.set(key,{te:new Set(),hi:new Set()});
   for(const lang of ['te','hi']){const local=streetKey(properties['name:'+lang]);if(local)found.get(key)[lang].add(local)}}
  localStreetNames.clear();
  // A name with conflicting translations on different ways is left in English.
- for(const [key,v] of found){const entry={};for(const lang of ['te','hi'])if(v[lang].size===1)entry[lang]=[...v[lang]][0];localStreetNames.set(key,entry)}
- streetNameCoverage.names=found.size;for(const lang of ['te','hi'])streetNameCoverage[lang]=[...localStreetNames.values()].filter(e=>e[lang]).length;
+ for(const [key,v] of found){const entry={},more=extra?.[key]||{};
+  for(const lang of ['te','hi']){const add=more[lang];
+   if(v[lang].size===1)entry[lang]={text:[...v[lang]][0],estimate:false};
+   else if(!v[lang].size&&typeof add?.text==='string'&&add.text.trim())entry[lang]={text:streetKey(add.text),estimate:add.source!=='osm'}}
+  localStreetNames.set(key,entry)}
+ streetNameCoverage.names=found.size;for(const lang of ['te','hi']){const all=[...localStreetNames.values()].filter(e=>e[lang]);streetNameCoverage[lang]=all.filter(e=>!e[lang].estimate).length;streetNameCoverage[lang+'Estimate']=all.length-streetNameCoverage[lang]}
  showStreetLanguage()
 }
-function streetName(name,lang=save.streetLang){const local=lang!=='en'&&localStreetNames.get(streetKey(name))?.[lang];return local?{text:local,lang,local:true}:{text:name||'',lang:'en',local:false}}
+function streetName(name,lang=save.streetLang,mappedOnly=false){const local=lang!=='en'&&localStreetNames.get(streetKey(name))?.[lang];
+ return local&&!(mappedOnly&&local.estimate)?{text:(local.estimate?'≈ ':'')+local.text,lang,local:true,estimate:local.estimate}:{text:name||'',lang:'en',local:false,estimate:false}}
 const shownStreet=(name,lang)=>streetName(name,lang).text;
 function localTurn(t,lang){return t.road&&t.label.includes(t.road)?t.label.replace(t.road,shownStreet(t.road,lang)):t.label}
 function showStreetLanguage(){
  const note=$('streetLangNote');for(const pick of document.querySelectorAll('select.street-lang'))pick.value=save.streetLang;
- const {names,te,hi}=streetNameCoverage;
- note.textContent=save.streetLang==='en'?'':names?`${streetLanguages[save.streetLang]} names mapped for ${save.streetLang==='te'?te:hi} of ${names} named Kachiguda streets (OpenStreetMap). Others stay in English.`:'';
+ const lang=save.streetLang,{names}=streetNameCoverage,mapped=streetNameCoverage[lang],guess=streetNameCoverage[lang+'Estimate'];
+ note.textContent=lang==='en'||!names?'':`${streetLanguages[lang]}: ${mapped} of ${names} named Kachiguda streets mapped (OpenStreetMap)${guess?`, ${guess} more transliterated, marked ≈ (not official)`:''}. Others stay in English.`;
 }
 function changeStreetLanguage(lang){
  save.streetLang=Object.hasOwn(streetLanguages,lang)?lang:'en';persist();showStreetLanguage();
@@ -1065,7 +1073,43 @@ const signals=Array.from({length:9},()=>{let g=new T.Group();scene.add(g);for(le
 const red=new T.MeshBasicMaterial({color:0xff3024}),green=new T.MeshBasicMaterial({color:0x1bff79});
 let state='home',player,car,mission,time=0,clock=0,keys={},view=0,routeNow=[],faults=0,travel=0,fuel=100,lastHint=0,lastNav='',lastFault={},target=0,free=false,challenge={},audio,engine,volume,horn,wind;
 const coarse=()=>save.touch;
-function noise(){if(audio){audio.resume();return}try{audio=new AudioContext();function tone(t,h){let o=audio.createOscillator(),g=audio.createGain();o.type=t;o.frequency.value=h;g.gain.value=0;o.connect(g).connect(audio.destination);o.start();return [o,g]}[engine,volume]=tone('triangle',60);horn=tone('square',345)[1];const src=audio.createBufferSource(),buffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;src.buffer=buffer;src.loop=true;wind=audio.createGain();wind.gain.value=0;src.connect(wind).connect(audio.destination);src.start()}catch{audio=null}}
+function noise(){if(audio){audio.resume();return}try{audio=new AudioContext();function tone(t,h){let o=audio.createOscillator(),g=audio.createGain();o.type=t;o.frequency.value=h;g.gain.value=0;o.connect(g).connect(audio.destination);o.start();return [o,g]}[engine,volume]=tone('triangle',60);horn=audio.createGain();horn.gain.value=0;horn.connect(audio.destination);const src=audio.createBufferSource(),buffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;src.buffer=buffer;src.loop=true;wind=audio.createGain();wind.gain.value=0;src.connect(wind).connect(audio.destination);src.start()}catch(error){audio=null;fail('Audio unavailable: '+error.message)}}
+// Synthesized class approximations, not recordings of manufacturer-specific horns.
+const hornProfiles=[
+ [400,500],[420],[350,440],[460],[410,510],
+ [480],[510],[430],[450],[370,465],
+ [1360,2020],[440,550],[540],[405,505],[335,425],[390,490]
+];
+let hornVoice=null;
+function stopHornSound(){
+ if(audio&&horn){horn.gain.cancelScheduledValues(audio.currentTime);horn.gain.value=0}
+ if(!hornVoice)return;
+ for(const node of hornVoice.nodes){node.onended=null;node.stop();node.disconnect()}
+ hornVoice.filter.disconnect();hornVoice=null
+}
+function playHornSound(){
+ if(!save.sound){stopHornSound();return}
+ if(hornVoice?.model===save.model)return;
+ noise();if(!audio)return;
+ stopHornSound();
+ const bell=save.model===10,now=audio.currentTime,filter=audio.createBiquadFilter();
+ filter.type='lowpass';filter.frequency.value=bell?6000:1800;filter.Q.value=.7;filter.connect(horn);
+ const nodes=hornProfiles[save.model].map(hz=>{
+  const node=audio.createOscillator();node.type=bell?'sine':'sawtooth';
+  node.frequency.setValueAtTime(hz*(bell?1:1.025),now);
+  node.frequency.exponentialRampToValueAtTime(hz,now+.035);node.connect(filter);node.start(now);return node
+ });
+ hornVoice={model:save.model,nodes,filter};
+ horn.gain.setValueAtTime(0,now);horn.gain.linearRampToValueAtTime(bell?.075:.035/nodes.length,now+.015);
+ if(bell){
+  horn.gain.exponentialRampToValueAtTime(.0001,now+.8);
+  for(const node of nodes){node.onended=()=>node.disconnect();node.stop(now+.84)}
+ }
+}
+function hornFrame(){
+ const active=state==='ride'?hornInputs.size>0&&!trip.walking:state==='drive'&&held('KeyH');
+ if(active&&save.sound)playHornSound();else stopHornSound()
+}
 // Only use voices the browser identifies as installed locally. Never request a default voice.
 function localVoices(language){
  const quality=v=>/natural|enhanced|premium|neural/i.test(v.name)?1:0;
@@ -1402,7 +1446,7 @@ async function loadFacades(pack,ids){
   pack.facades.set(way,{height,edges});dirtyCity=true
  }
 }
-let localMap,localRequest,roamRequested=false,positionMarker;
+let localMap,localRequest,streetNamesRequest=Promise.resolve(null),roamRequested=false,positionMarker;
 // OSM tags these gates access=yes or permissive, so they stay open: posts only, no bar (#138).
 // [node, packed position in the 2026-12-31 extract]. Newer bakes list them in data.openGates.
 const openGates=[[3612570052,[31144,-24872]],[7010429439,[-923,-18271]],[7010429454,[-409,-20833]],[11036696003,[17888,-6675]],[11142873787,[25577,-18920]],
@@ -1413,6 +1457,7 @@ const publicLandmarks=[
 ];
 async function loadNeighborhood(){
  if(localMap)return localMap;
+ if(!localRequest)streetNamesRequest=fetch('./street-names.json').then(res=>res.ok?res.json():null).catch(()=>null);
  if(!localRequest)localRequest=fetch('./kachiguda.json').then(res=>{if(!res.ok)throw Error('Map data unavailable');return res.json()}).then(data=>{
   data.places.push(...publicLandmarks);
   const cells=new Map();
@@ -1428,6 +1473,7 @@ async function loadNeighborhood(){
    }
   }
   localMap={...data,cells,facades:new Map()};dirtyCity=true;indexStreetNames(data.roads);
+  streetNamesRequest.then(extra=>{if(extra?.names){indexStreetNames(data.roads,extra.names);dirtyCity=true}});
   if(reviewedWallIds.length)loadFacades(localMap,reviewedWallIds).catch(()=>console.warn('Reviewed walls unavailable'));
   return localMap
  }).catch(()=>{localRequest=null;return null});return localRequest
@@ -2726,7 +2772,7 @@ function reviewLandmarkRecall(r){
 // The place list is replaced with each district rebuild. Only OSM signal nodes
 // get heads; mounting geometry, opposing phase groups and timing are simulated.
 const streetLights=new WeakMap(),litLenses=[0xff2020,0xffb900,0x00ff83].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
-function addStreetLight(nodes,streets,u,v,block){
+function addStreetLight(nodes,streets,u,v,block,id){
  const key=`${round(u*10)}:${round(v*10)}`;
  const startsHere=s=>!s.oneway&&hypot(s.a[0]-u,s.a[1]-v)<.01;
  const incoming=streets.filter(s=>startsHere(s)||hypot(s.a[0]+s.dx-u,s.a[1]+s.dz-v)<=.01);
@@ -2734,17 +2780,15 @@ function addStreetLight(nodes,streets,u,v,block){
   const reverse=startsHere(s);
   const scale=(reverse?-1:1)/s.len,dx=s.dx*scale,dz=s.dz*scale,angle=Math.atan2(-dx,-dz);
   // Separate the faces at shared vertices and clear the curbside name boards.
-  const x=u-dx*.85,z=v-dz*.85,reach=s.w/2+1.65,px=x+dz*reach,pz=z-dx*reach;
+  // The two opposing views here are hemmed in by a facade and street props.
+  const lane=id===10727855887&&dz>0?1:incoming.length===1?0:-1.3;
+  const x=u-dx*.85+dz*lane,z=v-dz*.85-dx*lane,reach=s.w/2+1.65-lane,px=x+dz*reach,pz=z-dx*reach;
   block(0x394047,px,3,pz,.16,6,.16);
   block(0x394047,(px+x)/2,5.91,(pz+z)/2,reach+.16,.18,.16,angle);
-  // On short approaches carry the head beyond the node so drivers can
-  // see the top lens without lowering the housing into vehicle clearance.
-  // At shared nodes offset the extension toward the incoming lane
-  // so the back of another head doesn't hide the red lens.
-  const arm=s.len<9?11-s.len:0;
-  const lane=arm&&incoming.length>1?min(1.65,s.w*.24):0;
-  const ax=x+dz*lane,az=z-dx*lane,hx=ax+dx*arm,hz=az+dz*arm;
-  if(arm)block(0x394047,(ax+hx)/2,5.91,(az+hz)/2,.16,.18,arm+.16,angle);
+  // Carry the face beyond the mapped node, separating shared approaches.
+  // Even on long edges the red lens must clear the windscreen at a 3 m stop.
+  const arm=max(6,10.5-s.len)+.85+.19,hx=x+dx*arm,hz=z+dz*arm;
+  block(0x394047,(x+hx)/2,5.91,(z+hz)/2,.16,.18,arm+.16,angle);
   block(0x15191c,hx,5.04,hz,.66,1.65,.36,angle);
   const lenses=[];
   for(let i=0;i<3;i++){
@@ -3042,7 +3086,7 @@ function streetGuidance(r,lang=save.streetLang){
  return direction
 }
 function nameBoard(name,x,z,rotation){
- const local=streetName(name),two=local.local&&local.text!==name,tall=two?1.24:.84;
+ const local=streetName(name,save.streetLang,true),two=local.local&&local.text!==name,tall=two?1.24:.84;
  const width=clamp((two?max(name.length,local.text.length*1.3):name.length)*.19,3.4,6),map=texture(768,two?232:144,g=>{const h=two?232:144;g.fillStyle='#00644f';g.fillRect(0,0,768,h);g.strokeStyle='#effff4';g.lineWidth=5;g.strokeRect(6,6,756,h-12);g.textAlign='center';g.fillStyle='white';
   if(two){g.font=`bold 70px system-ui,${scriptFonts}`;g.fillText(local.text,384,104,722);g.font='bold 48px system-ui';g.fillStyle='#d8ffe9';g.fillText(name,384,190,722)}else{g.font=`bold 62px system-ui,${scriptFonts}`;g.fillText(name,384,94,722)}});
  const board=new T.Mesh(new T.PlaneGeometry(width,tall),new T.MeshBasicMaterial({map}));board.position.set(x,2.7+tall/2,z);board.rotation.y=rotation;board.userData.sign=true;board.name='Street: '+name;district.add(board);mesh(district,0x54636b,x,1.39,z,.09,2.8,.09);trip.boardPosts?.push({x,z,w:.09,d:.09,a:0})
@@ -3304,7 +3348,7 @@ function buildStreets(cx,cz){
    if(record[5]?.id===2447311750&&record[5].building===351125336)shyamPin=[x,z];
    if(hypot(cx-x,cz-z)>170)continue;
    const [,,name,telugu,kind]=record;if(name)trip.placeNodes.push({x,z,name,telugu,kind});if(tradeOf[kind]||kind==='marketplace')retail.push({x,z,kind});
-   if(kind==='traffic_signals')addStreetLight(trip.placeNodes,streets,x,z,block);
+    if(kind==='traffic_signals')addStreetLight(trip.placeNodes,streets,x,z,block,record[5].id);
     if(kind==='bus_stop'){const road=nearestSegment(streets,x,z,0);if(!road)continue;const {s,q}=road,side=(x-q.x)*s.dz-(z-q.z)*s.dx<0?-1:1;
      const bx=q.x+side*s.dz/s.len*(s.w/2+.5),bz=q.z-side*s.dx/s.len*(s.w/2+.5);block(0x414b51,bx,1.4,bz,.085,2.8,.085);block(sign('BUS STOP'),bx,2.64,bz,1.65,.49,.12,Math.atan2(-side*s.dz,side*s.dx));
      stops.push({x:bx,z:bz,tx:-side*s.dz/s.len,tz:side*s.dx/s.len,ax:s.dx/s.len,az:s.dz/s.len})}
@@ -4098,7 +4142,7 @@ function editTrip(){if(!cityReady)return;const r=trip;routeScreen('plan');if(!r?
 }
 const mobility=document.createElement('div');mobility.id='mobility';$('guidance').append(mobility);
 mobility.innerHTML='<select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
-const honk=document.createElement('button');honk.id='honk';honk.title='Hold to honk (H)';honk.setAttribute('aria-pressed','false');$('repair').before(honk);
+const honk=document.createElement('button');honk.id='honk';honk.title='Hold to sound the selected vehicle’s horn or bell';honk.setAttribute('aria-keyshortcuts','H');honk.setAttribute('aria-pressed','false');$('repair').before(honk);
 // Reports of what doesn't match the real street, kept on this device (#130). Agents turn exported reports into tested corrections.
 const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
 function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey));return Array.isArray(list)?list:[]}catch{return []}}
@@ -4167,20 +4211,16 @@ function reactToHorn(r,fleet,now){
   p.hornPose={x,z,h:Math.atan2(r.x-x,z-r.z),swing:0,bob:0};p.hornUntil=now+2.5
  }
 }
-function releaseHorn(input){if(input===undefined)hornInputs.clear();else hornInputs.delete(input);if(hornInputs.size)return;if(audio)horn.gain.value=0;honk.setAttribute('aria-pressed','false')}
+function releaseHorn(input){if(input===undefined)hornInputs.clear();else hornInputs.delete(input);if(hornInputs.size)return;stopHornSound();honk.setAttribute('aria-pressed','false')}
 function soundHorn(input){
  if(state!=='ride'||trip.walking||!trip.loaded||$('exploreMap').classList.contains('large')||hornInputs.has(input))return;
  hornInputs.add(input);honk.setAttribute('aria-pressed','true');reactToHorn(trip,streetFleet,clock);
  if(!save.sound)return;
- noise();if(!audio)return;
- if(cycling()){
-  const t=audio.currentTime;for(const hz of [1360,2020]){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=hz;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g).connect(audio.destination);o.start();o.stop(t+.72)}return
- }
- horn.gain.value=.055
+ playHornSound()
 }
 honk.onpointerdown=e=>{e.preventDefault();honk.setPointerCapture(e.pointerId);soundHorn(e.pointerId)};
 honk.onpointerup=honk.onpointercancel=honk.onlostpointercapture=e=>releaseHorn(e.pointerId);
-window.addEventListener('blur',()=>releaseHorn());document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHorn()});
+window.addEventListener('blur',()=>releaseHorn());document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.KeyH=false;releaseHorn()}});
 window.addEventListener('keyup',e=>{if(['KeyH','Space','Enter'].includes(e.code))releaseHorn(e.code)});
 const options=[0,5,7,10,1,2,3,4,6,8,9,11,12];for(const id of options)$('swap').add(new Option(models[id],id));
 const recover=document.createElement('button');recover.hidden=true;recover.innerHTML='Unstick<span class="keyhint"> · U</span>';recover.title='Return to the last clear point on this street';$('repair').before(recover);
@@ -4206,7 +4246,7 @@ recover.onclick=recoverVehicle;
 $('swap').onchange=()=>{changeVehicle(+$('swap').value);$('swap').blur()};
 function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hidden=!r.explore;$('dismount').innerHTML=(r.walking?'Get in':'Walk')+'<span class="keyhint"> · F</span>';$('swap').disabled=r.walking;
  $('rideNight').textContent='Night mode: '+(save.night?'On':'Off');$('rideNight').setAttribute('aria-pressed',save.night);
- releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
+ releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=cycling()?'Bell':'Horn';
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
  $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneRideActions').append(b);b.textContent=d<0?'Gear −':'Gear +'}else $('holdBrake').before(b)}
 }
@@ -4377,7 +4417,7 @@ function roadContext(r,pick,graph){
 }
 function streetHud(r){
  const pick=nearestSegment(r.driveways,r.x,r.z,r.heading),info=roadContext(r,pick),road=$('road'),shown=streetName(info.name);
- const fallback=info.name&&save.streetLang!=='en'&&!shown.local?' · NO '+streetLanguages[save.streetLang].toUpperCase()+' NAME':'';
+ const fallback=!info.name||save.streetLang==='en'?'':shown.estimate?' · ≈ TRANSLITERATED, NOT OFFICIAL':shown.local?'':' · NO '+streetLanguages[save.streetLang].toUpperCase()+' NAME';
  road.dataset.label=r.memory?'MEMORY':(r.walking?'ON FOOT · ':r.offroad?'OPEN GROUND · ':'')+(info.name?(pick.gap>0?'BESIDE STREET':'ON THIS STREET')+fallback:info.detail?'UNNAMED LANE · CROSS STREET':'AREA');
  const text=info.name?shown.text:info.detail||info.title;
  if(road.textContent!==text||road.firstElementChild?.lang!==shown.lang){const span=document.createElement('span');span.lang=info.name?shown.lang:'en';span.textContent=text;road.replaceChildren(span)}
@@ -4653,7 +4693,7 @@ $('phoneRideSettings').onchange=e=>{
  save[key]=e.target.checked;
  if(key==='skipCrashes'&&save.skipCrashes)skipCrash(false);
  if(key==='voice'&&!save.voice)stopSpeech();
- if(key==='sound'&&!save.sound)stopDialogue(false);
+ if(key==='sound'&&!save.sound){stopDialogue(false);releaseHorn()}
  persist()
 };
 for(const id of ['quickDrag','quickCamera','gestureOptions'])$(id).addEventListener('click',()=>{if(state==='ride'&&phoneRideActive())setRideMenu(false)});
@@ -4661,7 +4701,7 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
  return [
   free&&!r.walking&&(touch?'Tap ⋯ to switch to another vehicle':'Press V to switch vehicle'),
   free&&!r.walking&&(touch?'Tap Walk to get out, then hold Walk ↑':'Press F to get out, then hold W or ↑'),
-  !r.walking&&(touch?'Tap ⋯ for the horn':'Hold H to honk'),
+  !r.walking&&(touch?`Tap ⋯ for your ${cycling()?'bicycle bell':'vehicle’s horn'}`:`Hold H for your ${cycling()?'bicycle bell':'vehicle’s horn'}`),
   touch?'Tap ⋯ then Camera or Drag to drive with gestures':'Drive with hand gestures · open ⋯ and choose Camera or Drag',
   !touch&&'Press C to change the camera view',
   !touch&&'Press Q or E to look left and right',
@@ -4794,7 +4834,7 @@ function profile(){panel('Driver profile',`<section class="card"><small>${rank()
 function changeSetting(key,value){
  save[key]=value;
  if(key==='dialogue')stopDialogue(value==='off');
- if(key==='sound'&&!value)stopDialogue(false);
+ if(key==='sound'&&!value){stopDialogue(false);releaseHorn()}
  if(key==='voice'&&!value&&!talking){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch{}}
  renderScale=1;slowShadows=false;persist();resize();settings();
 }
@@ -4812,7 +4852,7 @@ function help(){panel('Driver handbook',`<section class="card"><small>Keyboard d
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${save.night||m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep left and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
 function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}
-function pause(){state='pause';keys={};wheel=0;hud.hidden=true;stopSpeech();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
+function pause(){state='pause';keys={};releaseHorn();wheel=0;hud.hidden=true;stopSpeech();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
 function resume(){state='drive';menu.hidden=true;hud.hidden=false;controls();applyDamage(car);noise()}
 function finish(){state='finish';hud.hidden=true;let i=mission.i,n=3,gain=max(0,n-(save.best[i]||0));save.best[i]=n;persist();speak('You have reached your destination!');panel('Destination reached',`<section class="card"><small>Mission ${i+1} · ${mission.name}</small><h2 class="stars">${stars(n)}</h2><p>${round(travel)} m　 ·　 ${round(time)} seconds</p><p>+${gain*50} coins　 /　 +${gain*100} XP</p>${i<159?btn('Next mission　➜',`brief(${i+1})`,'primary'):btn('Driver profile','profile()','primary')}${btn('Retry',`start(${i})`)}${btn('All missions',`levels(${mission.chapter})`)}</section>`)}
 function press(code){const p=player;if(state!=='drive')return;if(code==='Escape')return pause();if(code==='KeyC'){view=(view+1)%5;hint(['Chase','Cockpit','Bonnet','Dashboard','Overhead'][view],1)}if(code==='KeyL')p.lights=!p.lights;
@@ -4824,12 +4864,13 @@ function press(code){const p=player;if(state!=='drive')return;if(code==='Escape'
  if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(code))pedal(p,code==='ArrowDown'||code==='KeyS')}
 function controls(){const p=player,t=coarse(),manual=manualMode(),bike=car.userData.bike;hud.className=t?'mobile':'';$('touch').hidden=!t;$('tools').hidden=!t;
  const key=(label,code,cls='')=>`<button class="${cls}" data-key="${code}">${label}</button>`;
- $('tools').innerHTML=key('Ⅱ','Escape')+key('Cam','KeyC')+key('Light','KeyL')+key('Horn','KeyH')+key('⇦','KeyQ')+key('⇨','KeyE');
+ $('tools').innerHTML=key('Ⅱ','Escape')+key('Cam','KeyC')+key('Light','KeyL')+`<details><summary aria-label="More driving controls">⋯</summary>${key(cycling()?'Bell':'Horn','KeyH')}</details>`+key('⇦','KeyQ')+key('⇨','KeyE');
  $('touch').innerHTML=`<div class="row"><button id="wheel" aria-label="Steering wheel">◎</button></div><div class="row">${manual?key('−','KeyZ')+key('+','KeyX'):''}</div><div class="row">${key(bike?'Rear':'Park','Space','pedal')+key('Brake','KeyS','pedal')+key('Gas','KeyW','pedal primary')}</div>`;
  hud.querySelectorAll('[data-key]').forEach(el=>{let k=el.dataset.key;el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[k]=true;press(k)};el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>keys[k]=false});
  const w=$('wheel');if(w){let center,angle0,value0;w.onpointerdown=e=>{const r=w.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};angle0=Math.atan2(e.clientY-center.y,e.clientX-center.x);value0=wheel;w.setPointerCapture(e.pointerId)};w.onpointermove=e=>{if(!w.hasPointerCapture(e.pointerId))return;let a=Math.atan2(e.clientY-center.y,e.clientX-center.x);wheel=clamp(value0+angle(a-angle0)/2.1,-1,1)};w.onlostpointercapture=w.onpointercancel=w.onpointerup=()=>{wheel*=.08;if(abs(wheel)<.04)wheel=0}}}
 window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
 function updateHud(){let p=player;if(!free)gps();else{$('turn').textContent=models[p.type];$('eta').textContent=round(travel)+' m travelled';let c=$('map').getContext('2d');c.fillStyle='#152838';c.fillRect(0,0,560,270);c.fillStyle='#60768a';for(let i=0;i<16;i++)c.fillRect(32+i*33,10,3,250);for(let i=0;i<10;i++)c.fillRect(32,10+i*27,498,3);c.fillStyle='#ceff47';c.fillRect(29+p.x*33/S,7+p.z*27/S,10,10)}
+ if(save.tips&&time>14&&Date.now()-(save.hornTipAt||0)>300000){hint(coarse()?'Tip · Open ⋯ for your horn or bell':'Tip · Hold H for your vehicle’s horn or bell',8);save.hornTipAt=Date.now();persist()}
  $('speed').innerHTML=`<small>Limit ${limit(p.z)}　${p.signal<0?'◀':p.signal>0?'▶':''} ${p.lights||academyNight()?'☀':''}</small>${damageLevel()?btn(damageLevel()+'% · Repair','serviceVehicle()'):''}`;
  if($('wheel'))$('wheel').style.transform=`rotate(${wheel*125}deg)`}
 function cameraPose(dt){const p=player,inside=view===1||view===3,offset=[[-7.3,3.6,0],[.22,1.48,-.36],[1.45,1.36,0],[.5,1.62,0],[-.1,34,0]][view],bike=car.userData.bike;
@@ -4845,6 +4886,7 @@ function governFrames(ms){
  if(save.quality&&!slowShadows&&renderScale<=.8)slowShadows=true;else if(renderScale>.56)renderScale*=.8;else return;resize();
 }
 function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=now;clock+=dt;
+ hornFrame();
  gestureFrame();
  toggleInstruments();if(state==='drive')instruments(player,travel,fuel);
  if(!$('local').hidden){if(state==='ride'){
@@ -4860,7 +4902,7 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
  }requestAnimationFrame(frame);return}
  if(state==='drive'){for(let left=dt;left>0&&state==='drive';left-=1/60)step(min(left,1/60));if(state==='drive'){cameraPose(dt);if(clock>hudTime){updateHud();hudTime=clock+.11}}}
  else if(!mission){const p=car.position,a=.8+.25*sin(clock*.23),r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));let shift=innerWidth<600?0:min(2.35,innerWidth/innerHeight*1.44);camera.lookAt(p.x-shift*sin(a),p.y+(innerWidth<600?2.2:1),p.z+shift*cos(a))}
-  if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0;horn.gain.value=on&&held('KeyH')?.055:0}
+  if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);
 </script>

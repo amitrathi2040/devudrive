@@ -13,7 +13,7 @@ function blindMode() {
   Math.random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 2 ** 32;
 }
 
-async function prepare(full) {
+async function prepare({full,recognition}) {
   $('local').hidden = false; // pause the garage render loop
   await loadMapLibrary();
   const data = await loadNeighborhood();
@@ -69,12 +69,15 @@ async function prepare(full) {
   }
   for (let d = 0; d <= 500; d += 100) along(d, 1);
   along(0, -1);
-  for (const id of [28110954, 28110959]) {
+  if (recognition) along(300, -1);
+  for (const id of recognition ? [28110954, 28110959, 281764070] : [28110954, 28110959]) {
     const road = data.roads.find(r => r[0] === id && !r[2] && r[5] === 'residential' && !r[6]);
     if (!road) throw Error(`Review ordinary lane ${id}`);
     const line = road[1].map(project), i = Math.floor(line.length/2);
     const a = line[i-1], b = line[i];
-    view(`way-${id}`, [points[0][0]+(a[0]+b[0])/2/trip.east, points[0][1]-(a[1]+b[1])/2/111195], a,b);
+    const pos = [points[0][0]+(a[0]+b[0])/2/trip.east, points[0][1]-(a[1]+b[1])/2/111195];
+    view(`way-${id}`, pos, a,b);
+    if (recognition && id === 28110959) view(`way-${id}-back`, pos, b,a);
   }
   // Sample ordinary streets across the mapped ward, not just the curated route.
   const sampled = new Set();
@@ -90,7 +93,10 @@ async function prepare(full) {
   }
   if(sampled.size<4)throw Error('Too few ward street samples');
   if (full) for (const t of decisions) for (const dir of [1,-1]) along(Math.round(t.at)-8*dir, dir);
-  return {source: data.source, timestamp: data.timestamp, length, decisions: decisions.map(t => t.at), gaps, views};
+  const wardBench=['ward-28110312','ward-142301215'];
+  if(recognition&&!wardBench.every(id=>views.some(v=>v.id===id))) throw Error('Review fixed ward benchmark samples');
+  return {source: data.source, timestamp: data.timestamp, length, decisions: decisions.map(t => t.at), gaps,
+    views: recognition ? views.filter(v => !v.id.startsWith('ward-')||wardBench.includes(v.id)) : views};
 }
 
 function capture({id, pos, h, d}) {
@@ -109,8 +115,8 @@ function capture({id, pos, h, d}) {
 
 async function main() {
   const profile = process.argv[2] || 'laptop';
-  const [width,height] = {laptop:[1366,768], phone:[390,844], tablet:[820,1180]}[profile];
-  const full = process.argv.includes('--full');
+  const [width,height] = {laptop:[1366,768], phone:[390,844], tablet:[820,1180], recognition:[960,540]}[profile];
+  const recognition=profile==='recognition',full=process.argv.includes('--full')&&!recognition;
   const revision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   fs.mkdirSync('node_modules/.street-check', {recursive:true});
   const out = fs.mkdtempSync(`node_modules/.street-check/${profile}-`);
@@ -127,9 +133,13 @@ async function main() {
     const page = await browser.newPage({viewport:{width,height}, hasTouch: profile !== 'laptop'});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    if (recognition) await page.route(/^https?:\/\//,route=>{
+      const {hostname}=new URL(route.request().url());
+      return ['127.0.0.1','cdn.jsdelivr.net'].includes(hostname)?route.continue():route.abort();
+    });
     await page.addInitScript(blindMode);
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    const report = await page.evaluate(prepare,full);
+    const report = await page.evaluate(prepare,{full,recognition});
     const frames = new Set();
     for (const [i,view] of report.views.entries()) {
       const {jpeg,ms} = await page.evaluate(capture,view);

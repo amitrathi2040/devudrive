@@ -17,6 +17,7 @@ vm.runInContext(`
  const honk={setAttribute(k,v){this[k]=v}};
  const $=()=>({classList:{contains:()=>false}});
  const noise=()=>{throw Error('Muted horn should not start audio')},cycling=()=>false;
+ const stopHornSound=()=>{},playHornSound=()=>{throw Error('Muted horn should not play audio')};
  ${section('function reactToHorn(', 'honk.onpointerdown=')}
 `,hornTest);
 vm.runInContext(`

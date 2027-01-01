@@ -1882,7 +1882,10 @@ function trafficGraph(r){const links=new Map(),edges=[];r.closedEdges=0;
   }
  }
  r.links=links;r.edges=edges;
- for(const t of streetFleet)if(t.g.userData.type===10){t.g.visible=false;t.edge=null;t.turn=null;t.plan=null}
+ // A rebuild can close a lane under a bus; keep buses whose lanes survive so they don't vanish on every refresh.
+ const live=new Map(edges.map(e=>[key(e.start)+'>'+e.next,e]));
+ for(const t of streetFleet){const kept=e=>{const n=e&&live.get(key(e.start)+'>'+e.next);return !e||n&&trafficFits(n,t.g.userData)};
+  if(t.g.userData.type===10&&t.edge&&!(kept(t.edge)&&kept(t.turn?.next)&&kept(t.plan?.next))){t.g.visible=false;t.edge=null;t.turn=null;t.plan=null}}
 }
 function trafficFits(edge,shape){return edge.w>=max(shape.w*2+.45,shape.type===10?7:0)&&!(shape.type===10&&['no','private'].includes(edge.properties?.bus))}
 function trafficTurn(edge,next,shape){
@@ -4240,8 +4243,8 @@ wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real 
  <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin"> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
  <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites. Saves a named marker, not a rebuilt facade.</div>
-  <div id="wrongHelp">Choose an option or type a note. A note alone saves as Other.</div>
-  <textarea id="wrongNote" aria-label="Optional report note" aria-describedby="wrongHelp" maxlength="200" rows="2" placeholder="What is really here?"></textarea>
+ <div id="wrongHelp">Choose an option or type a note. A note alone saves as Other.</div>
+ <textarea id="wrongNote" aria-label="Optional report note" aria-describedby="wrongHelp" maxlength="200" rows="2" placeholder="What is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
  <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
 const wrongForm=wrongDialog.querySelector('form');

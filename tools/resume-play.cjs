@@ -3,17 +3,13 @@
 const {chromium,devices}=require('playwright-core');
 const assert=require('node:assert/strict');
 const {readFileSync,mkdirSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const {execFileSync}=require('node:child_process');
 const {dirname,join}=require('node:path');
 const baseline=process.argv.indexOf('--baseline'),before=baseline!==-1,capture=process.argv.includes('--capture');
 const html=before?execFileSync('git',['show',`${process.argv[baseline+1]}:public/index.html`],{maxBuffer:4000000}):readFileSync('public/index.html');
 const out='docs/review/205-206-resume-play';
-const server=createServer((req,res)=>{
- const map=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',map?'application/json':'text/html; charset=utf-8');
- res.end(map?readFileSync('public/kachiguda.json'):html);
-});
+const server=gameServer({'/':html});
 async function check(browser,mobile){
  const device=mobile?'phone':'desktop',page=await browser.newPage(mobile?{...devices['Pixel 7'],deviceScaleFactor:1}:{viewport:{width:1280,height:800}});
  const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));
@@ -111,6 +107,9 @@ async function check(browser,mobile){
  await start(true);
  assert.equal(await page.evaluate(()=>favorites.length),3,'saved data survives reload unchanged');
  assert.equal(await page.evaluate(()=>savedPlaceModels.length),2,'reload does not duplicate markers');
+ const resumed=await page.evaluate(()=>{editTrip();const paused=!$('roamPanel').hidden;resumeRoam();for(let i=0;i<3;i++){clock+=.2;driveTrip(.2)}streetFrame();
+  return {paused,markers:savedPlaceModels.length,sprites:streetScene.children.filter(m=>m.isSprite&&m.name==='Demo courtyard').length,visible:savedPlaceModels.find(m=>m.name==='Demo courtyard')?.visible}});
+ assert.deepEqual(resumed,{paused:true,markers:2,sprites:1,visible:true},'pausing to the map and resuming keeps one visible marker per saved place');
  await page.evaluate(()=>{for(let i=0;i<3;i++)buildStreets(trip.x,trip.z);streetFrame()});
  assert.equal(await page.evaluate(()=>streetScene.children.filter(m=>m.isSprite&&['Demo courtyard','Demo sign'].includes(m.name)).length),2);
  const hidden=await page.evaluate(()=>{
@@ -134,17 +133,22 @@ async function check(browser,mobile){
  const buses=await page.evaluate(()=>{
   const roads=trip.driveways;
   $('pickerTraffic').value='2';spawnStreetTraffic();
+  const buses=()=>streetFleet.filter(t=>t.g.userData.type===10&&t.g.visible);
+  for(let i=0;i<80&&!buses().length;i++){clock+=.1;roamingTraffic(trip,.1)}
+  const before=buses();trafficGraph(trip);
+  const kept=before.length>0&&before.every(t=>t.g.visible&&t.edge);
   trip.driveways=roads.map(s=>({...s,w:min(s.w,6.99)}));trafficGraph(trip);
-  for(let i=0;i<60;i++){clock+=.1;roamingTraffic(trip,.1)}
-  const forbidden=streetFleet.filter(t=>t.g.userData.type===10&&t.g.visible).length;
-  trip.driveways=roads;trafficGraph(trip);
   const cleared=streetFleet.filter(t=>t.g.userData.type===10).every(t=>!t.edge&&!t.plan&&!t.turn&&!t.g.visible);
+  for(let i=0;i<60;i++){clock+=.1;roamingTraffic(trip,.1)}
+  const forbidden=buses().length;
+  trip.driveways=roads;trafficGraph(trip);
   let eligible=true;
-  for(let i=0;i<120;i++){clock+=.1;roamingTraffic(trip,.1);eligible&&=streetFleet.filter(t=>t.g.userData.type===10&&t.g.visible).every(t=>trafficFits(t.edge,t.g.userData)&&(!t.turn||trafficFits(t.turn.edge,t.g.userData)))}
-  return {forbidden,cleared,eligible};
+  for(let i=0;i<120;i++){clock+=.1;roamingTraffic(trip,.1);eligible&&=buses().every(t=>trafficFits(t.edge,t.g.userData)&&(!t.turn||trafficFits(t.turn.edge,t.g.userData)))}
+  return {kept,shown:before.length,forbidden,cleared,eligible};
  });
  assert.equal(buses.forbidden,0,'live buses never spawn on roads narrower than 7 m');
- assert.equal(buses.cleared,true,'street rebuild discards stale bus routes');
+ assert.equal(buses.kept,true,`a same-width street rebuild keeps ${buses.shown} visible bus(es) in place`);
+ assert.equal(buses.cleared,true,'a rebuild that narrows a bus lane removes the bus immediately');
  assert.equal(buses.eligible,true,'every visible bus remains on eligible roads throughout the live run');
  assert.deepEqual(errors,[]);
  assert(external.every(url=>!url.includes('Demo%20')&&!url.includes('Demo courtyard')),'saved names stay local');

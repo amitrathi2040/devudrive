@@ -1,4 +1,4 @@
-// node tools/ride-hud.cjs [--capture BASE_SHA | --capture-phone DIRECTORY | --capture-notices BASE_SHA] with Chrome and playwright-core.
+// node tools/ride-hud.cjs [--capture BASE_SHA [DIRECTORY] | --capture-phone DIRECTORY | --capture-notices BASE_SHA] with Chrome and playwright-core.
 // Regression cases for the compact ride panel, optional tips and mini-map (#95).
 const {chromium}=require('playwright-core');
 const {mkdirSync}=require('node:fs');
@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const captureNotices=process.argv[2]==='--capture-notices';
 const before=(capture||captureNotices)&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const out='docs/review/ride-hud';
+const out=process.argv[4]||'docs/review/ride-hud';
 const server=gameServer({'/before':before});
 const desktop={viewport:{width:1280,height:800}},phone={viewport:{width:412,height:915},hasTouch:true,isMobile:true};
 const phoneSizes=[['small-portrait',320,568],['small-landscape',568,320],['large-portrait',430,739],['large-landscape',739,430],['reference-portrait',360,780],['reference-landscape',915,412]];
@@ -50,6 +50,20 @@ async function check(browser){
  assert(walkCaption[0]&&walkCaption[1]===walkCaption[0],`walking caption ${JSON.stringify(walkCaption)}`);
  await page.keyboard.press('KeyF');assert(!(await page.evaluate(()=>trip.walking)),'F gets back in');
 
+ // R must not restart or relocate any mapped driving mode.
+ const original=await page.evaluate(()=>({travel:trip.travel,memory:trip.memory,explore:trip.explore}));
+ for(const [memory,explore] of [[false,false],[true,false],[false,true]]){
+  const pose=await page.evaluate(([memory,explore])=>{
+   halt(trip);trip.memory=memory;trip.explore=explore;trip.travel=12;
+   window.beforeR=trip;return {x:trip.x,z:trip.z,heading:trip.heading,travel:trip.travel,started:trip.started};
+  },[memory,explore]);
+  await page.keyboard.press('KeyR');
+  assert(await page.evaluate(()=>trip===window.beforeR),'R retains the mapped trip');
+  assert.deepEqual(await page.evaluate(()=>({x:trip.x,z:trip.z,heading:trip.heading,travel:trip.travel,started:trip.started})),pose,'R leaves position and progress unchanged');
+ }
+ await page.evaluate(original=>Object.assign(trip,original),original);
+ console.log('#250 R leaves Learn, Memory and Explore position and progress unchanged');
+
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});
  assert(tip.shown&&/Tip · /.test(tip.text),JSON.stringify(tip));
@@ -76,7 +90,7 @@ async function check(browser){
 
  for(const [name,w,h] of phoneSizes){
   ({page,errors}=await open(browser,{viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:1}));
-  const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','roadWheel'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=44,top===e||e.contains(top),r.width*r.height]}));
+  const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','roadWheel','honk'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=44,top===e||e.contains(top),r.width*r.height]}));
   for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
   const speed=page.locator('#phoneSpeed');
   assert(await speed.isVisible());
@@ -97,6 +111,7 @@ async function check(browser){
    const item=await page.locator(`#${id}`).boundingBox();assert(item&&item.width>=44&&item.height>=44,`${id} menu hit area`);
   }
   assert(!(await page.locator('#holdGas').isVisible()),'pedals inactive behind menu');
+  assert(!(await page.locator('#honk').isVisible()),'horn inactive behind the paused menu');
   if(name==='small-landscape'){
    const spot=await page.evaluate(()=>[trip.x,trip.z]);await page.waitForTimeout(250);
    assert.deepEqual(await page.evaluate(()=>[trip.x,trip.z]),spot,'menu pauses driving');
@@ -114,6 +129,15 @@ async function check(browser){
   await page.locator('#exploreMap').press('Escape');
   assert.equal(await more.getAttribute('aria-expanded'),'false');
   assert(await page.locator('#holdGas').isVisible());
+  assert(await page.locator('#honk').isVisible(),'Closing the map restores the direct horn');
+  if(name==='reference-landscape'){
+   await page.setViewportSize({width:1280,height:800});
+   await page.waitForFunction(()=>!phoneRideActive());
+   assert(await page.evaluate(()=>honk.parentElement===$('mobility')),'Larger screens restore the secondary horn');
+   await page.setViewportSize({width:w,height:h});
+   await page.waitForFunction(()=>phoneRideActive());
+   assert(await page.locator('#honk').isVisible(),'Resizing back restores the phone horn');
+  }
   assert.deepEqual(errors,[]);await page.close();
   console.log(`#152 ${w}×${h}: 44px targets, ${(coverage*100).toFixed(1)}% hit-box coverage, menu and map reachability`);
  }
@@ -197,7 +221,7 @@ async function noticeViews(browser){
 }
 const round=Math.round;
 async function views(browser,base){
- for(const [name,options] of [['desktop',desktop],['phone',phone]]){
+ for(const [name,options] of [['desktop',desktop],['phone',phone],['landscape',{...phone,viewport:{width:568,height:320}}]]){
   const {page,errors}=await open(browser,options,base);
   if(!base)await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0)});
   await page.waitForTimeout(500);mkdirSync(out,{recursive:true});

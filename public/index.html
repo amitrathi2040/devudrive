@@ -131,6 +131,12 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 #gestureBar{pointer-events:auto}#gestureBar button[aria-pressed=true]{background:#d1ff48;color:#0a1929}#gestureBar #gestureStop{background:#a32e32;color:white}#gestureBar:has(#gestureStop:not([hidden])) #gestureOptions{display:none}
 @media(max-width:700px),(max-height:530px){#local #gestureBar{gap:3px}#local #gestureBar button{font-size:12px;padding:7px 5px}#local #gestureBar #gestureStatus{max-width:100%}}
 #repairNotice{position:fixed;top:32%;left:50%;transform:translateX(-50%);background:#102a34;color:#ceff54;border-radius:24px;padding:10px 18px;font:bold 18px system-ui;pointer-events:none;z-index:100}
+#repairNotice .fixmark{display:inline-grid;vertical-align:-3px;margin-right:8px;width:20px;height:20px;place-items:center}#repairNotice .fixmark>*{grid-area:1/1}#repairNotice .tool,#repairNotice .sparkle{display:none}#repairNotice .tool{transform-origin:50% 50%}#repairNotice .sparkle{color:#fff7a8;font-size:26px;line-height:1}
+@media(prefers-reduced-motion:no-preference){#repairNotice.play{animation:repairPop .9s ease-out both}#repairNotice.play .tool{display:block;animation:repairTwist .45s ease-in-out both}#repairNotice.play .tick{animation:repairTick .9s ease-out both}#repairNotice.play .sparkle{display:block;animation:repairSparkle .9s ease-out both}}
+@keyframes repairPop{0%{opacity:0;transform:translateX(-50%) scale(.7)}18%{opacity:1;transform:translateX(-50%) scale(1.08)}30%,80%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.96)}}
+@keyframes repairTwist{0%{transform:rotate(0)}30%{transform:rotate(-45deg)}60%{transform:rotate(0);opacity:1}100%{transform:rotate(-45deg) scale(.4);opacity:0}}
+@keyframes repairTick{0%,35%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.35)}70%,100%{opacity:1;transform:scale(1)}}
+@keyframes repairSparkle{0%,30%{opacity:0;transform:scale(.2) rotate(0)}60%{opacity:1;transform:scale(1.4) rotate(90deg)}100%{opacity:0;transform:scale(1) rotate(180deg)}}
 #local:has(#workshop:not([hidden])){background:#06111cea;backdrop-filter:blur(7px)}#local:has(#workshop:not([hidden]))> :not(#workshop){display:none!important}
 #local #workshop{width:min(520px,96vw);max-height:95vh;overflow:auto;padding:20px;border-radius:24px;background:linear-gradient(155deg,#1b3344,#091826 58%);box-shadow:0 18px 80px #0009;touch-action:pan-y}#workshop h3{margin:8px 0;font-size:21px}#repairTasks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}#repairTasks span{background:#182d3b;padding:9px 4px;text-align:center;border-radius:9px;font-weight:700;font-size:13px}#repairTasks .current{background:#ceff54;color:#102030}#repairTasks .done{color:#68e0c6}#bench{background:radial-gradient(ellipse at 50% 55%,#24455a,#07141f);border-radius:18px;display:grid;justify-items:center;align-items:center;min-height:200px;padding:10px;touch-action:pan-y}#workshop #hub{width:198px;height:198px;border-radius:50%;border:22px solid #10171d;background:radial-gradient(circle,#283743 12%,#acc2ce 13%,#425161 21%,#121f2c 22%,#40556a 60%,#bac9ce 62%,#111d25 68%);box-shadow:0 5px 14px #0008,inset 0 0 0 5px #62717c;position:relative}#local #hub button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;font-size:17px;padding:0;border:3px solid #bbc9d2}#local #hub button:disabled{opacity:1;background:#55dbaf;color:#092736;border-color:#d5fff5}#workshop #pumpTrack{position:relative;width:92%;height:40px;border-radius:10px;background:#b44938;box-shadow:inset 0 2px 6px #0006}#pumpTrack b{display:block;position:absolute;height:100%;background:#9ee345;color:#172a1b;text-align:center;line-height:40px}#pumpTrack i{position:absolute;top:-8px;height:56px;width:5px;background:white;box-shadow:0 0 5px #000}#local #bench button{min-height:42px}#local #patches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:94%;border:8px solid #273844;border-radius:22px;overflow:hidden;padding:6px}#local #patches button{font-size:24px;touch-action:none;min-height:50px;background:#07111e75;color:#ffe8bc}#local #patches button.clean{opacity:1;color:#fff;background:#ffffff17;border-color:transparent}#local #workshop button:focus-visible{outline:3px solid #92daff;outline-offset:3px}#workshop #repairDone{width:100%;margin-top:10px}#workshop .fixed{font-size:48px;color:#d1ff48;font-weight:900}#workshop #repairStatus{min-height:42px}#workshop .row{justify-content:center}
 @media(max-height:520px){#local #workshop{padding:10px;max-height:98vh}#workshop h3{font-size:17px;margin:2px 0}#repairTasks{margin:4px 0}#workshop #repairStatus{min-height:0;margin:4px 0}#bench{padding:3px;min-height:150px}#workshop #hub{width:162px;height:162px;border-width:9px}}
@@ -2137,13 +2143,35 @@ function restoreVehicle(mode){
  if(mode==='ride'&&crash?.trip===trip&&crash.cars[0]===streetCar)endCrash();
  save.damage[save.model]=0;applyDamage(mode==='ride'?streetCar:car);persist()
 }
+// #287: a short garage moment after one-tap repair. The vehicle is already restored and input stays live;
+// Escape or a tap skips it; driving keys keep working underneath. Reduced motion shows a static check, and sound follows the game's sound setting.
+let repairFx=null,repairChimes=[];
+const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function playRepairMoment(marks,shown){
+ const calm=reducedMotion();
+ clearTimeout(repairTimer);repairNotice.className='';repairNotice.innerHTML='<span class="fixmark" aria-hidden="true"><svg class="tool" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M22 6.5a5.5 5.5 0 0 1-7.6 5.1L6 20a2.1 2.1 0 0 1-3-3l8.4-8.4A5.5 5.5 0 0 1 17.5 1l-3.3 3.3.5 2.5 2.5.5L20.5 4A5.5 5.5 0 0 1 22 6.5z"/></svg><span class="tick">✓</span><span class="sparkle">✦</span></span>All fixed!';
+ repairNotice.hidden=false;void repairNotice.offsetWidth;if(!calm)repairNotice.className='play';
+ repairChimes.forEach(clearTimeout);repairChimes=[[0,660],[200,990],[420,1320]].map(([t,hz])=>setTimeout(()=>toolChime(hz),t));
+ if(marks&&shown&&!calm){marks.children.forEach((o,i)=>o.visible=shown[i]);marks.visible=true;repairFx={marks,start:performance.now()}}
+ repairTimer=setTimeout(endRepairMoment,900)
+}
+function endRepairMoment(){
+ clearTimeout(repairTimer);repairChimes.forEach(clearTimeout);repairChimes=[];repairNotice.hidden=true;repairNotice.className='';
+ if(repairFx)settleScuffs()
+}
+function settleScuffs(){const {marks}=repairFx;repairFx=null;marks.scale.setScalar(1);const n=damageLevel();marks.children.forEach((o,i)=>o.visible=n>i*8);marks.visible=n>0}
+function tickRepairFx(now){
+ if(!repairFx)return;const k=(now-repairFx.start)/350;
+ if(k>=1||damageLevel()>0)return settleScuffs();
+ repairFx.marks.scale.setScalar(1-k*k)
+}
+addEventListener('keydown',e=>{if(!repairNotice.hidden&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();endRepairMoment()}},true);
+addEventListener('pointerdown',()=>{if(!repairNotice.hidden)endRepairMoment()},true);
 function serviceVehicle(){
  if(!damageLevel()||!['drive','ride'].includes(state))return;
  repairState=state;stopGesture('',true);releaseHorn();if(state==='ride')halt(trip);else{player.v=0;keys={};wheel=0}
  if(!save.repairGame){
-  restoreVehicle(state);toolChime(790);
-  repairNotice.textContent='✓ All fixed!';repairNotice.hidden=false;
-  clearTimeout(repairTimer);repairTimer=setTimeout(()=>repairNotice.hidden=true,1400);return
+  const g=state==='ride'?streetCar:car,marks=g?.userData.scuffs,shown=marks?.children.map(o=>o.visible);restoreVehicle(state);playRepairMoment(marks,shown);return
  }
  state='repair';$('workshop').hidden=false;$('local').hidden=false;$('repairDone').hidden=$('repairDone').disabled=true;
  const model=save.model,damage=damageLevel(),two=twoWheeler(model);
@@ -5164,7 +5192,7 @@ function governFrames(ms){
  const median=frameSamples.sort((a,b)=>a-b)[45];frameSamples=[];if(median<26)return;
  if(save.quality&&!slowShadows&&renderScale<=.8)slowShadows=true;else if(renderScale>.56)renderScale*=.8;else return;resize();
 }
-function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=now;clock+=dt;
+function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=now;clock+=dt;tickRepairFx(now);
  hornFrame();
  gestureFrame();
  toggleInstruments();if(state==='drive')instruments(player,travel,fuel);

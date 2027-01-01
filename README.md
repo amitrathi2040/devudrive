@@ -37,6 +37,8 @@ Choose **Day** or **Night** under Lighting before starting a ride. During mapped
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
+On phones, hold **Horn / Bell** directly above the steering wheel while driving; no menu is needed. Only steering, pedals and the horn stay in the driving area. Vehicle, camera, cruise and other optional actions remain in **⋯**. **R no longer restarts mapped rides**; use **⋯ → Restart** on a phone or **Restart** on larger screens. On computers, **R** repairs in place; academy and free-drive **B** selects reverse.
+
 Simulated buses use roads at least 7 m wide and avoid turns below a 10 m radius; other vehicles retain their own width clearance. Explicit bus prohibitions are respected when present in map data. Estimated widths and simulated traffic do not establish actual bus access.
 
 ## What is real?

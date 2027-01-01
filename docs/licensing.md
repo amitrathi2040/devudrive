@@ -43,7 +43,7 @@ Development-only dependencies: Python `numpy` (BSD-3-Clause), `pyarrow` (Apache-
 
 ## Component restriction and owner decision
 
-**SpotlightCard, 1 January 2027:** React Bits permits distribution as part of an application but restricts selling, sublicensing or redistributing components themselves, including ports and bundles. Do not offer the adapted component under a project licence. #310 plans to replace it and remove React; verify that change or obtain permission before including the affected code in a licence grant. Earlier snapshots retain their original terms.
+**Historical SpotlightCard component:** [#310](https://github.com/amitrathi2040/devudrive/pull/310) replaced the adapted cards with original DOM controls and removed the React and ReactDOM loaders. Earlier snapshots retain their original terms. Do not offer the former component under a project licence.
 
 The owner decision remains open in [#303](https://github.com/amitrathi2040/devudrive/issues/303) and [#150](https://github.com/amitrathi2040/devudrive/issues/150). A future root `LICENSE` should point to [this inventory](licensing.md) using the path `docs/licensing.md`. Options for original work:
 

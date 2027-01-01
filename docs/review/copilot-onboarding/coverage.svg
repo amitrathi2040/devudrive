@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="280" viewBox="0 0 900 280">
+  <rect width="900" height="280" fill="#ffffff"/>
+  <g font-family="sans-serif" fill="#182230">
+    <text x="30" y="45" font-size="24">Copilot onboarding coverage: Devu Drive</text>
+    <text x="30" y="90" font-size="18">ai-workspace execution standard v1.0.0</text>
+    <text x="30" y="125" font-size="18">Embedded in .github/copilot-instructions.md</text>
+    <text x="30" y="160" font-size="18">Exact content match: PASS | Repeat application unchanged: PASS</text>
+    <text x="30" y="195" font-size="18">AGENTS.md and CONTRIBUTING.md preserved unchanged</text>
+    <text x="30" y="240" font-size="16">Guidance only: does not prove agent compliance or application behavior.</text>
+  </g>
+</svg>

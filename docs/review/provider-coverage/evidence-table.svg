@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="720" viewBox="0 0 1400 720" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="740" viewBox="0 0 1400 740" role="img" aria-labelledby="t d">
 <title id="t">Licensed street imagery and 3D coverage at three Kachiguda samples, 1 January 2027</title>
 <desc id="d">Original summary table. Google Street View covers the station corridor and way B about every 25 m; way A has coverage only at its ends. Apple and Mappls layers cover the station road and way B. No published terms permit offline derivatives.</desc>
-<rect width="1400" height="720" fill="#f3f6fa"/><rect width="1400" height="130" fill="#102a43"/>
+<rect width="1400" height="740" fill="#f3f6fa"/><rect width="1400" height="130" fill="#102a43"/>
 <text x="40" y="58" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="700">Kachiguda street imagery and 3D coverage · #164</text>
 <text x="40" y="98" fill="#d9e8f5" font-family="Arial,sans-serif" font-size="18">Public viewers checked 2027-01-01, no sign-in or API key · sample-level observations, not a licence</text>
 <rect x="24" y="152" width="1352" height="56" rx="8" fill="#1d496b"/>
@@ -47,7 +47,8 @@
 <text x="980" y="548" fill="#38536b" font-family="Arial,sans-serif" font-size="15"></text>
 <text x="1170" y="520" fill="#38536b" font-family="Arial,sans-serif" font-size="18" font-weight="700">Textured, coarse</text>
 <text x="1170" y="548" fill="#38536b" font-family="Arial,sans-serif" font-size="15">facades illegible</text>
-<rect x="24" y="598" width="1352" height="92" rx="8" fill="#fff4e5"/>
-<text x="40" y="632" fill="#8a3d00" font-family="Arial,sans-serif" font-size="18" font-weight="700">Rights: live, attributed viewing only under paid agreements. No published terms permit offline textures, models or tracing.</text>
+<rect x="24" y="598" width="1352" height="118" rx="8" fill="#fff4e5"/>
+<text x="40" y="632" fill="#8a3d00" font-family="Arial,sans-serif" font-size="18" font-weight="700">Rights: at most live, attributed viewing under each API's terms. No published terms permit offline textures, models or tracing.</text>
 <text x="40" y="664" fill="#38536b" font-family="Arial,sans-serif" font-size="16">Open sources (Panoramax, Commons, Mapillary, KartaView) in #166. No provider imagery reproduced. Sources and links: docs/provider-coverage.md</text>
+<text x="40" y="694" fill="#38536b" font-family="Arial,sans-serif" font-size="16">Cesium ion (streams Google 3D Tiles): coverage unknown, ion account needed. Listed plans are evaluation, individual or internal use; a public game needs integrator licensing.</text>
 </svg>

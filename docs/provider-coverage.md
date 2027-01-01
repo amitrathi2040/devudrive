@@ -9,7 +9,8 @@
 - **Apple Look Around and Mappls RealView also cover the station road and way B** in their public viewers. Apple shows no capture date on the web. Mappls needs sign-in to zoom further or open panoramas, so its dates and its coverage of way A are unknown.
 - **Bing Streetside was not available at the station.** No Azure Maps street-level imagery product was found.
 - **Google Earth shows a textured surface here, with imagery dated 27 Sep 2026.** At street scale it is coarse, and facades are not legible, unlike the San Francisco positive control. Whether the Map Tiles API serves a building mesh here is **unverified**, because no key was used.
-- **No published terms from these providers grant a right to build game geometry, textures or offline assets from their imagery.** Google explicitly forbids building 3D models or storing content outside its services. At most they allow live, attributed in-app viewing under a paid agreement. A derivative licence needs a written commercial agreement, for example with an imagery owner such as Google's Indian capture partners or Mappls, and no public price exists for one.
+- **Cesium ion coverage at the samples is unknown: not checked, because it needs an ion account and token.** Its textured 3D layer is Google Photorealistic 3D Tiles, so it cannot exceed Google's unverified coverage. Cesium's [published plans](https://cesium.com/platform/cesium-ion/pricing/) do not fit a public game: the free Community plan is *evaluation only, individual use*, and the paid Commercial (US$149/month) and Premium (US$499/month) plans cover *individual or internal enterprise use*, with integrator pricing and licensing from sales.
+- **No published terms from these providers grant a right to build game geometry, textures or offline assets from their imagery.** Google explicitly forbids building 3D models or storing content outside its services. At most they allow live, attributed in-app viewing under each provider's API terms, and the access conditions differ: Google needs a billing account but has free monthly caps per SKU; Apple gives free daily quotas with a paid developer membership; Cesium's free plan is for evaluation only, and public-app use needs integrator licensing; Mappls publishes no terms for this use. A derivative licence needs a written commercial agreement, for example with an imagery owner such as Google's Indian capture partners or Mappls, and no public price exists for one.
 
 Coverage in a provider's viewer is not permission to copy its imagery. It shows *where* a future licensed or independent capture would succeed, and it makes **way B the better #172 candidate** than way A.
 
@@ -30,6 +31,7 @@ Coverage in a provider's viewer is not permission to copy its imagery. It shows 
   - Apple dates, because the web viewer hides them
   - the Mappls panorama viewer, because sign-in is required
   - Google's keyed 3D Tiles root
+  - Cesium ion, because it requires an ion account and token
   - any provider history beyond "See more dates"
   - whether anything has changed since today's check
 
@@ -54,6 +56,7 @@ Each point is linked in the Google table and opens the live public viewer. The s
 | **Mappls RealView** (public coverage layer only) | Teal lines on Kachiguda Station Road and the forecourt/bus-station loop | **Unknown**: not resolvable before the sign-in wall | Teal line through the Mappls "Chappal Bazar Road Number 1" place on B |
 | **Bing Streetside** (observed) | Streetside URL fell back to aerial; no Streetside control | Not tested, as station test was negative | Not tested |
 | **Google 3D** (Earth web observed; API unverified) | Textured surface, imagery 27 Sep 2026; facades not legible | Same | Same |
+| **Cesium ion** (not accessible without an ion account) | **Unknown.** Google 3D Tiles are the same dataset as the row above; Cesium OSM Buildings are derived from OSM and not checked | Unknown | Unknown |
 | **Open sources** (#166) | Panoramax 0; Commons 11 geotags, no street sequence | 0 / 0 | 0 / 0 |
 
 ### Google Street View points
@@ -98,7 +101,7 @@ Distances are from the panorama the viewer snapped to, to the sampled way, round
 |---|---|---|---|
 | **Google Street View / Maps JS panorama** | Allowed under the [Google Maps Platform Terms](https://cloud.google.com/maps-platform/terms) with a key, billing and Google Maps attribution ([policies](https://developers.google.com/maps/documentation/streetview/policies)) | **No.** §3.2.3 forbids pre-fetching, storing or redistributing content, and creating content from it. It names building 3D models and a location index from Street View. Only panorama IDs may be stored. Consumer [Maps terms](https://www.google.com/help/terms_maps/) §2 also forbid copying content, bulk download and creating a new product from it | Per-event SKUs with free monthly caps. #168 recorded first paid tiers from the official [price list](https://developers.google.com/maps/billing-and-pricing/pricing) (indexed 2026-12-16): Static Street View US$7, Street View Tiles US$2 per 1,000 events. Reconfirm before any call |
 | **Google Photorealistic 3D Tiles** | Visualization only, with attribution ([tile policies](https://developers.google.com/maps/documentation/tile/policies)) | **No.** Tile policies exclude offline use, image analysis, object detection and geodata extraction | US$6 per 1,000 root-tileset events at first paid tier (#168 record). Sample coverage unverified without a key |
-| **Cesium ion** (Google 3D Tiles, Cesium World Terrain, OSM Buildings) | Streaming from ion with an ion account; Google logo required ([usage guide](https://cesium.com/learn/ion/content-usage-and-attribution-guide/)) | **No** for Google tiles, because Google terms still apply. Cesium OSM Buildings are untextured OSM-derived boxes, no better than our own OSM pack | [FAQ](https://cesium.com/learn/google-photorealistic-3d-tiles-with-cesium-ion-faq/): Community 1,000, Commercial 5,000, Premium 10,000 Google root tiles per month. Standard terms bar sublicensing within a commercial product |
+| **Cesium ion** (Google 3D Tiles, Cesium World Terrain, OSM Buildings) | Streaming from ion with an ion account; Google logo required, and Bing assets may not be combined with Google tiles ([usage guide](https://cesium.com/learn/ion/content-usage-and-attribution-guide/)). **No listed plan covers a public game:** Community is *evaluation only, individual use*; Commercial and Premium are *individual or internal enterprise use*. The [FAQ](https://cesium.com/learn/google-photorealistic-3d-tiles-with-cesium-ion-faq/) says the licence depends on the application and who accesses it, and standard terms do not permit sublicensing ion in a solution for other organizations; integrator licensing is via sales | **No** for Google tiles, because Google terms still apply. Cesium OSM Buildings are untextured OSM-derived boxes, no better than our own OSM pack | [Pricing](https://cesium.com/platform/cesium-ion/pricing/) read 2027-01-01: Community US$0 (1,000 Google 3D Tiles/month), Commercial US$149/month (5,000), Premium US$499/month (10,000). Integrator price not published |
 | **Apple Look Around** (MapKit JS [`LookAround`](https://developer.apple.com/documentation/mapkitjs/lookaround), MapKit JS 5.79+) | Possible in a web page with a Maps token from a paid Apple Developer Program membership. Apple notes not all places support it | No public grant to save or derive imagery found; assume **no** | [MapKit JS](https://developer.apple.com/maps/web/): 250,000 map views and 25,000 service calls free per day per membership. Membership fee applies |
 | **Mappls RealView** ([API page](https://about.mappls.com/api/realview-api/), [docs](https://github.com/mappls-api/mappls-web-maps-js/blob/main/docs/V3.0/RealView.md)) | SDK/widget with an access token; terms for a public game not published | Not published; **written licence required** | No public rate. Quote needed |
 | **Bing Maps / Azure Maps** | No Streetside at sample; [Bing Maps for Enterprise retires 30 Jun 2028](https://learn.microsoft.com/en-us/azure/azure-maps/migrate-bing-maps-overview). No Azure Maps street-level imagery service was found | n/a | n/a |
@@ -109,7 +112,8 @@ This is a technical reading of public terms, not legal advice. The owner should 
 ## Unknowns
 
 - Apple Look Around capture dates; Mappls RealView dates and its coverage of way A, which are behind sign-in.
-- Whether Google's keyed Photorealistic 3D Tiles include a building mesh at these blocks, and its resolution.
+- Whether Google's keyed Photorealistic 3D Tiles include a building mesh at these blocks, and its resolution. The same question applies to Cesium ion, which streams that dataset.
+- Cesium integrator licensing terms and price for a public browser game; none is published.
 - Exact Google panorama positions and headings. Only the viewer-reported month and snapped distance were recorded; the metadata API would need a key.
 - Whether Genesys International, Tech Mahindra or Mappls will licence derivative use, such as frontage modelling or reference textures, for a small public web game, and at what cost.
 - Whether coverage has changed since 2027-01-01.
@@ -128,7 +132,7 @@ This is a technical reading of public terms, not legal advice. The owner should 
   - Google [tile](https://developers.google.com/maps/documentation/tile/policies) and [Street View](https://developers.google.com/maps/documentation/streetview/policies) policies read directly
   - [Google Maps End User Additional Terms](https://www.google.com/help/terms_maps/), last modified 27 Jan 2026
   - [MapKit JS LookAround](https://developer.apple.com/documentation/mapkitjs/lookaround) and [MapKit JS quotas](https://developer.apple.com/maps/web/)
-  - Cesium [usage guide](https://cesium.com/learn/ion/content-usage-and-attribution-guide/) and [3D Tiles FAQ](https://cesium.com/learn/google-photorealistic-3d-tiles-with-cesium-ion-faq/), found by search
+  - Cesium [usage guide](https://cesium.com/learn/ion/content-usage-and-attribution-guide/) and [3D Tiles FAQ](https://cesium.com/learn/google-photorealistic-3d-tiles-with-cesium-ion-faq/), found by search; Cesium ion [pricing and usage rights](https://cesium.com/platform/cesium-ion/pricing/) read directly
   - Microsoft Learn [Bing retirement](https://learn.microsoft.com/en-us/azure/azure-maps/migrate-bing-maps-overview), updated 22 Dec 2026
 - **2027-01-01:** the draft #168 price and Mappls documentation records, gathered through search because DNS was blocked on that runner, are kept where marked.
 - **2022-07-27:** Google India Street View launch, [blog](https://blog.google/intl/en-in/products/explore-communicate/google-announces-local-partnerships-to-build-a-more-helpful-maps-experience-in-india/).

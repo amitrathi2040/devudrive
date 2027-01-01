@@ -636,7 +636,7 @@ const glass=new T.MeshStandardMaterial({color:0x243847,metalness:.65,roughness:.
 // Cross sections in metres along the car, with rounded shoulders and a tapered glasshouse.
 const shellCache=new Map(),polished=new T.MeshStandardMaterial({color:0xb5bcc3,roughness:.19,metalness:.86});
 // Fictional Devu Drive series. One glyph strip for all IDs, including streamed scenery.
-const plateGlyphs=' D0123456789',plateInk=new T.MeshBasicMaterial({map:texture(plateGlyphs.length*48,320,c=>{
+const plateGlyphs=' D0123456789GT',plateInk=new T.MeshBasicMaterial({map:texture(plateGlyphs.length*48,320,c=>{
  c.font='bold 62px Arial';c.textAlign='center';
  for(let row=0;row<4;row++){
   c.fillStyle=row>=2?'#006337':row?'#ffca16':'#fffef5';c.fillRect(0,row*80,c.canvas.width,80);
@@ -662,7 +662,7 @@ function plateMesh({positions,uv,indices}){
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);
  return new T.Mesh(geo,plateInk)
 }
-const registration=id=>'DD'+String(id).padStart(4,'0');
+const registration=id=>'TG'+String(id).padStart(4,'0');
 function addRegistration(g,id,electric=false,commercial=false){
  const m=g.userData,{d,bike,type}=m,auto=type===14,row=2*Number(electric)+Number(commercial),batch=plateBatch();
  m.registration=registration(id);m.electric=electric;

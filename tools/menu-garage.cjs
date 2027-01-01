@@ -177,6 +177,12 @@ async function check(browser,name,options){
  assert.equal((await lastRide())?.style,'memory','finishing a different route keeps Resume');
  await page.evaluate(()=>routeScreen('arrived'));
  assert.equal(await lastRide(),undefined,'finishing clears Resume');
+ if(options.hasTouch){
+  await page.evaluate(()=>{$('landmarkQuiz').hidden=false;$('landmarkQuiz').open=true;$('landmarkAnswers').replaceChildren(...['A','B'].map(t=>Object.assign(document.createElement('button'),{textContent:t})))});
+  const sizes=await page.locator('#tripEnd button').evaluateAll(buttons=>buttons.filter(b=>b.offsetParent).map(b=>[b.textContent,Math.round(b.getBoundingClientRect().height)]));
+  assert.ok(sizes.length>=7,JSON.stringify(sizes));
+  for(const [name,h] of sizes)assert.ok(h>=44,`arrival ${name} is ${h}px tall, under 44 px`);
+ }
  await page.evaluate(()=>ride(false));
  assert.equal((await lastRide())?.style,'learn','Learn again is remembered too');
  await page.reload();

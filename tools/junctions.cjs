@@ -35,9 +35,10 @@ async function mappedJunction(){
   }
   place(turn,approach,right,12,4);
   place(through,opposite,straight,16,4);
-  let stoppedAt,passed=false;
+  let stoppedAt,passed=false,enteredAt;
   for(let i=0;i<340;i++){
     clock+=.05;roamingTraffic(r,.05);
+    if(turn.turn||turn.edge===approach&&turn.progress>approach.len-turn.plan.radius)enteredAt??=clock;
     check(turn.g.visible&&through.g.visible,'traffic disappeared during the junction movement');
     check(!touches(turn.g.position.x,turn.g.position.z,-turn.g.rotation.y,turn.g.userData,through.g),'vehicle overlap');
     if(through.edge===opposite){
@@ -57,7 +58,7 @@ async function mappedJunction(){
   check(picker.labels[0].textContent.includes('Simulated traffic'),'traffic is not labeled simulated');
   const presets=['0','1','2'].map(n=>{picker.value=n;spawnStreetTraffic();return streetFleet.length});
   check(presets[0]===0&&presets[1]>0&&presets[2]>presets[1],'simulated traffic presets');
-  return [`Barkat Pura 1 Street: right turn held ${stoppedAt.toFixed(1)} m before node; oncoming passed; both exits keep left`,
+  return [`Barkat Pura 1 Street: right turn held ${stoppedAt.toFixed(1)} m before node; oncoming passed; both exits keep left; curve entry to 8 m out: ${(clock-enteredAt).toFixed(2)} s`,
     `Mapped one-way ${oneWay.id}: forward edge only; synthetic fleet slots Quiet / Normal / Busy: ${presets.join(' / ')}`];
 }
 

@@ -1,0 +1,413 @@
+{
+  "way": 28110959,
+  "segment": "0–98 m",
+  "pack": "2026-12-31T08:36:07Z",
+  "poses": [
+    {
+      "id": "B000f",
+      "metres": 0,
+      "direction": "forward",
+      "lat": 17.389916,
+      "lon": 78.490259,
+      "bearing": 98.6,
+      "game": {
+        "file": "B000f.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": null,
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "0 m",
+        "queryOffset": 0.1,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B000r",
+      "metres": 0,
+      "direction": "reverse",
+      "lat": 17.389916,
+      "lon": 78.490259,
+      "bearing": 278.6,
+      "game": {
+        "file": "B000r.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": null,
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "0 m",
+        "queryOffset": 0.1,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B025f",
+      "metres": 24.5,
+      "direction": "forward",
+      "lat": 17.389883,
+      "lon": 78.490487,
+      "bearing": 98.6,
+      "game": {
+        "file": "B025f.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 5.75,
+          "id": 356455411
+        },
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "25 m",
+        "queryOffset": 0.4,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B025r",
+      "metres": 24.5,
+      "direction": "reverse",
+      "lat": 17.389883,
+      "lon": 78.490487,
+      "bearing": 278.6,
+      "game": {
+        "file": "B025r.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": null,
+        "rightSetback": {
+          "m": 5.75,
+          "id": 356455411
+        }
+      },
+      "publicCoverage": {
+        "query": "25 m",
+        "queryOffset": 0.4,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B049f",
+      "metres": 49,
+      "direction": "forward",
+      "lat": 17.389831,
+      "lon": 78.49071,
+      "bearing": 112.3,
+      "game": {
+        "file": "B049f.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 2.5,
+          "id": 356455543
+        },
+        "rightSetback": {
+          "m": 20.75,
+          "id": 356455559
+        }
+      },
+      "publicCoverage": {
+        "query": "50 m",
+        "queryOffset": 1,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B049r",
+      "metres": 49,
+      "direction": "reverse",
+      "lat": 17.389831,
+      "lon": 78.49071,
+      "bearing": 292.3,
+      "game": {
+        "file": "B049r.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 20.75,
+          "id": 356455559
+        },
+        "rightSetback": {
+          "m": 2.5,
+          "id": 356455543
+        }
+      },
+      "publicCoverage": {
+        "query": "50 m",
+        "queryOffset": 1,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B074f",
+      "metres": 73.5,
+      "direction": "forward",
+      "lat": 17.389729,
+      "lon": 78.490915,
+      "bearing": 119.7,
+      "game": {
+        "file": "B074f.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": null,
+        "rightSetback": {
+          "m": 8.75,
+          "id": 356454995
+        }
+      },
+      "publicCoverage": {
+        "query": "75 m",
+        "queryOffset": 1.5,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B074r",
+      "metres": 73.5,
+      "direction": "reverse",
+      "lat": 17.389729,
+      "lon": 78.490915,
+      "bearing": 299.7,
+      "game": {
+        "file": "B074r.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 8.75,
+          "id": 356454995
+        },
+        "rightSetback": null
+      },
+      "publicCoverage": {
+        "query": "75 m",
+        "queryOffset": 1.5,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B098f",
+      "metres": 98,
+      "direction": "forward",
+      "lat": 17.38962,
+      "lon": 78.491115,
+      "bearing": 120.9,
+      "game": {
+        "file": "B098f.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 3.25,
+          "id": 356455137
+        },
+        "rightSetback": {
+          "m": 20,
+          "id": 356482424
+        }
+      },
+      "publicCoverage": {
+        "query": "100 m",
+        "queryOffset": 2,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    },
+    {
+      "id": "B098r",
+      "metres": 98,
+      "direction": "reverse",
+      "lat": 17.38962,
+      "lon": 78.491115,
+      "bearing": 300.9,
+      "game": {
+        "file": "B098r.jpg",
+        "eyeHeight": 1.62,
+        "leftSetback": {
+          "m": 20,
+          "id": 356482424
+        },
+        "rightSetback": {
+          "m": 3.25,
+          "id": 356455137
+        }
+      },
+      "publicCoverage": {
+        "query": "100 m",
+        "queryOffset": 2,
+        "googleStreetView": "official, Apr 2026 (viewed 2027-01-01, #207)",
+        "terms": "view only; no derivatives"
+      },
+      "reference": {
+        "source": null,
+        "capturedOn": null,
+        "creator": null,
+        "licence": null,
+        "cameraOffsetM": null,
+        "bearingErrorDeg": null,
+        "heightM": null,
+        "heldOut": null,
+        "corners": null,
+        "wallSetbackLeftM": null,
+        "wallSetbackRightM": null,
+        "roofline": null,
+        "openings": null,
+        "uncertainty": null,
+        "verdict": "no cleared source"
+      }
+    }
+  ]
+}

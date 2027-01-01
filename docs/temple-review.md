@@ -8,6 +8,12 @@ The 2026-12-31 08:36 UTC extract (© [OpenStreetMap contributors](https://www.op
 
 The scene keeps both places as mapped pins within an estimated generic shell, not as named street entrances. The earlier version rendered a striped tower beside the Shyam pin and attached a Hanuman nameboard to a procedurally selected wall. The sources do not support either placement or the tower design. The shared block also does not receive estimated shops.
 
+## Shyam photo references (#53, 1 January 2027)
+
+In **Plan your drive**, scroll below **Try Kachiguda → Jagdish Market** and expand **Shree Shyam Baba Mandir · Kachiguda photos**. Each link opens a separate Commons file page. Compare the centre rail beneath the curved canopy in the [steps view](https://commons.wikimedia.org/?curid=145633442), then find the same gold-coloured post in the [courtyard](https://commons.wikimedia.org/?curid=145633443) and [flagstaff detail](https://commons.wikimedia.org/?curid=145633444). All three are by Mouryan, 14 February 2024, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are one photographic series, not independent surveys.
+
+These three Telugu-titled files and the 2012 shrine above were all four files in the [Commons category](https://commons.wikimedia.org/wiki/Category:Shri_Shyam_Baba_Mandir,_Kachiguda) at review. The [committee history](https://www.shyammandirkachiguda.com/about-us) dates the consecration, not the exterior. Its [gallery](https://www.shyammandirkachiguda.com/gallery) supplied no dated street comparison. Camera offsets and headings relative to the road remain unknown. Do not project the canopy, pillars or flags onto the shared street wall.
+
 ## Repeat the comparison
 
 From the root with Node 22+, Chrome, resolvable `playwright-core` and network for the game's libraries, run `node docs/temple-check.cjs`. Add `--compare 7fb70dc` to save a label-free, before-and-after comparison across revisions. The script uses a temporary loopback port, seeded contexts, baked geometry, hidden traffic fleet and no external photo pixels. It checks road vertices, pin associations, the shared outline, absence of named street geometry, walking camera, browser errors, and blank or duplicate frames. It prints longitude/latitude, heading clockwise from north and pitch in radians, and vertical FOV in degrees.

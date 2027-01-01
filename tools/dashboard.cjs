@@ -44,7 +44,7 @@ async function check(browser,mobile){
   await page.evaluate(()=>{trip.v=0;trip.contactUntil=clock+5;driveTrip(0)});
   const pose=()=>page.evaluate(()=>[trip.x,trip.z,trip.travel,damageLevel()]);
   const before=await pose();
-  if(mobile){await page.locator('#moreControls').tap();await page.getByRole('button',{name:/Unstick/}).tap()}else await page.keyboard.press('u');
+  if(mobile){await page.locator('#moreControls').tap();await page.getByRole('button',{name:/Back to road/}).tap()}else await page.keyboard.press('u');
   const after=await pose();assert.ok(Math.hypot(before[0]-after[0],before[1]-after[1])>.3);
   assert.deepEqual(before.slice(2),after.slice(2));
  console.log(mobile?'Phone':'Laptop',await map.getAttribute('aria-label'),'Horn signal, release, mute and map resume passed');assert.deepEqual(errors,[]);await page.close();

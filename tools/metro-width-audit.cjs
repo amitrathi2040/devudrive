@@ -121,7 +121,54 @@ function main() {
   }
 }
 
+// The game draws Green Line supports every 26 m on the deck centre, 1.98 m off its single mapped track (buildMetro).
+function columns(data, html) {
+  const green = JSON.parse(html.match(/corridor\(0x00845a,17,(\[\[.*?\]\]),/)[1]);
+  const world = ([x, y]) => [(78.4 + x / 1e6 - data.origin[0]) * data.east, (data.origin[1] - 17.3 - y / 1e6) * 111195];
+  const track = green.map(world);
+  const path = track.map(([x, z], i, r) => {
+    const [a, b] = r[Math.max(0, i - 1)], [u, v] = r[Math.min(i + 1, r.length - 1)], o = -1.98 / Math.hypot(u - a, v - b);
+    return [x + (v - b) * o, z - (u - a) * o];
+  });
+  const spans = [];
+  let length = 0;
+  for (let i = 1; i < path.length; i++) {
+    const d = sub(path[i], path[i - 1]), l = Math.hypot(...d);
+    spans.push({ p: path[i - 1], d: d.map(v => v / l), start: length, end: length + l });
+    length += l;
+  }
+  const result = [];
+  for (let d = 12; d < length; d += 26) {
+    const s = spans.find(s => s.end >= d);
+    result.push(s.p.map((v, j) => v + s.d[j] * (d - s.start)));
+  }
+  return result;
+}
+
+function distance(p, points) {
+  return Math.min(...points.slice(1).map((b, i) => {
+    const a = points[i], v = sub(b, a), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) / (v[0] ** 2 + v[1] ** 2)));
+    return Math.hypot(p[0] - a[0] - t * v[0], p[1] - a[1] - t * v[1]);
+  }));
+}
+
+function columnReport() {
+  const data = JSON.parse(readFileSync(join(__dirname, '../public/kachiguda.json'), 'utf8'));
+  const html = readFileSync(join(__dirname, '../public/index.html'), 'utf8');
+  const ways = [1318600447, 312540040].map(id => data.roads.find(r => r[0] === id));
+  const lines = ways.map(r => r[1].map(([x, z]) => [x / 10, z / 10]));
+  console.log('\nGame Metro supports within 15 m of either carriageway (distance from centreline; inside asphalt when < width/2):');
+  for (const p of columns(data, html)) {
+    const gaps = lines.map(l => distance(p, l));
+    if (Math.min(...gaps) >= 15) continue;
+    const lon = data.origin[0] + p[0] / data.east, lat = data.origin[1] - p[1] / 111195;
+    console.log(`${lat.toFixed(6)}, ${lon.toFixed(6)}: ` + ways.map((w, i) =>
+      `${w[0]} ${gaps[i].toFixed(2)} m${gaps[i] < w[3] / 2 ? ' (inside)' : ''}`).join('; '));
+  }
+}
+
 if (require.main === module) {
   if (process.argv[2] === '--self-test') selfTest();
+  else if (process.argv[2] === '--columns') columnReport();
   else main();
 }

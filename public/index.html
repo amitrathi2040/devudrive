@@ -4188,23 +4188,30 @@ const mobility=document.createElement('div');mobility.id='mobility';$('guidance'
 mobility.innerHTML='<select id="swap" aria-label="Switch vehicle"></select><button id="repair" onclick="serviceVehicle()" hidden>Repair</button><output id="vehicleStatus"></output>';
 const honk=document.createElement('button');honk.id='honk';honk.title='Hold to sound the selected vehicle’s horn or bell';honk.setAttribute('aria-keyshortcuts','H');honk.setAttribute('aria-pressed','false');$('repair').before(honk);
 // Reports of what doesn't match the real street, kept on this device (#130). Agents turn exported reports into tested corrections.
-const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
+const wrongKey='devudrive.wrongHere.v1',wrongKinds=[['noDivider','There is no divider here'],['divider','A divider is missing here'],['width','Road width is wrong'],['noTurn','This turn is not possible'],['turn','A turn here is missing'],['oneway','One-way direction is wrong'],['gate','Gate or blockage is wrong'],['landmark','Landmark wrong or missing'],['name','Street name is wrong'],['other','Something else']];
 function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey));return Array.isArray(list)?list:[]}catch{return []}}
 for(const w of wrongReports())if(w.kind==='noDivider')for(const id of w.ways||[])undividedWays.add(id);
 const wrongButton=document.createElement('button');wrongButton.id='wrongHere';wrongButton.textContent='Wrong here?';wrongButton.title='Tell us what doesn’t match the real street';$('repair').before(wrongButton);
 const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';document.body.append(wrongDialog);
 wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3>
- <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin" required> ★ Save a landmark here</label>
+ <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin"> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
  <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
- <textarea id="wrongNote" aria-label="Optional report note" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
+ <div id="wrongHelp">Choose an option or type a note. A note alone saves as Other.</div>
+ <textarea id="wrongNote" aria-label="Optional report note" aria-describedby="wrongHelp" maxlength="200" rows="2" placeholder="What is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
  <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
 const wrongForm=wrongDialog.querySelector('form');
+function reportKind(){
+ const kind=wrongForm.elements.wrongKind.value;
+ if(kind==='pin')return $('wrongName').value.trim()?'pin':'';
+ return kind||($('wrongNote').value.trim()?'other':'');
+}
 function wrongChoice(){
- const kind=wrongForm.elements.wrongKind.value,pin=kind==='pin';
+ const pin=wrongForm.elements.wrongKind.value==='pin';
+ $('wrongHelp').hidden=pin;
  $('wrongPin').hidden=!pin;$('wrongNote').hidden=pin;$('wrongError').textContent='';
- $('wrongSave').textContent=pin?'Save landmark':'Save report';$('wrongSave').disabled=!kind||pin&&!$('wrongName').value.trim()
+ $('wrongSave').textContent=pin?'Save landmark':'Save report';$('wrongSave').disabled=!reportKind()
 }
 wrongForm.oninput=wrongChoice;
 wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -4227,7 +4234,7 @@ function reportWrong(r){
  $('wrongDownload').textContent=`Download reports (${wrongReports().length})`;$('wrongDownload').disabled=!wrongReports().length;
  wrongForm.onsubmit=e=>{
   if(e.submitter?.value==='cancel')return;
-  e.preventDefault();const kind=wrongForm.elements.wrongKind.value;if(!kind)return;
+  e.preventDefault();const kind=reportKind();if(!kind)return;
   if(kind==='pin'){
    if(!position?.every(Number.isFinite)){$('wrongError').textContent='Position unavailable. Try again after the ride starts.';return}
    if(!saveFavorite($('wrongName').value.trim(),position,$('wrongError')))return;

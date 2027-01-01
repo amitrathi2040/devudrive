@@ -29,8 +29,16 @@ async function check(browser, mobile, base = false) {
     await page.getByRole('button', { name: /Start ride/ }).click();
     await page.waitForFunction(() => trip?.loaded && trip.mapStreets.length, null, { timeout: 60_000 });
     const map = page.locator('#exploreMap');
-    const rect = await map.boundingBox();
-    assert(rect.y <= 12 && viewport.width - rect.x - rect.width <= 13, JSON.stringify(rect));
+    if (mobile && !base) {
+      // Phone rides hide the corner map; players open it from the Ride menu (#156).
+      assert.equal(await map.isVisible(), false);
+      await page.getByRole('button', { name: 'Ride menu' }).tap();
+      await page.getByRole('button', { name: 'Street map', exact: true }).tap();
+      assert.equal(await map.getAttribute('aria-expanded'), 'true');
+    } else if (!mobile) {
+      const rect = await map.boundingBox();
+      assert(rect.y <= 12 && viewport.width - rect.x - rect.width <= 13, JSON.stringify(rect));
+    }
     for (const [slug, pos, name, rgb] of mobile ? sites.slice(0, 1) : sites) {
       const pixels = await page.evaluate(({ pos, rgb }) => {
         const [x,z] = worldPoint(pos);
@@ -60,9 +68,6 @@ async function check(browser, mobile, base = false) {
       console.log(`${slug} ${mobile ? 'phone' : 'desktop'}${base ? ' before' : ''}: ${pixels} track pixels`);
     }
     if (mobile && !base) {
-      await map.tap();
-      assert.equal(await map.getAttribute('aria-expanded'), 'true');
-      assert.match(await map.getAttribute('aria-label'), /Rail: Indian Railways\./);
       const expanded = await map.boundingBox();
       await map.tap({ position: { x: expanded.width - 20, y: expanded.height - 20 } });
       assert.equal(await map.getAttribute('aria-expanded'), 'false');

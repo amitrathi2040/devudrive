@@ -118,14 +118,14 @@ async function check(browser,name,options){
  await page.getByRole('button',{name:'Menu',exact:true}).click({noWaitAfter:true});
  await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
  await checkLayout(page);
- for(const [family,model] of [['Cars','Nexon-class SUV'],['Scooters','Electric Scooter'],['Motorbikes','Pulsar 150-class'],['Bicycle','Hero Stonefang']]){
+ for(const [family,model] of [['Cars','Nexon-class SUV'],['Scooters','Ather 450X Gen 3.1'],['Motorbikes','Pulsar 150-class'],['Bicycle','Hero Stonefang']]){
   await page.getByRole('button',{name:family,exact:true}).click({noWaitAfter:true});
   await page.getByRole('button',{name:model,exact:true}).click({noWaitAfter:true});
   assert.equal(await page.locator('#studioModel').textContent(),model);
   assert.equal(await page.getByRole('button',{name:model,exact:true}).getAttribute('aria-pressed'),'true');
  }
  await page.getByRole('button',{name:'Scooters',exact:true}).press('Enter',{noWaitAfter:true});
- await page.getByRole('button',{name:'Honda Activa',exact:true}).press('Enter',{noWaitAfter:true});
+ await page.getByRole('button',{name:'Honda Activa 110 H-Smart',exact:true}).press('Enter',{noWaitAfter:true});
  await page.getByRole('radio',{name:'Mint paint',exact:true}).check({noWaitAfter:true});
  assert.deepEqual(await page.evaluate(()=>{const stored=JSON.parse(localStorage.getItem(storage));return [stored.model,stored.paint]}),[5,7]);
  assert.equal(await page.evaluate(()=>{let painted=false;car.traverse(mesh=>{if(mesh.material?.color?.getHexString()==='43d9aa')painted=true});return painted}),true,'paint changes the actual 3D vehicle');

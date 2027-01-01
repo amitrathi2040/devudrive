@@ -16,7 +16,7 @@ async function setupRide(page, touch) {
   assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth));
   await page.getByRole('button',{name:/Garage/}).click();
   await page.getByRole('button',{name:touch?'Bicycle':'Scooters',exact:true}).click();
-  await page.getByRole('button',{name:touch?'Hero Stonefang':'Honda Activa',exact:true}).click();
+  await page.getByRole('button',{name:touch?'Hero Stonefang':'Honda Activa 110 H-Smart',exact:true}).click();
   await page.getByRole('button',{name:'← Home',exact:true}).click();
   await page.getByText('Route practice',{exact:true}).click();
   if (touch) {

@@ -210,7 +210,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 .scene-layout{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:4vw;align-items:center;min-height:auto}
 .home-story{display:grid;gap:16px}.home-story>small{color:#81e6d0}.home-story h2{font-size:clamp(42px,5.8vw,84px);line-height:.98;letter-spacing:-.065em}
 .home-story>p{max-width:350px}.home-story>.primary{width:100%;min-height:60px;font-size:23px;border-radius:20px;box-shadow:0 5px #7f9f2c}
-.home-story .start-note{font-size:13px;color:#bedbdc;margin-top:-4px}
+.home-story .start-note{font-size:13px;color:#bedbdc;margin-top:-4px}.home-story .resume-ride{display:block;min-height:44px;margin:2px 0 10px;padding:10px 16px;border:1px solid #ceff6288;border-radius:14px;background:#14283a;color:#eaffb8;font-weight:700;text-align:left}.home-story .resume-ride:focus-visible{outline:3px solid #7eefff}
 .home-paths{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .home-paths .path-card{padding:16px;border:1px solid #a9e2dc38;border-radius:20px;background:#173447d9;color:white;text-align:left;min-width:0}
 .path-card small{display:block;color:#81e6d0;font-size:10px;letter-spacing:1px;margin-bottom:8px}.path-card strong{font-size:20px;display:block}.path-card p{font-size:12px;margin-top:7px}
@@ -4398,7 +4398,7 @@ async function planTrip(preset){
   if(routeRequest===req&&state==='plan'&&!trip){$('rideLoading').hidden=true;$('planner').hidden=false;$('routeMode').scrollIntoView({block:'start'})}
  }
 }
-function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+function routeScreen(mode){state=mode;if(mode==='arrived'&&save.lastRide&&trip?.from===save.lastRide.from&&trip?.to===save.lastRide.to){delete save.lastRide;persist()}for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
  clearTimeout(phoneSurfaceTimer);phoneSurfaceKey='';phoneSurfaceNext=0;$('phoneSurfaceNotice').replaceChildren();
  if($('local').classList.contains('phone-ride'))setRideMenu(false);
  syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
@@ -4684,6 +4684,8 @@ function ride(memory,explore=false){
  $('rideLoading').hidden=true;$('rides').hidden=true;$('landmarkQuiz').hidden=true;
  if(gesture)stopGesture('',true);
  trip.history=[];trip.contactUntil=0;recover.hidden=true;
+ // Every practice start, including Learn again and Test my memory, becomes the ride Home can resume (#329).
+ if(localRides.some(([,from,to])=>from===trip.from&&to===trip.to)){save.lastRide={from:trip.from,to:trip.to,style:explore?'explore':memory?'memory':'learn'};persist()}
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
  $('holdGas').textContent=cycling()?'Pedal ↑':'Drive ↑';$('cruise').hidden=cycling();$('roadWheel').textContent=cycling()?'↔':'◆';
  Object.assign(trip,{position:trip.points[0],steer:0,offset:-1.5,left:false,right:false,drag:0,east:111195*cos(trip.points[0][1]*PI/180),travel:0,gear:1,camera:save.camera||0,slowTurns:0,leftMetres:0,loaded:false,started:clock,offroad:false,surface:'road'});streetModels();noise();$('guideView').selectedIndex=trip.camera;
@@ -5254,10 +5256,13 @@ window.addEventListener('keyup',e=>{if(trip&&e.code==='Space')trip.handbrake=fal
 window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.handbrake=trip.left=trip.right=trip.auto=trip.brake=trip.gas=false}});
 // Keep quiz controls and optional dialogue inside the existing dashboard, never over the road.
 $('guidance').append($('choices'),$('feedback'));
-let rideIndex=-1,rideStyle='learn',pendingRide=null,garageAngle=.8;
+let pendingRide=null,garageAngle=.8;
+// The last unfinished practice ride (#329): a reload keeps it selected and Home offers to restart it from its start.
+function lastRide(){const l=save.lastRide,i=localRides.findIndex(([,from,to])=>to===l?.to&&from===l?.from);return i>=0&&rideStyles[l.style]?{index:i,style:l.style}:null}
 const garageReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const paintNames=['Pearl','Silver','Cherry','Ocean','Graphite','Cocoa','Midnight','Mint','Sunshine','Grape','Bubblegum'];
 const rideStyles={learn:['Learn','You steer. The map shows the route.'],memory:['Memory','You steer from memory, without directions.'],explore:['Explore','Find the yellow marker your own way.']};
+let rideIndex=lastRide()?.index??-1,rideStyle=lastRide()?.style||'learn';
 const rideVehicles=[
  [0,'Car','M4 20V12L10 10L15 4H29L35 11L41 13V20H37M15 20H29M13 11H32M22 5V11'],
  [5,'Activa','M3 17Q4 10 16 11L20 19H26L32 7L28 3H35M32 7L35 19M8 9H17'],
@@ -5280,6 +5285,7 @@ function beginRide(){
  pendingRide=route?{route,style:rideStyle}:null;
  enterMap(0,false,!route);
 }
+function resumeRide(){const l=lastRide();if(!l)return;rideIndex=l.index;rideStyle=l.style;beginRide()}
 function home(){
  // Backing out of Controls, Settings or the garage keeps the chosen practice destination and leaves speech alone; leaving a ride clears both (#268).
  const browsing=state==='home'||state==='garage';if(!browsing)rideIndex=-1;
@@ -5289,12 +5295,13 @@ function home(){
  if(cityReady&&(state==='ride'||state==='arrived'))routeScreen('plan');
  releaseHorn();if(!browsing)stopSpeech();keys={};wheel=0;trip=null;
  positionMarker?.remove();$('roamPanel').hidden=true;$('local').hidden=true;
- pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
+ pendingRide=null;state='home';hud.hidden=true;const resume=lastRide();menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
  menu.innerHTML=`<header><h1>DEVU <em>DRIVE</em></h1><div class="row">${btn('Controls','help()')}${btn('Settings','settings()')}</div></header>
  <div class="scene-layout"><section class="home-story" aria-labelledby="rideTitle">
   <small>Your city. Your adventure.</small><h2 id="rideTitle">Ready, <br>set, <em>explore.</em></h2>
   <p>Little turns. New discoveries. Take your favourite ride out on the streets of Hyderabad.</p>
   ${btn('Start ride →','beginRide()','primary')}<p id="startNote" class="start-note" aria-live="polite"></p>
+  ${resume?btn(`Resume ${localRides[resume.index][2]}${localRides[resume.index][2]===stationStart?' from '+localRides[resume.index][1]:''} · ${rideStyles[resume.style][0]}`,'resumeRide()','resume-ride'):''}
   <div class="home-paths"><button class="path-card" onclick="garage()"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 27V12L16 4L28 12V27M9 27V16H23V27M9 21H23M13 16V27M19 16V27"/></svg><small>Make it yours</small><strong>Garage</strong><p>Pick a ride. Splash on some colour.</p></button>
   <details class="path-card route-card"><summary><small>A little challenge</small><strong>Route practice</strong><p>Learn a journey, then try from memory.</p></summary><section class="rideBox">
   <fieldset><legend><label for="rideTo">Where to?</label></legend>

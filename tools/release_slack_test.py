@@ -1,4 +1,4 @@
-"""Exercise the deployed observer without contacting GitHub or Slack."""
+"""Exercise the deployed release-train observer without contacting GitHub or Slack."""
 
 import io
 import os
@@ -6,18 +6,38 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import textwrap
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 
 REPO = "amitrathi2040/devudrive"
 CONFIG = {
     "branch": "main", "events": ["push", "workflow_dispatch", "schedule"],
-    "deployments": [{"path": ".github/workflows/site.yml", "job": "production", "target": "DevuDrive production"}],
+    "deployments": [{"path": ".github/workflows/site.yml", "job": "production",
+                     "target": "DevuDrive production"}],
+    "slack_channel": "C0D12RR6BTR",
 }
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/release-slack.yml"
 SOURCE = WORKFLOW.read_text().split("python3 - <<'PY'\n", 1)[1].rsplit("\n          PY", 1)[0]
 REPORTER = {}
 exec(compile(textwrap.dedent(SOURCE), str(WORKFLOW), "exec"), REPORTER)
+
+
+class FakeClient:
+    def __init__(self, jobs):
+        self.job_list, self.writes = jobs, []
+
+    def jobs(self, repo, run_id, attempt):
+        assert (repo, run_id, attempt) == (REPO, 53, 2)
+        return self.job_list
+
+    def runs(self, repo, branch):
+        return []
+
+    def slack(self, method, payload=None, query=None):
+        if method == "conversations.history":
+            return {"ok": True, "messages": []}
+        self.writes.append((method, payload))
+        return {"ok": True, "ts": "1.2"}
 
 
 class ReleaseSlackTests(unittest.TestCase):
@@ -28,7 +48,9 @@ class ReleaseSlackTests(unittest.TestCase):
                 "head_repository": {"full_name": REPO}, "head_branch": "main",
                 "event": source, "path": ".github/workflows/site.yml",
                 "id": 53, "run_attempt": 2, "head_sha": "a" * 40,
-                "status": action, "conclusion": conclusion,
+                "status": action, "conclusion": conclusion, "display_title": "Ship it",
+                "run_started_at": "2027-01-01T10:00:00Z", "updated_at": "2027-01-01T10:02:00Z",
+                "triggering_actor": {"login": "amitrathi2040"},
             },
         }
 
@@ -39,31 +61,25 @@ class ReleaseSlackTests(unittest.TestCase):
         self.assertNotIn("confirmed", output.getvalue())
         self.assertIn("Release notification failed", errors.getvalue())
 
-    def test_start_and_preview_do_not_query_job_api(self):
-        client = Mock()
-        for source in CONFIG["events"]:
-            message = REPORTER["payload_for"](self.event("in_progress", source=source), REPO, CONFIG, client)["text"]
-            self.assertIn("Release kicked off", message)
-            self.assertIn("Commit: aaaaaaaaaaaa | Attempt: 2", message)
-            self.assertIn(f"https://github.com/{REPO}/actions/runs/53/attempts/2", message)
-        self.assertIsNone(REPORTER["payload_for"](self.event(source="pull_request"), REPO, CONFIG, client))
-        client.jobs.assert_not_called()
+    def test_pr_runs_never_post(self):
+        self.assertIsNone(REPORTER["handle"](self.event(source="pull_request"), REPO, CONFIG, None))
 
-    def test_outcomes_are_from_the_correct_attempt(self):
+    def test_one_card_per_attempt_with_the_deployment_jobs_outcome(self):
         cases = [
-            ("failure", {"refresh": "failure", "production": "success"}, "Deployment succeeded"),
+            ("failure", {"refresh": "failure", "production": "success"}, "✅ amitrathi2040 released devudrive (aaaaaaa) to production in 2m 0s"),
             ("failure", {"check": "success", "python-tests": "failure", "production": "skipped"},
-             "Release blocked before deployment"),
-            ("success", {"production": "skipped"}, "Deployment not run"),
-            ("failure", {"production": "failure"}, "Deployment job failed"),
-            ("cancelled", {"production": "cancelled"}, "Deployment cancelled"),
-            ("action_required", {}, "No jobs ran in this attempt"),
-            ("success", {"release": "success"}, "Deployment outcome unconfirmed"),
+             "was blocked before deploying"),
+            ("failure", {"production": "failure"}, "failed after 2m 0s"),
+            ("cancelled", {"production": "cancelled"}, "was cancelled"),
+            ("success", {"release": "success"}, "deployment unconfirmed"),
         ]
         for pipeline, jobs, expected in cases:
             with self.subTest(pipeline=pipeline, jobs=jobs):
-                client = Mock()
-                client.jobs.return_value = [{"name": name, "conclusion": result} for name, result in jobs.items()]
-                event = self.event(conclusion=pipeline, source="schedule")
-                self.assertIn(expected, REPORTER["payload_for"](event, REPO, CONFIG, client)["text"])
-                client.jobs.assert_called_once_with(REPO, 53, 2)
+                client = FakeClient([{"name": name, "status": "completed", "conclusion": result}
+                                     for name, result in jobs.items()])
+                REPORTER["handle"](self.event(conclusion=pipeline, source="schedule"), REPO, CONFIG, client)
+                (method, payload), = client.writes
+                self.assertEqual(method, "chat.postMessage")
+                self.assertIn(expected, payload["text"])
+                self.assertEqual(payload["metadata"]["event_payload"],
+                                 {"repo": REPO, "run_id": 53, "attempt": 2})

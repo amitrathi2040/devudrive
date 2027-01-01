@@ -23,6 +23,11 @@ WIDTH = {'trunk': 12, 'primary': 10, 'secondary': 8, 'tertiary': 6.8,
          'residential': 5.4, 'living_street': 4.2, 'service': 4.2, 'unclassified': 5, 'road': 5}
 
 
+# Per-neighbourhood widths fitted to mapped footprints (#22, tools/neighbourhood.py). Tagged widths and lanes win.
+FITTED = {int(way): fit for hood in json.loads((Path(__file__).with_name('neighbourhoods.json')).read_text(encoding='utf-8'))
+          for way, fit in hood.get('widths', {}).items()}
+
+
 def xy(p):
     return ((p['lon'] - ORIGIN[0]) * EAST, (ORIGIN[1] - p['lat']) * NORTH)
 
@@ -283,11 +288,14 @@ def extract(relation, output):
             measured, count = number(t.get('width')), number(t.get('lanes'))
             width = measured or (count * 3.15 if count else WIDTH[kind.removesuffix('_link')] * (.78 if oneway else 1))
             width = round(max(3.2, min(width, 18)), 2)
+            fitted = None if measured or count else FITTED.get(v['id'])
+            if fitted:
+                width = fitted['width']
             private = t.get('access') in ('private','no') or t.get('motor_vehicle') in ('private','no')
             if t.get('oneway') == '-1':
                 coords.reverse()
             attrs = {k:t[k] for k in ('surface','sidewalk','name:te','name:hi','lit','lanes','oneway')+ACCESS if k in t}
-            result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'class',attrs])
+            result['roads'].append([v['id'], coords, name, width, int(oneway), kind, int(private), t.get('maxspeed',''), 'width' if measured else 'lanes' if count else 'footprints' if fitted else 'class',attrs])
             lanes.append(line.buffer(width/2, quad_segs=4))
             if t.get('sidewalk') != 'no':
                 edges.append(line.buffer(width/2 + (.55 if width < 6 else 1.22), quad_segs=4))

@@ -131,6 +131,14 @@ class GateBakeTest(unittest.TestCase):
         self.assertEqual(open_, [40, 50])
 
 
+class FittedWidthBakeTest(unittest.TestCase):
+    def test_fitted_width_replaces_class_estimate_only(self):
+        with patch.dict(kachiguda.FITTED, {1: dict(width=3.6, estimate=5.4)}):
+            self.assertEqual(bake(highway='residential')[3:9:5], [3.6, 'footprints'])
+            self.assertEqual(bake(highway='residential', width='6')[3:9:5], [6.0, 'width'])
+        self.assertEqual(bake()[8], 'class')
+
+
 if __name__ == '__main__':
     with redirect_stdout(StringIO()):
         unittest.main(verbosity=2)

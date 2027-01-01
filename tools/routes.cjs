@@ -324,14 +324,18 @@ async function test(page, touch = false) {
   assert.equal(await page.isVisible('#schoolTrip'), false);
   assert.equal(await focusedRow(), beforeRemove.filter(n=>n!=='School')[schoolAt], 'keyboard Remove should focus the row that took its place');
   // From the last row each Enter removes one favorite and keeps focus on the new last Remove, then on Save start.
+  const held=await rowNames();
+  await page.locator('#savedList > div').last().getByText('Remove').focus();
+  await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
+  assert.deepEqual(await rowNames(), held.slice(0,-1), 'holding Enter should remove one favorite only');
   const remaining=await rowNames();
   await page.locator('#savedList > div').last().getByText('Remove').focus();
   for (let left=remaining.length; left>0; left--) {
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#savedList > div').count(), left-1);
+    if (remaining[left-1]==='Grocery') assert.equal(await page.isVisible('#groceryTrip'), false);
     if (left>1) assert.equal(await focusedRow(), remaining[left-2]);
   }
-  assert.equal(await page.isVisible('#groceryTrip'), false);
   assert.equal(await page.isVisible('#manage'), false);
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Save start');
   assert.deepEqual(errors, []);

@@ -59,6 +59,12 @@ With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` 
 
 `node tools/resume-play.cjs` checks dismount/remount, saved-place reload and live bus width eligibility on desktop and Pixel 7 using those same installed CDN versions without external requests. Use `--capture` for review images or `--capture --baseline SHA` to reproduce the original rider/landmark bugs. `node tools/rider-contact.cjs --offline` checks that the separated rider still follows the bike's grips, seat and pegs.
 
+### CI security and dependencies
+
+CodeQL scans JavaScript and Python in one workflow run with two jobs on code changes in PRs targeting `main` and pushes to `main`. It does not run on a schedule or gate the Azure deployment. Keep CodeQL default setup off while this workflow is in use to avoid duplicate scans. Dependency review is not enabled: GitHub's dependency graph API was unavailable for this repository when checked. Confirm the dependency graph is enabled before adding a PR dependency-review job.
+
+Dependabot checks GitHub Actions and the Python manifests under `tools/` weekly, with version updates grouped by ecosystem. For a local coverage dependency check, install `python -m pip install -r tools/requirements-ci-coverage.txt` on Python 3.11 and run `python -m pip check`, `python tools/commons_test.py`, and `python tools/overture_places_test.py`. The scheduled neighborhood report separately uses live Overture and Wikimedia sources.
+
 ## Neighborhood coverage
 
 The map is built from [OpenStreetMap relation 7866628](https://www.openstreetmap.org/relation/7866628), the mapped Ward 80 Kachiguda boundary. The extract includes a margin and extends west to Abids. These counts describe the snapshot, not the number of real buildings in the area.

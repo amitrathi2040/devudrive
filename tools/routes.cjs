@@ -329,6 +329,12 @@ async function test(page, touch = false) {
   assert.equal(await focusedRow(), beforeRemove.filter(n=>n!=='School')[schoolAt], 'keyboard Remove should focus the row that took its place');
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Remove '+beforeRemove.filter(n=>n!=='School')[schoolAt]);
   // From the last row each Enter removes one favorite and keeps focus on the new last Remove, then on Save start.
+  await page.evaluate(()=>keepPlaces([...favorites,{...favorites[0],name:'Pointer test'}]));
+  const clicked=await rowNames(),plannerTop=await page.evaluate(()=>$('planner').scrollTop);
+  await page.locator('#savedList > div').last().getByText('Remove').click();
+  assert.deepEqual(await rowNames(), clicked.slice(0,-1));
+  assert.notEqual(await page.evaluate(()=>document.activeElement.textContent), 'Remove', 'a pointer Remove should not move focus');
+  assert.equal(await page.evaluate(()=>$('planner').scrollTop), plannerTop);
   const held=await rowNames();
   await page.locator('#savedList > div').last().getByText('Remove').focus();
   await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');

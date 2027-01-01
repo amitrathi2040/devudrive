@@ -28,12 +28,12 @@ async function check(browser){
  assert(await page.locator('#cluster').isVisible());
  assert(!(await page.locator('#phoneSpeed').isVisible()));
  const panel=await page.evaluate(()=>{const g=$('guidance').getBoundingClientRect();return {h:g.height,map:$('exploreMap').getAttribute('aria-label')}});
- const compact=['dismount','rideMap','moreControls'];
+ const compact=['dismount','rideMap','rideHome','moreControls'];
  assert.deepEqual(await visible(page),compact);
  assert(panel.h<150,`panel ${panel.h}px`);
  const labels=panel.map.split('. ').at(-1).split(', ').filter(Boolean);
  assert(labels.length<=4,`small map labels: ${labels}`);
- console.log(`#95 desktop panel ${round(panel.h)} px with Walk, Map and ⋯ · small map ${labels.length} labels`);
+ console.log(`#95 desktop panel ${round(panel.h)} px with Walk, Map, Home and ⋯ · small map ${labels.length} labels`);
 
  await page.click('#moreControls');
  const expanded=await visible(page);
@@ -90,7 +90,7 @@ async function check(browser){
 
  for(const [name,w,h] of phoneSizes){
   ({page,errors}=await open(browser,{viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:1}));
-  const hits=await page.evaluate(()=>['dismount','moreControls','holdBrake','holdGas','roadWheel','honk'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=44,top===e||e.contains(top),r.width*r.height]}));
+  const hits=await page.evaluate(()=>['dismount','rideHome','moreControls','holdBrake','holdGas','roadWheel','honk'].map(id=>{const e=$(id),r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [id,r.width>=44&&r.height>=44,top===e||e.contains(top),r.width*r.height]}));
   for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
   const speed=page.locator('#phoneSpeed');
   assert(await speed.isVisible());
@@ -144,6 +144,7 @@ async function check(browser){
  page=await browser.newPage({...phone,viewport:{width:739,height:430}});
  errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+ await page.getByText('Route practice',{exact:true}).click();
  await page.selectOption('#rideTo',{label:'Jagdish Market, Abids'});
  await page.getByRole('button',{name:/Start ride/}).tap();
  await page.waitForFunction(()=>trip?.loaded&&/· \d+ m/.test($('direction').textContent));
@@ -207,6 +208,7 @@ async function noticeViews(browser){
    const page=await browser.newPage({...phone,viewport:{width,height}});
    try{
     await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
+    if(await page.getByText('Route practice',{exact:true}).count())await page.getByText('Route practice',{exact:true}).click();
     await page.selectOption('#rideTo',{label:'Govt. Junior College'});
     await page.getByRole('button',{name:/Start ride/}).tap();
     await page.waitForFunction(()=>trip?.loaded&&$('direction').textContent.includes(' m'));

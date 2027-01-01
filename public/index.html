@@ -201,6 +201,62 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #pwaUpdate{position:fixed;z-index:9;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 12px;background:#0a192a;border:1px solid #d1ff48;border-radius:12px}
 #pwaUpdate[hidden],body:not(:has(#menu:not([hidden])):has(#local[hidden])) #pwaUpdate{display:none}
 #pwaUpdate button{margin-left:8px;padding:8px 12px}
+#menu.scene-menu{padding:clamp(16px,3vh,32px) 4vw;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-content:stretch;gap:18px;background:linear-gradient(90deg,#071b2af5, #071b2acc 35%,#102f4230 75%),linear-gradient(0deg,#071b2aeb,transparent 60%)}
+.scene-menu header{gap:12px}.scene-menu header h1{font-size:clamp(25px,3vw,42px);margin:0;letter-spacing:-.065em}
+.scene-menu header button,.scene-menu footer button{min-height:44px;padding:9px 12px;background:#102a3abf}
+.scene-menu :is(button,summary,select):focus-visible,.scene-menu label:has(input:focus-visible){outline:3px solid #a4e9ff;outline-offset:4px}
+.scene-layout{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:4vw;align-items:center;min-height:auto}
+.home-story{display:grid;gap:16px}.home-story>small{color:#81e6d0}.home-story h2{font-size:clamp(42px,5.8vw,84px);line-height:.98;letter-spacing:-.065em}
+.home-story>p{max-width:350px}.home-story>.primary{width:100%;min-height:60px;font-size:23px;border-radius:20px;box-shadow:0 5px #7f9f2c}
+.home-story .start-note{font-size:13px;color:#bedbdc;margin-top:-4px}
+.home-paths{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.home-paths .path-card{padding:16px;border:1px solid #a9e2dc38;border-radius:20px;background:#173447d9;color:white;text-align:left;min-width:0}
+.path-card small{display:block;color:#81e6d0;font-size:10px;letter-spacing:1px;margin-bottom:8px}.path-card strong{font-size:20px;display:block}.path-card p{font-size:12px;margin-top:7px}
+.path-card svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;margin-bottom:8px}
+button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
+.route-card summary{cursor:pointer;list-style:none;min-height:100px}.route-card summary::-webkit-details-marker{display:none}.route-card summary:after{content:'Open +';display:block;font-size:12px;color:#a4e9ff;margin-top:10px}
+.route-card[open]{grid-column:1/-1}.route-card[open] summary{min-height:0}.route-card[open] summary:after{content:'Close -'}
+.route-card .rideBox{width:100%;background:none;border:0;border-radius:0;box-shadow:none;padding:16px 0 0;gap:12px}
+.route-card .rideBox legend{font-size:15px}.route-card .pick{min-height:44px}
+.vehicle-stage{position:relative;align-self:stretch;min-height:320px;border:1px solid #c9ffed35;border-radius:36px;background:radial-gradient(ellipse at 50% 65%,#79e9c617,transparent 65%);box-shadow:inset 0 0 60px #8cded409;pointer-events:none}
+.vehicle-stage:after{content:'';position:absolute;left:15%;right:15%;bottom:18%;height:20%;border:2px solid #b2ffe13d;border-radius:50%;transform:rotate(-8deg);z-index:-1}
+.ride-caption{position:absolute;left:24px;bottom:24px;right:24px}.ride-caption small{color:#81e6d0}.ride-caption h3{font-size:clamp(20px,2.5vw,32px);margin:6px 0}.ride-caption p{font-size:13px}
+.world-switch{position:absolute;top:20px;right:20px;display:flex;align-items:center;gap:12px;min-height:54px;border-radius:30px;background:#123647e8;padding:9px 16px;color:white;pointer-events:auto}
+.world-switch:hover{background:#245367;color:white;border-color:#a4e9ff}.world-switch svg{width:26px;height:26px;fill:none;stroke:#ffdb81;stroke-width:2}.world-switch span{text-align:left}.world-switch small{display:block;color:#bfd6dc;font-size:9px;letter-spacing:1px}
+.scene-menu.moonlit .vehicle-stage{background:radial-gradient(ellipse at 50% 65%,#9a9ce524,transparent 65%)}.scene-menu.moonlit .world-switch svg{stroke:#c9c0ff}
+.scene-menu footer{justify-content:flex-start}.scene-menu footer p{font-size:12px;margin-left:auto}
+.studio{display:grid;gap:14px;padding:22px;background:#0d2939e8;border:1px solid #9ee5d64a;border-radius:28px}
+.studio h2{font-size:34px}.studio>p{font-size:14px}.studio fieldset{border:0;padding:0;margin:0;min-width:0}.studio legend{font-weight:800;margin-bottom:10px}
+.ride-families{display:flex;gap:6px;flex-wrap:wrap}.ride-families button{min-height:44px;padding:9px 12px;font-size:13px;border-radius:22px}
+#menu .ride-shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 2px 12px;touch-action:pan-x}
+#menu .ride-shelf *{touch-action:pan-x}.ride-shelf button{flex:0 0 150px;min-height:96px;padding:12px;text-align:left;scroll-snap-align:start;display:grid;gap:8px;font-size:13px}
+.ride-shelf svg{height:30px;width:52px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.paint-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:8px}
+.paint-chip{display:grid;justify-items:center;gap:4px;min-width:0}.paint-chip input{position:absolute;opacity:0;width:44px;height:44px;margin:0;padding:0;cursor:pointer}
+.paint-chip .paint-dot{display:grid;place-items:center;width:44px;height:44px;border:3px solid #ffffff35;border-radius:50%;background:var(--paint);color:white;text-shadow:0 1px 4px #000;font-weight:900}
+.paint-chip:has(:checked) .paint-dot{border-color:#d1ff48;box-shadow:0 0 0 2px #071b2a}.paint-chip:has(:checked) .paint-dot:after{content:'✓'}
+.paint-chip>span:last-child{font-size:10px;color:#c9dfe4}.studio-status{font-size:13px;min-height:20px;color:#81e6d0}
+.studio .primary{min-height:52px;font-size:19px}.preview-turns{position:absolute;top:20px;left:20px;display:flex;gap:6px;pointer-events:auto}.preview-turns button{width:44px;height:44px;padding:0;background:#123647e8}
+#local.phone-ride #rideHome{display:none}
+#local.phone-ride.free-ride #rideHome{display:block;position:fixed;top:var(--ride-top);left:auto;right:calc(var(--ride-right) + 56px);width:64px;min-height:44px;background:#09161dea;pointer-events:auto}
+#local.phone-ride.free-ride #phoneSurfaceNotice{right:calc(var(--ride-right) + 128px)}
+#local.phone-ride #guidance.more #rideHome{display:block;position:static;pointer-events:auto}
+@media(max-width:760px){
+ #menu.scene-menu{padding:14px;gap:14px;grid-template-rows:auto auto auto;background:linear-gradient(#071b2aab,#071b2ae8 60%)}
+ .scene-layout{grid-template-columns:1fr;gap:16px}.vehicle-stage{grid-row:1;min-height:240px}.home-story{gap:12px}.home-story h2{font-size:42px}.home-story h2 br{display:none}.home-story>p{max-width:none;font-size:14px}
+ .ride-caption{left:18px;right:18px;bottom:14px}.ride-caption h3{font-size:23px}.world-switch{top:12px;right:12px;min-height:48px;padding:7px 12px}.preview-turns{top:12px;left:12px}
+ .studio{padding:18px;gap:12px}.scene-menu footer p{margin-left:0}.home-paths .path-card{padding:14px}.home-story>.primary{min-height:54px;font-size:21px}
+}
+@media(max-height:540px) and (min-width:761px){
+ .scene-layout{align-items:start}.vehicle-stage{position:sticky;top:0;min-height:300px}.home-story h2{font-size:42px}.home-story{gap:12px}
+}
+@media(max-height:440px) and (max-width:760px) and (min-width:500px){
+ .scene-layout{grid-template-columns:minmax(240px,1fr) minmax(0,1fr);gap:16px}.vehicle-stage{grid-row:auto;grid-column:2;position:sticky;top:0;min-height:240px}
+ .home-story,.studio{grid-row:1;grid-column:1}.home-story h2{font-size:34px}.home-paths{grid-template-columns:1fr}.route-card[open]{grid-column:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scene-menu .primary{transition:transform .18s,box-shadow .18s}.scene-menu .primary:hover{transform:translateY(-2px);box-shadow:0 7px #7f9f2c}
+}
 </style></head><body>
 <aside id="pwaUpdate" hidden><span role="status">Update available</span><button id="pwaReload" type="button">Reload</button></aside>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
@@ -444,7 +500,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
  <div id="phoneSurfaceNotice" role="status"></div>
  <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
-  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="rideHome" onclick="leaveCity()">Home</button><button id="moreControls" aria-expanded="false" title="More controls: home, night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
   <p class="phone-only" id="phoneTripStats"></p>
   <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label>
    <label><input type="checkbox" data-setting="skipCrashes">Skip crash scenes</label>
@@ -760,7 +816,7 @@ function tile(i,j){const x=i*S,z=j*S,g=new T.Group(),batches=new Map(),id=j*16+i
  for(let [material,geos] of batches)for(let [geo,matrices] of geos){let m=new T.InstancedMesh(geo,material,matrices.length);matrices.forEach((v,k)=>m.setMatrixAt(k,v));m.receiveShadow=true;m.castShadow=material!==asphalt;g.add(m)}scene.add(g);tiles.set(id,g)}
 function stream(p){let a=round(p.x/S),b=round(p.z/S);for(let [id,g] of tiles)if(abs(id%16-a)>1||abs(floor(id/16)-b)>1){scene.remove(g);g.children.forEach(m=>m.dispose());tiles.delete(id)}for(let i=max(0,a-1);i<=min(15,a+1);i++)for(let j=max(0,b-1);j<=min(9,b+1);j++)if(!tiles.has(j*16+i))tile(i,j)}
 // Indian-market classes: names describe the size class only; all bodies are original and unbadged.
-const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter','Baleno-class Hatch','Nexon-class SUV','Pulsar 150-class'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124'];
+const models=['Swift-class Hatch','WagonR-class Tallboy','Creta-class SUV','Alto-class Mini','Dzire-class Sedan','Honda Activa','Jupiter-class Scooter','Honda Shine 125','Splendor-class 100','Classic 350-class','Hero Stonefang','Electric Hatch','Electric Scooter','Baleno-class Hatch','Nexon-class SUV','Pulsar 150-class'],paints=['#eeeeea','#b6babd','#a3222c','#1f4f8f','#5c6166','#7a5236','#1e2124','#43d9aa','#ffcf52','#9c75f3','#f783b5'];
 // The bicycle occupies garage slot 10. Traffic mesh IDs 10–14 are buses, trucks and taxis.
 const cycling=()=>save.model===10;
 const electricModel=id=>id===11||id===12,twoWheeler=id=>id>=5&&id<=12&&id!==11||id===15;
@@ -1309,7 +1365,7 @@ const gearCaps=[0,6,11,16,22,28,120/3.6];
 function gearPanel(){
  if(electricModel(save.model))return '<section id="gearSetup"><small>Single-speed EV</small><p>Quick launch and a quiet motor. Brake to a stop before reversing.</p></section>';
  if(cycling())return '<section id="gearSetup"><small>Hero Stonefang · Bicycle</small><p>Hold ↑ to pedal, release to coast. ↓ brakes. Cycling access is unverified.</p></section>';const scooter=[5,6].includes(save.model);return `<section id="gearSetup"><small>Transmission</small><div class="row">${btn('Automatic','setGearbox(false)',manualMode()?'':'on')}${scooter?'':btn('Stick shift','setGearbox(true)',manualMode()?'on':'')}</div><p>${scooter?'Automatic scooter. ':''}${manualMode()?(coarse()?'Tap − / + to shift.':'Shift + ↑ / ↓ to change gear. '):''}${coarse()?'Use the wheel and pedals.':'↑ drive · ↓ brake · ← → steer. At rest, press ↓ again to reverse.'}</p></section>`}
-function setGearbox(value){save.manual=value;persist();if(menu.classList.contains('setup')&&!menu.hidden){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
+function setGearbox(value){save.manual=value;persist();if(!menu.hidden&&menu.querySelector('#gearChoice')){updateGearChoice();$('gearChoice').querySelector('.on').focus()}else $('tripGear').innerHTML=gearPanel()}
 function shiftGear(p,dir){if(!manualMode()||p.gear<1)return;const g=clamp(p.gear+dir,1,[7,15].includes(save.model)?5:6);if(abs(p.v)<=gearCaps[g]+.1)p.gear=g}
 function distanceDriven(m){if(!Number.isFinite(m)||m<=0)return;save.metres+=m;if(save.metres-lastStored>=20){persist();lastStored=save.metres}}
 function mileage(m){return `ODO ${(save.metres/1000).toFixed(2)} km · TRIP ${(m/1000).toFixed(2)} km`}
@@ -1768,6 +1824,8 @@ const eye=new T.PerspectiveCamera(68,1,.055,620),district=new T.Group(),roadSun=
 function setNight(on){
  save.night=on;persist();
  $('rideNight').textContent='Night mode: '+(on?'On':'Off');$('rideNight').setAttribute('aria-pressed',on);
+ menu.classList.toggle('moonlit',on);
+ for(const toggle of menu.querySelectorAll('.world-switch')){toggle.setAttribute('aria-checked',on);toggle.querySelector('strong').textContent=on?'Moonlight':'Sunshine';toggle.querySelector('svg').innerHTML=worldIcon()}
  if(state==='ride'&&trip?.loaded)streetFrame();
  else if(state==='drive'||state==='pause'){academyLights();cameraPose(1);updateHud()}
  else if(!mission)preview()
@@ -5059,7 +5117,7 @@ function lookSide(side){trip.look=trip.look===side?0:side;[...glance.children].f
 for(const side of [-1,1]){const button=document.createElement('button');button.textContent=side<0?'↶ Left':'Right ↷';button.title=side<0?'Look left (Q)':'Look right (E)';button.onclick=()=>lookSide(side);glance.append(button)}
 const roadWheel=$('roadWheel');let dragStart;
 roadWheel.onpointerdown=e=>{roadWheel.setPointerCapture(e.pointerId);dragStart=e.clientX};
-roadWheel.onpointermove=e=>{if(roadWheel.hasPointerCapture(e.pointerId))trip.drag=clamp((e.clientX-dragStart)/45,-1,1)};
+roadWheel.onpointermove=e=>{if(trip&&state==='ride'&&roadWheel.hasPointerCapture(e.pointerId))trip.drag=clamp((e.clientX-dragStart)/45,-1,1)};
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
@@ -5071,7 +5129,7 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  if(e.target===$('dismount')&&['Enter','Space'].includes(e.code)){e.preventDefault();if(!e.repeat)onFoot();return}
  if(incident.contains(e.target)&&['Enter','Space'].includes(e.code))return;
  if(crash&&e.code==='KeyK'){e.preventDefault();if(!e.repeat)skipCrash(false);return}
- if(e.target.matches?.('button')&&e.target!==honk&&e.code==='Enter')return;
+ if(e.target.matches?.('button')&&e.target!==honk&&['Enter','Space'].includes(e.code))return;
  e.preventDefault();if(e.repeat)return;
  if(crash?.transport&&!['KeyG','KeyM','Escape','KeyR'].includes(e.code))return;
  if(dashboardMap.classList.contains('large')){if(['Escape','KeyM','Enter','Space'].includes(e.code))toggleMapSize();return}
@@ -5089,7 +5147,9 @@ window.addEventListener('keyup',e=>{if(trip&&e.code==='Space')trip.handbrake=fal
 window.addEventListener('blur',()=>{if(state==='ride'){trip.v=trip.drag=0;trip.handbrake=trip.left=trip.right=trip.auto=trip.brake=trip.gas=false}});
 // Keep quiz controls and optional dialogue inside the existing dashboard, never over the road.
 $('guidance').append($('choices'),$('feedback'));
-let rideIndex=-1,rideStyle='learn',pendingRide=null;
+let rideIndex=-1,rideStyle='learn',pendingRide=null,garageAngle=.8;
+const garageReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const paintNames=['Pearl','Silver','Cherry','Ocean','Graphite','Cocoa','Midnight','Mint','Sunshine','Grape','Bubblegum'];
 const rideStyles={learn:['Learn','You steer. The map shows the route.'],memory:['Memory','You steer from memory, without directions.'],explore:['Explore','Find the yellow marker your own way.']};
 const rideVehicles=[
  [0,'Car','M4 20V12L10 10L15 4H29L35 11L41 13V20H37M15 20H29M13 11H32M22 5V11'],
@@ -5106,6 +5166,7 @@ function updateRideChoice(){
  $('rideFrom').textContent=route?'From '+route[1]:rideIndex===-2?'From Abids Road':'From Kacheguda Railway Station';
  $('stylePicks').closest('fieldset').hidden=!route;
  $('styleHint').textContent=route?rideStyles[rideStyle][1]+(cycling()?' Bicycle links may be unavailable. Access and crossings unverified.':' Car directions.')+' Review with an adult. Scores cannot determine readiness to travel alone.':'';
+ $('startNote').textContent=route?'Practice to '+route[2]+' · '+rideStyles[rideStyle][0]:rideIndex===-2?'Abids · No destination needed':'Kachiguda · No destination needed';
 }
 function beginRide(){
  const route=localRides[rideIndex];
@@ -5114,32 +5175,29 @@ function beginRide(){
 }
 function home(){
  if(crash)endCrash();
- pendingRide=null;state='home';hud.hidden=true;menu.hidden=false;menu.className='setup';menu.scrollTop=0;preview();
- const next=missions.find(m=>!save.best[m.i])||missions.at(-1);
- const vehicles=[...rideVehicles,[11,'EV Hatch',rideVehicles[0][2]],[12,'EV Scooter',rideVehicles[1][2]]];
- if(!vehicles.some(([id])=>id===save.model))vehicles.push([save.model,'Custom',rideVehicles[save.model<5||save.model===13||save.model===14?0:save.model===6?1:2][2]]);
+ stopGesture('',true);if(trip)halt(trip);releaseHorn();stopSpeech();keys={};wheel=0;trip=null;
+ positionMarker?.remove();$('roamPanel').hidden=true;$('local').hidden=true;
+ pendingRide=null;rideIndex=-1;state='home';hud.hidden=true;menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;preview();
  menu.innerHTML=`<header><h1>DEVU <em>DRIVE</em></h1><div class="row">${btn('Controls','help()')}${btn('Settings','settings()')}</div></header>
- <section class="rideBox" aria-labelledby="rideTitle">
-  <h2 id="rideTitle"><small>Kachiguda · Hyderabad</small>Set up your ride</h2>
-  <fieldset><legend><b>1</b>Pick your vehicle</legend><div class="picks">${vehicles.map(([id,label,path])=>`
-   <label class="pick"><input type="radio" name="vehicle" value="${id}" ${save.model===id?'checked':''}>
-   <svg aria-hidden="true" viewBox="0 0 44 28"><circle cx="9" cy="19" r="5"/><circle cx="35" cy="19" r="5"/><path d="${path}"/></svg>${label}</label>`).join('')}</div></fieldset>
-  <details><summary id="gearLabel"></summary><div id="gearChoice"></div></details>
-  <fieldset><legend><b>2</b><label for="rideTo">Where to?</label></legend>
+ <div class="scene-layout"><section class="home-story" aria-labelledby="rideTitle">
+  <small>Your city. Your adventure.</small><h2 id="rideTitle">Ready, <br>set, <em>explore.</em></h2>
+  <p>Little turns. New discoveries. Take your favourite ride out on the streets of Hyderabad.</p>
+  ${btn('Start ride →','beginRide()','primary')}<p id="startNote" class="start-note" aria-live="polite"></p>
+  <div class="home-paths"><button class="path-card" onclick="garage()"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 27V12L16 4L28 12V27M9 27V16H23V27M9 21H23M13 16V27M19 16V27"/></svg><small>Make it yours</small><strong>Garage</strong><p>Pick a ride. Splash on some colour.</p></button>
+  <details class="path-card route-card"><summary><small>A little challenge</small><strong>Route practice</strong><p>Learn a journey, then try from memory.</p></summary><section class="rideBox">
+  <fieldset><legend><label for="rideTo">Where to?</label></legend>
    <select id="rideTo" aria-describedby="rideFrom">${localRides.map(([,from,to],i)=>`<option value="${i}">${to}${to===stationStart?' · from '+from:''}</option>`).join('')}<option value="-1">Explore Kachiguda · no destination</option><option value="-2">Explore Abids · no destination</option></select>
    <p id="rideFrom" aria-live="polite"></p></fieldset>
-  <fieldset><legend><b>3</b>How do you want to play?</legend><div class="picks" id="stylePicks">${Object.entries(rideStyles).map(([key,[label]])=>`<label class="pick"><input type="radio" name="style" value="${key}" ${key===rideStyle?'checked':''}>${label}</label>`).join('')}</div>
+  <fieldset><legend>How do you want to play?</legend><div class="picks" id="stylePicks">${Object.entries(rideStyles).map(([key,[label]])=>`<label class="pick"><input type="radio" name="style" value="${key}" ${key===rideStyle?'checked':''}>${label}</label>`).join('')}</div>
    <p id="styleHint" aria-live="polite"></p></fieldset>
-  <fieldset><legend>Lighting</legend><div class="picks">${[false,true].map(n=>`<label class="pick"><input type="radio" name="night" value="${n}" ${save.night===n?'checked':''}>${n?'Night':'Day'}</label>`).join('')}</div><p>Night keeps the road visible with automatic headlights.</p></fieldset>
-  ${btn('Start ride　→','beginRide()','primary')}
- </section>
- <footer>${btn('Garage','garage()')}${btn('Choose map','openCity()')}${btn('160 missions',`levels(${next.chapter})`)}${btn('Free drive','start(-1)')}${btn('★ '+total()+' · Profile','profile()')}</footer>`;
+  <details><summary id="gearLabel"></summary><div id="gearChoice"></div></details>
+ </section></details></div></section>
+ <section class="vehicle-stage" aria-label="Live preview of your ride">${worldTime()}<div class="ride-caption"><small>Your ride</small><h3>${models[save.model]}</h3><p>${paintNames[save.paint]} paint · Ready for adventure</p></div></section></div>
+ <footer>${btn('Choose map','openCity()')}<p>No finish line. Just explore.</p></footer>`;
  $('rideTo').value=rideIndex;updateGearChoice();updateRideChoice();
  menu.querySelector('.rideBox').onchange=({target})=>{
-  if(target.name==='vehicle'){save.model=Number(target.value);persist();preview();updateGearChoice()}
   if(target.id==='rideTo')rideIndex=Number(target.value);
   if(target.name==='style')rideStyle=target.value;
-  if(target.name==='night')setNight(target.value==='true');
   updateRideChoice();
  };
 }
@@ -5160,12 +5218,44 @@ function settings(){
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small><button aria-pressed="${save.night}" onclick="setNight(!save.night);settings()">Night mode<span class="right">${save.night?'On':'Off'}</span></button><p>Automatic headlights and clear road lighting. Night academy missions stay at night even with this setting off.</p>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');
 }
-function garage(){state='garage';preview();menu.className='';const spec=commuters[save.model];
- const details=spec?`<p>${round(spec.wheelbase*1000)} mm wheelbase · ${round(spec.seat*1000)} mm seat · ${spec.tyres.map(t=>t[0]).join('″ / ')}″ rims</p>`:'';
- menu.innerHTML=`<header>${brand}${btn('Done ✓','home()')}</header><section class="garage"><small>Garage / Free drive</small><h2>${models[save.model]}</h2>${details}<div class="grid">${models.map((n,i)=>btn(n,`save.model=${i};persist();garage()`,i===save.model?'on':'')).join('')}</div><p>Body paint · all modes</p><div class="row">${paints.map((c,i)=>`<button aria-label="Paint ${i+1}" style="background:${c}" class="swatch ${save.paint===i?'on':''}" onclick="save.paint=${i};persist();garage()"></button>`).join('')}</div></section>${btn('Drive '+models[save.model],'start(-1)','primary')}`}
-function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Hold Horn or Bell beside the wheel on a phone. Q / E look around. Learn shows the route; Memory scores the exits you take. Stop at the destination to finish. Use Restart to start the route again.</p><p>Choose Day or Night before a ride, or switch Night mode in Settings or the ride’s ⋯ menu. Headlights turn on automatically at night.</p><p>Free drive and academy: B reverse at rest · F drive · Q / E indicators · H horn · L daytime lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
+function worldIcon(){return save.night?'<path d="M23 17A10 10 0 0 1 11 3A10 10 0 1 0 23 17Z"/>':'<circle cx="14" cy="14" r="5"/><path d="M14 1V5M14 23V27M1 14H5M23 14H27M5 5L8 8M20 20L23 23M5 23L8 20M20 8L23 5"/>'}
+function worldTime(){return `<button class="world-switch" role="switch" aria-label="Night mode" aria-checked="${save.night}" onclick="setNight(!save.night)"><svg viewBox="0 0 28 28" aria-hidden="true">${worldIcon()}</svg><span><small>Time of day</small><strong>${save.night?'Moonlight':'Sunshine'}</strong></span></button>`}
+const rideFamilies=[
+ {name:'Cars',ids:[0,1,2,3,4,11,13,14],icon:0},
+ {name:'Scooters',ids:[5,6,12],icon:1},
+ {name:'Motorbikes',ids:[7,8,9,15],icon:2},
+ {name:'Bicycle',ids:[10],icon:3}
+];
+function garageRides(index){
+ menu.querySelectorAll('[data-family]').forEach((button,i)=>{button.classList.toggle('on',i===index);button.setAttribute('aria-pressed',i===index)});
+ const family=rideFamilies[index],path=rideVehicles[family.icon][2];
+ $('rideShelf').innerHTML=family.ids.map(id=>`<button data-model="${id}" aria-pressed="${save.model===id}" class="${save.model===id?'on':''}" onclick="chooseGarageRide(${id})"><svg aria-hidden="true" viewBox="0 0 44 28"><circle cx="9" cy="19" r="5"/><circle cx="35" cy="19" r="5"/><path d="${path}"/></svg>${models[id]}</button>`).join('');
+ const chosen=$('rideShelf').querySelector('.on');if(chosen)$('rideShelf').scrollLeft=chosen.offsetLeft-$('rideShelf').offsetLeft;
+}
+function studioStatus(){
+ $('studioModel').textContent=models[save.model];$('studioPaint').textContent=paintNames[save.paint]+' paint';
+ $('studioStatus').textContent=paintNames[save.paint]+' paint. Saved for your next adventure.';
+}
+function chooseGarageRide(id){
+ save.model=id;persist();preview();
+ menu.querySelectorAll('[data-model]').forEach(button=>{const chosen=Number(button.dataset.model)===id;button.classList.toggle('on',chosen);button.setAttribute('aria-pressed',chosen)});
+ studioStatus();
+}
+function garage(){
+ state='garage';garageAngle=.8;preview();menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;
+ menu.innerHTML=`<header>${brand}${btn('← Home','home()')}</header><div class="scene-layout">
+ <section class="studio" aria-labelledby="studioTitle"><small>Your happy place</small><h2 id="studioTitle">The colour lab</h2><p>A little colour. A lot of you. Make a ride you love.</p>
+ <fieldset><legend>Find your favourite</legend><div class="ride-families" role="group" aria-label="Vehicle families">${rideFamilies.map((family,i)=>`<button data-family="${i}" aria-pressed="false" onclick="garageRides(${i})">${family.name}</button>`).join('')}</div><div id="rideShelf" class="ride-shelf" role="group" aria-label="Choose your ride"></div></fieldset>
+ <fieldset><legend>Splash on some colour</legend><div class="paint-box">${paints.map((paint,i)=>`<label class="paint-chip" style="--paint:${paint}"><input type="radio" name="paint" value="${i}" aria-label="${paintNames[i]} paint" ${save.paint===i?'checked':''}><span class="paint-dot" aria-hidden="true"></span><span aria-hidden="true">${paintNames[i]}</span></label>`).join('')}</div></fieldset>
+ <p id="studioStatus" class="studio-status" role="status"></p>${btn('Go explore →','rideIndex=-1;beginRide()','primary')}</section>
+ <section class="vehicle-stage" aria-label="Live preview of your ride"><div class="preview-turns"><button aria-label="Turn preview left" onclick="garageAngle-=.5">↶</button><button aria-label="Turn preview right" onclick="garageAngle+=.5">↷</button></div>${worldTime()}
+ <div class="ride-caption"><small>One of a kind. Yours.</small><h3 id="studioModel"></h3><p id="studioPaint"></p></div></section></div><footer><p>Every colour is free. Your choices save automatically.</p></footer>`;
+ garageRides(rideFamilies.findIndex(family=>family.ids.includes(save.model)));studioStatus();
+ menu.querySelector('.paint-box').onchange=({target})=>{save.paint=Number(target.value);persist();preview();studioStatus()};
+}
+function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc opens the street map. Use Home to return to the start screen; on a phone, guided rides keep Home in the ⋯ menu.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Hold Horn or Bell beside the wheel on a phone. Q / E look around. Route practice offers Learn with directions, Memory without them, or Explore. Stop at the destination to finish. Use Restart to start the route again.</p><p>Visit the Garage to choose a ride and paint it. The Sunshine / Moonlight switch previews the time of day before driving; Night mode in the ride’s ⋯ menu changes it without restarting. Headlights turn on automatically at night.</p><details><summary>Past academy progress</summary><p>The fictional academy is no longer on home. Your previous stars and achievements are still saved. Legacy controls: B reverse at rest, F drive, Q / E indicators, H horn and L daytime lights.</p>${btn('View saved profile','profile()')}</details></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${save.night||m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep left and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
-function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
+function start(i){noise();camera.clearViewOffset();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}
 function pause(){state='pause';keys={};releaseHorn();wheel=0;hud.hidden=true;stopSpeech();panel('Paused',`<section class="card"><small>${free?'Free drive':mission.name}</small>${btn('Resume','resume()','primary')}${btn('Restart','start('+(free?-1:mission.i)+')')}${btn('Controls','help()')}${btn('Settings','settings()')}${btn('Main menu','home()')}</section>`,'resume()')}
 function resume(){state='drive';menu.hidden=true;hud.hidden=false;controls();applyDamage(car);noise()}
@@ -5184,7 +5274,7 @@ function controls(){const p=player,t=coarse(),manual=manualMode(),bike=car.userD
  hud.querySelectorAll('[data-key]').forEach(el=>{let k=el.dataset.key;el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[k]=true;press(k)};el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>keys[k]=false});
  const w=$('wheel');if(w){let center,angle0,value0;w.onpointerdown=e=>{const r=w.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};angle0=Math.atan2(e.clientY-center.y,e.clientX-center.x);value0=wheel;w.setPointerCapture(e.pointerId)};w.onpointermove=e=>{if(!w.hasPointerCapture(e.pointerId))return;let a=Math.atan2(e.clientY-center.y,e.clientX-center.x);wheel=clamp(value0+angle(a-angle0)/2.1,-1,1)};w.onlostpointercapture=w.onpointercancel=w.onpointerup=()=>{wheel*=.08;if(abs(wheel)<.04)wheel=0}}
  if(!cluster.hidden)placeCluster()}
-window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
+window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>{if(state==='drive')keys[e.code]=false};window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
 function updateHud(){let p=player;if(!free)gps();else{$('turn').textContent=models[p.type];$('eta').textContent=round(travel)+' m travelled';let c=$('map').getContext('2d');c.fillStyle='#152838';c.fillRect(0,0,560,270);c.fillStyle='#60768a';for(let i=0;i<16;i++)c.fillRect(32+i*33,10,3,250);for(let i=0;i<10;i++)c.fillRect(32,10+i*27,498,3);c.fillStyle='#ceff47';c.fillRect(29+p.x*33/S,7+p.z*27/S,10,10)}
  if(save.tips&&time>14&&Date.now()-(save.hornTipAt||0)>300000){hint(coarse()?'Tip · Hold Horn or Bell above the wheel':'Tip · Hold H for your vehicle’s horn or bell',8);save.hornTipAt=Date.now();persist()}
  $('speed').innerHTML=`<small>Limit ${limit(p.z)}　${p.signal<0?'◀':p.signal>0?'▶':''} ${p.lights||academyNight()?'☀':''}</small>${damageLevel()?btn(damageLevel()+'% · Repair (R)','serviceVehicle()'):''}`;
@@ -5217,7 +5307,13 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   }
  }requestAnimationFrame(frame);return}
  if(state==='drive'){for(let left=dt;left>0&&state==='drive';left-=1/60)step(min(left,1/60));if(state==='drive'){cameraPose(dt);if(clock>hudTime){updateHud();hudTime=clock+.11}}}
- else if(!mission){const p=car.position,a=.8+.25*sin(clock*.23),r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));let shift=innerWidth<600?0:min(2.35,innerWidth/innerHeight*1.44);camera.lookAt(p.x-shift*sin(a),p.y+(innerWidth<600?2.2:1),p.z+shift*cos(a))}
+ else if(!mission){
+  const p=car.position,stage=menu.querySelector('.vehicle-stage'),a=(state==='garage'?garageAngle:.8)+(garageReducedMotion.matches?0:.16*sin(clock*.23));
+  if(stage){const box=stage.getBoundingClientRect(),r=max(6,innerHeight/max(180,min(box.width,box.height))*4);
+   camera.setViewOffset(innerWidth,innerHeight,innerWidth/2-box.x-box.width/2,innerHeight/2-box.y-box.height/2,innerWidth,innerHeight);
+   camera.position.set(p.x+r*cos(a),p.y+2.2,p.z+r*sin(a));camera.lookAt(p.x,p.y+.8,p.z);
+  }else{camera.clearViewOffset();const r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));camera.lookAt(p.x,p.y+1,p.z)}
+ }
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);

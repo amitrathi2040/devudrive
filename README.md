@@ -8,11 +8,13 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 
 ## Start playing
 
-- **Explore Kachiguda** starts near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required.
+- **Start ride** starts an exploration near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required. **Home** returns to the start screen; during a guided ride on a phone it is in **⋯**.
+- **Garage** is a live colour lab. Browse Cars, Scooters, Motorbikes or Bicycle, choose a ride and try named paint swatches. Turn the preview with the curved arrows. Your model and paint save automatically; **Go explore** uses them on the mapped streets.
+- **Route practice** expands a small journey planner on home. Pick a destination and Learn, Memory or Explore, then use **Start ride**. It is separate from open-ended exploration.
 - **Choose map → Hyderabad** offers eight preset drives. Choose Learn, Test my memory, or Explore. The longest goes to Jagdish Market in Abids. The short rides are the easiest starting point.
 - **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving Home with School or Grocery adds a shortcut on this browser. When the car planner offers an alternate, compare it in Parent review before you start practicing.
+- The duplicate **160 missions** and fictional **Free drive** home entries have been removed. Existing academy progress remains saved in this browser.
 - Saved places reappear as named markers in nearby 3D streets, the map and the expanded street details when you resume exploration. They stay on this browser and are hidden during Memory runs. A saved name does not reconstruct the building's facade; markers explicitly say its appearance is unverified.
-- **160 missions** and **Free drive** use a fictional academy, separate from the mapped streets.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -33,7 +35,7 @@ In Learn, the arrow and countdown on the mini-map show the next manoeuvre. The d
 
 Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Turn on **Three-step repair game** there if you want the workshop instead of one-tap repairs. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
 
-Choose **Day** or **Night** under Lighting before starting a ride. During mapped rides, open **⋯ → Night mode** to switch without restarting; free drive and academy use **Pause → Settings → Night mode**. The choice is saved in this browser. Night uses automatic headlights and ambient lighting so roads, people and signs remain visible, including with high-resolution graphics off. Headlights stay with the parked vehicle while you walk. Academy night missions remain at night regardless of the setting; rain and fog still apply. This is a visibility-friendly simulation, not real-world night-driving training.
+Use the **Time of day** switch on the live home or garage preview to choose Sunshine or Moonlight. The switch is labeled **Night mode** for assistive technology. During mapped rides, open **⋯ → Night mode** to switch without restarting. The choice is saved in this browser. Night uses automatic headlights and ambient lighting so roads, people and signs remain visible, including with high-resolution graphics off. Headlights stay with the parked vehicle while you walk. Legacy academy night missions remain at night regardless of the setting; rain and fog still apply. This is a visibility-friendly simulation, not real-world night-driving training.
 
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
@@ -66,7 +68,7 @@ Open Devu Drive online first. On Chrome, open **Controls** and choose **Install 
 
 With Chrome and `playwright-core` installed, run `node tools/pwa.cjs` to rehearse installability, offline play and updates on a fresh localhost origin. `--capture --baseline SHA` also writes comparison screenshots under `docs/review/pwa/`. The online warm-up needs jsDelivr. The hot-reload server (`node preview.cjs`) intentionally does not register a worker.
 
-With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally.
+With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally. With those same dependencies, `node tools/menu-garage.cjs` checks desktop, phone, landscape and reduced-motion home/garage flows without external services. `--capture --baseline SHA` saves before/after home and garage images.
 
 `node tools/resume-play.cjs` checks dismount/remount, saved-place reload and live bus width eligibility on desktop and Pixel 7 using those same installed CDN versions without external requests. Use `--capture` for review images or `--capture --baseline SHA` to reproduce the original rider/landmark bugs. `node tools/rider-contact.cjs --offline` checks that the separated rider still follows the bike's grips, seat and pegs.
 

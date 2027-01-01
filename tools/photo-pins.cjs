@@ -19,6 +19,7 @@ async function run(browser,mobile){
     :r.fulfill({status:429,contentType:'text/html',body:'Too many requests'}));
   await page.goto('http://localhost/');
   const select=l=>mobile?l.tap():l.click();
+  await select(page.getByText('Route practice',{exact:true}));
   await page.selectOption('#rideTo','0');
   await select(page.getByRole('button',{name:/Start ride/}));
   await page.waitForFunction(()=>state==='ride'&&trip?.loaded&&photoPins.length&&photoPins.every(m=>m.getElement().complete),null,{timeout:60000});

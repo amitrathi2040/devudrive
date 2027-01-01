@@ -1,0 +1,177 @@
+// Chrome + playwright-core, three@0.160.0 and maplibre-gl@5.6.2.
+// node tools/menu-garage.cjs [--capture] [--baseline SHA]
+const assert=require('node:assert/strict');
+const {chromium,devices}=require('playwright-core');
+const {mkdirSync}=require('node:fs');
+const {dirname,join}=require('node:path');
+const {execFileSync}=require('node:child_process');
+const {gameServer}=require('./game-fixture.cjs');
+const capture=process.argv.includes('--capture'),baseline=process.argv.indexOf('--baseline');
+const before=baseline<0?null:execFileSync('git',['show',`${process.argv[baseline+1]}:public/index.html`],{maxBuffer:4000000});
+const server=gameServer({'/before':before}),out='docs/review/playful-garage';
+const phone={...devices['Pixel 7'],deviceScaleFactor:1,viewport:{width:390,height:844}};
+
+async function pauseRendering(page){
+ await page.waitForFunction(()=>typeof frame==='function');
+ await page.evaluate(()=>{window.gameFrame=frame;window.frame=()=>{};window.renderScene=renderer.render.bind(renderer);renderer.render=()=>{}});
+}
+async function open(browser,options={},old=false){
+ const page=await browser.newPage({viewport:{width:1280,height:800},...options}),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.addInitScript(()=>{if(!localStorage.getItem('coast-drive-v1'))localStorage.setItem('coast-drive-v1',JSON.stringify({quality:false,sound:false,voice:false}))});
+ await page.route('https://**',route=>route.abort());
+ await page.route('https://cdn.jsdelivr.net/npm/**',route=>{
+  const url=route.request().url();
+  if(url.endsWith('/three@0.160.0/build/three.min.js'))return route.fulfill({path:join(dirname(require.resolve('three')),'three.min.js')});
+  if(url.includes('/maplibre-gl@5.6.2/dist/maplibre-gl.'))return route.fulfill({path:join(dirname(require.resolve('maplibre-gl')),url.endsWith('.css')?'maplibre-gl.css':'maplibre-gl.js')});
+  return route.abort();
+ });
+ await page.route('https://tiles.openfreemap.org/**',route=>route.fulfill({json:{
+  version:8,sources:{openmaptiles:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
+  layers:[{id:'building',type:'fill',source:'openmaptiles'}]
+ }}));
+ await page.goto(`http://127.0.0.1:${server.address().port}/${old?'before':''}`);
+ await page.getByRole('button',{name:/Start ride/}).waitFor();
+ await page.waitForTimeout(400);
+ await pauseRendering(page);
+ return {page,errors};
+}
+async function photo(page,name){
+ if(capture){
+  await page.evaluate(()=>{renderer.render=window.renderScene;window.gameFrame(performance.now());renderer.render=()=>{}});
+  await page.screenshot({path:`${out}/${name}.jpg`,quality:87});
+ }
+}
+async function start(page){
+ await page.getByRole('button',{name:/Start ride|Go explore/}).click({noWaitAfter:true});
+ try{await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return trip?.loaded},null,{timeout:60000})}
+ catch(error){console.error(await page.evaluate(()=>({state,cityReady,map:!!localMap,trip:!!trip,loading:$('loadText').textContent})));throw error}
+ await page.evaluate(()=>window.gameFrame(performance.now()));
+}
+async function checkLayout(page){
+ const overflow=await page.locator('#menu').evaluate(menu=>menu.scrollWidth-menu.clientWidth);
+ assert(overflow<=1,`menu overflows horizontally by ${overflow}px`);
+ for(const target of ['.world-switch','.home-story>.primary','.studio>.primary','.paint-chip input','.ride-families button','.preview-turns button']){
+  for(const element of await page.locator(target).all()){
+   const box=await element.boundingBox();
+   assert(box.width>=44&&box.height>=44,`${target} must have a 44px target: ${JSON.stringify(box)}`);
+  }
+ }
+ const box=await page.locator('.vehicle-stage').boundingBox();
+ assert(box.width>=200&&box.height>=180,`live preview keeps a useful viewport: ${JSON.stringify(box)}`);
+ if(await page.locator('.studio').count()){
+  assert.deepEqual(await page.locator('.ride-shelf, .ride-shelf button:first-child').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).touchAction)),['pan-x','pan-x']);
+  const studio=await page.locator('.studio').boundingBox(),footer=await page.locator('#menu footer').boundingBox();
+  assert(footer.y>=studio.y+studio.height,'garage footer must not overlap paint or play controls');
+ }
+}
+async function check(browser,name,options){
+ const {page,errors}=await open(browser,options);
+ assert.equal(await page.getByRole('button',{name:/Start ride/}).count(),1);
+ assert.equal(await page.locator('input[name="vehicle"]').count(),0,'home has no repeated vehicle picker');
+ assert.equal(await page.getByRole('button',{name:/160 missions|Free drive/}).count(),0);
+ await photo(page,`after-${name}-home`);await checkLayout(page);
+ const world=page.getByRole('switch',{name:'Night mode'});
+ await world.press('Space');
+ assert.equal(await world.getAttribute('aria-checked'),'true');
+ assert.equal(await page.evaluate(()=>scene.environment===null),true,'world preview follows the switch');
+ await page.reload();
+ await pauseRendering(page);
+ assert.equal(await world.getAttribute('aria-checked'),'true','lighting persists');
+ await world.click({noWaitAfter:true});
+ console.log(`${name}: home layout and saved lighting passed.`);
+ await page.locator('.route-card > summary').press('Enter');
+ await page.locator('#gearLabel').press('Enter');
+ for(const mode of ['Stick shift','Automatic']){
+  await page.locator('#gearChoice').getByRole('button',{name:mode}).click();
+  assert.equal(await page.locator('#gearChoice .on:focus').textContent(),mode);
+  assert.ok((await page.locator('#gearLabel').textContent()).endsWith(mode));
+ }
+ await page.locator('.route-card > summary').press('Enter');
+ await start(page);
+ assert.equal(await page.evaluate(()=>trip.roam),true,'default play explores mapped streets');
+ await page.keyboard.down('ArrowUp');
+ await page.waitForFunction(()=>trip.gas);
+ if(options.hasTouch){
+  await page.locator('#roadWheel').hover();
+  await page.mouse.down();
+ }
+ await page.locator('#rideHome').press('Enter',{noWaitAfter:true});
+ if(options.hasTouch){await page.mouse.move(100,100);await page.mouse.up()}
+ console.log(`${name}: returned home from a held accelerator.`);
+ await page.keyboard.up('ArrowUp');
+ assert.deepEqual(await page.evaluate(()=>[state,trip,gesture,$('local').hidden,Object.keys(keys)]),['home',null,null,true,[]]);
+ await start(page);
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('#roamPanel').isVisible(),true,'Esc still opens the street map');
+ await page.getByRole('button',{name:'Menu',exact:true}).click({noWaitAfter:true});
+ await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
+ await checkLayout(page);
+ for(const [family,model] of [['Cars','Nexon-class SUV'],['Scooters','Electric Scooter'],['Motorbikes','Pulsar 150-class'],['Bicycle','Hero Stonefang']]){
+  await page.getByRole('button',{name:family,exact:true}).click({noWaitAfter:true});
+  await page.getByRole('button',{name:model,exact:true}).click({noWaitAfter:true});
+  assert.equal(await page.locator('#studioModel').textContent(),model);
+  assert.equal(await page.getByRole('button',{name:model,exact:true}).getAttribute('aria-pressed'),'true');
+ }
+ await page.getByRole('button',{name:'Scooters',exact:true}).press('Enter',{noWaitAfter:true});
+ await page.getByRole('button',{name:'Honda Activa',exact:true}).press('Enter',{noWaitAfter:true});
+ await page.getByRole('radio',{name:'Mint paint',exact:true}).check({noWaitAfter:true});
+ assert.deepEqual(await page.evaluate(()=>{const stored=JSON.parse(localStorage.getItem(storage));return [stored.model,stored.paint]}),[5,7]);
+ assert.equal(await page.evaluate(()=>{let painted=false;car.traverse(mesh=>{if(mesh.material?.color?.getHexString()==='43d9aa')painted=true});return painted}),true,'paint changes the actual 3D vehicle');
+ assert.match(await page.locator('#studioStatus').textContent(),/Mint.*Saved/);
+ const angle=await page.evaluate(()=>garageAngle);
+ await page.getByRole('button',{name:'Turn preview right'}).click({noWaitAfter:true});
+ assert.equal(await page.evaluate(()=>garageAngle),angle+.5);
+ await photo(page,`after-${name}-garage`);
+ if(options.hasTouch){
+  await page.locator('#menu').evaluate(menu=>menu.scrollTop=menu.scrollHeight);
+  await photo(page,`after-${name}-garage-paint`);
+ }
+ await page.getByRole('button',{name:'← Home',exact:true}).click({noWaitAfter:true});
+ await page.reload();
+ await pauseRendering(page);
+ assert.match(await page.locator('.ride-caption').textContent(),/Honda Activa.*Mint/);
+ await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
+ assert(await page.getByRole('radio',{name:'Mint paint',exact:true}).isChecked());
+ await start(page);
+ assert.equal(await page.evaluate(()=>save.model),5);
+ assert.equal(await page.locator('#swap').inputValue(),'5','mapped exploration uses the customized ride');
+ await page.locator('#rideHome').click({noWaitAfter:true});
+ await page.getByText('Route practice',{exact:true}).click({noWaitAfter:true});
+ await page.selectOption('#rideTo','0');
+ await page.getByRole('radio',{name:'Memory',exact:true}).check({noWaitAfter:true});
+ assert.match(await page.locator('#startNote').textContent(),/Practice.*Memory/);
+ await start(page);
+ assert.equal(await page.evaluate(()=>trip.memory),true,'route practice remains distinct from exploration');
+ if(options.hasTouch)await page.locator('#moreControls').click({noWaitAfter:true});
+ await page.locator('#rideHome').click({noWaitAfter:true});
+ assert.equal(await page.evaluate(()=>state),'home');
+ assert.deepEqual(errors,[]);await page.close();
+ console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
+}
+server.listen(0,'127.0.0.1',async()=>{
+ let browser;
+ try{
+  if(capture)mkdirSync(out,{recursive:true});
+  browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  if(before&&capture)for(const [name,options] of [['desktop',{}],['phone',phone]]){
+   const {page,errors}=await open(browser,options,true);
+   await photo(page,`before-${name}-home`);
+   await page.getByRole('button',{name:'Garage',exact:true}).click({noWaitAfter:true});
+   await page.waitForTimeout(400);await photo(page,`before-${name}-garage`);
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  if(!process.argv.includes('--phone'))await check(browser,'desktop',{});
+  if(!process.argv.includes('--desktop'))await check(browser,'phone',phone);
+  if(!process.argv.includes('--phone')&&!process.argv.includes('--desktop'))await check(browser,'landscape',{...phone,viewport:{width:740,height:360}});
+  const {page,errors}=await open(browser,{reducedMotion:'reduce'});
+  await page.getByRole('button',{name:/Garage/}).click({noWaitAfter:true});
+  const a=await page.evaluate(()=>{clock=10;window.gameFrame(performance.now());return camera.position.toArray()});
+  assert.deepEqual(await page.evaluate(()=>{clock=100;window.gameFrame(performance.now());return camera.position.toArray()}),a,'reduced motion disables automatic preview orbit');
+  await page.evaluate(()=>start(-1));
+  assert.equal(await page.evaluate(()=>camera.view?.enabled??false),false,'legacy drives do not inherit the studio projection');
+  assert.deepEqual(errors,[]);await page.close();
+  console.log('Reduced-motion preview and legacy camera compatibility passed.');
+ }catch(error){console.error(error);process.exitCode=1}
+ finally{await browser?.close();server.close()}
+});

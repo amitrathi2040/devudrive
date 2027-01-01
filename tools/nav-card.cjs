@@ -11,6 +11,7 @@ async function check(browser,width,height,base){
  const hit=async locator=>touch?locator.tap():locator.click();
  const shot=async stage=>{if(capture)await page.screenshot({path:`docs/review/nav-card/${width}-${stage}.jpg`,quality:88})};
  await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
+ if(!base)await hit(page.locator('.route-card > summary'));
  await page.selectOption('#rideTo','6');await hit(page.getByRole('button',{name:/Start ride/}));
  await page.waitForFunction(()=>trip?.loaded&&$('direction').textContent.includes('right'));
  await page.waitForTimeout(350);

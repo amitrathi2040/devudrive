@@ -41,7 +41,7 @@ async function test(browser, phone) {
     await Promise.all([page.waitForEvent('load'), phone ? retry.tap() : page.keyboard.press('Enter')]);
   }
   async function loaded() {
-    await page.locator('#rideTo').waitFor();
+    await page.getByRole('button',{name:/Start ride/}).waitFor();
     assert(await page.isHidden('#error'));
     assert.equal(await retry.count(), 0);
     await page.getByRole('button', {name:'Settings'}).click();

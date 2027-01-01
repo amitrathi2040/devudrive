@@ -4163,7 +4163,7 @@ function remember(i,name){name=name.trim();if(!pins[i])return;
  if(saveFavorite(name,pins[i][0],$('saveNotice'))){fields[i].value=name;closeFavorite();statusText('★ '+name+' saved in this browser.');$('manage').open=false}}
 function usePlace(f,i){if(!cityReady)return;if($('region').selectedIndex!==f.region){$('region').selectedIndex=f.region;changeRegion()}selectPin(i);setPin(f.pos,f.name)}
 // A held Enter repeats activation; after Remove moves focus it must not delete the next favorite too.
-function ignoreHeldKey(e){if(e.repeat)e.preventDefault()}
+function ignoreHeldKey(e){if(e.repeat&&e.key==='Enter')e.preventDefault()}
 function renderPlaces(){const list=$('savedList');list.replaceChildren();const home=favorite('Home');$('schoolTrip').hidden=!home||!favorite('School');$('groceryTrip').hidden=!home||!favorite('Grocery');$('manage').hidden=!favorites.length;
  for(const f of favorites){
  const row=document.createElement('div'),name=document.createElement('b');name.textContent=f.name;row.append(name);

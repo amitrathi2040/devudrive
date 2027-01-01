@@ -328,6 +328,9 @@ async function test(page, touch = false) {
   await page.locator('#savedList > div').last().getByText('Remove').focus();
   await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
   assert.deepEqual(await rowNames(), held.slice(0,-1), 'holding Enter should remove one favorite only');
+  await page.locator('#savedList > div').last().getByText('Go to').focus();
+  await page.keyboard.down('Tab');await page.keyboard.down('Tab');await page.keyboard.up('Tab');
+  assert.notEqual(await page.evaluate(()=>document.activeElement.textContent), 'Remove', 'held Tab should move past Remove');
   const remaining=await rowNames();
   await page.locator('#savedList > div').last().getByText('Remove').focus();
   for (let left=remaining.length; left>0; left--) {

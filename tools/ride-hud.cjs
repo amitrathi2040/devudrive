@@ -37,7 +37,7 @@ async function check(browser){
 
  await page.click('#moreControls');
  const expanded=await visible(page);
- for(const id of ['dismount','swap','honk','guideView'])assert(expanded.includes(id),`expanded controls missing ${id}: ${expanded}`);
+ for(const id of ['dismount','swap','honk','guideView','menuRestart'])assert(expanded.includes(id),`expanded controls missing ${id}: ${expanded}`);
  await page.click('#moreControls');assert.deepEqual(await visible(page),compact);
 
  // Shortcuts keep working while their buttons are hidden.
@@ -63,6 +63,15 @@ async function check(browser){
  }
  await page.evaluate(original=>Object.assign(trip,original),original);
  console.log('#250 R leaves Learn, Memory and Explore position and progress unchanged');
+ // #339: keyboard layouts hide the touch Restart row, so ⋯ offers Restart; it keeps the style and starts from the route start.
+ for(const [memory,explore] of [[true,false],[false,true]]){
+  await page.evaluate(([memory,explore])=>{trip.memory=memory;trip.explore=explore;trip.travel=40},[memory,explore]);
+  if(!(await page.locator('#menuRestart').isVisible()))await page.click('#moreControls');
+  await page.click('#menuRestart');
+  await page.waitForFunction(()=>{if(!trip.loaded)driveTrip(0);return trip.loaded&&trip.travel<40},null,{timeout:60000});
+  assert.deepEqual(await page.evaluate(()=>({memory:trip.memory,explore:!!trip.explore,travel:Math.round(trip.travel||0),state})),{memory,explore,travel:0,state:'ride'},'⋯ Restart starts the same route again');
+ }
+ console.log('#339 desktop ⋯ Restart restarts Memory and Explore rides from the start');
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});
@@ -110,6 +119,7 @@ async function check(browser){
   for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap']){
    const item=await page.locator(`#${id}`).boundingBox();assert(item&&item.width>=44&&item.height>=44,`${id} menu hit area`);
   }
+  assert(!(await page.locator('#menuRestart').isVisible()),'phones keep their own Restart, not the desktop one');
   assert(!(await page.locator('#holdGas').isVisible()),'pedals inactive behind menu');
   assert(!(await page.locator('#honk').isVisible()),'horn inactive behind the paused menu');
   if(name==='small-landscape'){

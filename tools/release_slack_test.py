@@ -33,6 +33,9 @@ class FakeClient:
     def runs(self, repo, branch):
         return []
 
+    def job_log(self, repo, job_id):
+        return None
+
     def slack(self, method, payload=None, query=None):
         if method == "conversations.history":
             return {"ok": True, "messages": []}

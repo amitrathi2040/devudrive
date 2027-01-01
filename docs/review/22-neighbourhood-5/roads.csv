@@ -1,0 +1,115 @@
+way,name,kind,width,source,metres,frontage
+28095674,Barkhatpura Road,primary,7.8,class,161,0.06
+28110951,Bagh Lingampally Main Road,tertiary,6.8,class,244,0.0
+28110965,Chikkadapally Road,primary,6.3,lanes,49,0.68
+28110968,Narayanguda Flyover,primary,7.8,class,193,0.07
+28110970,,primary,7.8,class,19,0.0
+28111570,,residential,5.4,class,29,0.67
+28111893,,tertiary,5.3,class,181,0.0
+28111894,Street Number 21,tertiary,6.8,class,457,0.25
+28668510,,residential,5.4,class,307,0.8
+28668512,,residential,4.8,footprints,106,0.7
+28669011,,residential,5.4,class,123,0.0
+28669012,,residential,5.4,class,123,0.9
+28669013,,residential,5.4,class,11,0.5
+28669014,,residential,5.4,class,39,0.0
+28669015,,residential,5.4,class,82,0.76
+28669016,,residential,5.4,class,88,0.0
+28669017,,residential,5.4,class,100,0.16
+28669018,Street Number 13,residential,4.35,footprints,143,0.79
+28669060,,residential,3.51,footprints,50,0.77
+50108229,Street No 11,secondary,6.24,class,13,0.0
+213992450,,residential,4.76,footprints,46,0.96
+213992523,,residential,5.4,class,56,1.0
+213992533,,residential,5.4,class,29,1.0
+213992565,,residential,3.2,footprints,71,1.0
+213992620,,residential,3.2,footprints,164,0.91
+213992633,,residential,5.4,class,54,1.0
+281764020,,residential,5.4,class,62,0.66
+281764023,,residential,3.2,footprints,202,0.6
+281764030,,residential,5.4,class,55,0.71
+281764044,,residential,5.4,class,160,0.54
+281764050,,residential,5.4,class,88,0.23
+281764071,,service,4.2,class,83,0.76
+281764110,,residential,5.4,class,47,0.08
+281764119,,residential,5.4,class,37,0.84
+281764120,,residential,5.4,class,159,0.39
+281764150,,residential,3.2,footprints,114,0.74
+310473530,Narayanguda Flyover,primary,7.8,class,187,0.0
+310474524,Narayanguda Road,tertiary,5.3,class,202,0.86
+310474532,,primary,7.8,class,325,0.13
+312174784,Baghlingmpally Cross Road,tertiary,5.3,class,57,0.28
+312174785,Baghlingmpally Cross Road,tertiary,5.3,class,49,0.48
+312174788,,tertiary,5.3,class,28,0.0
+313328794,Narayanguda Road,tertiary,5.3,class,145,0.68
+313328846,,tertiary,6.8,class,37,0.0
+313329253,Barkatpura Main Road,primary,7.8,class,315,0.46
+314807538,,tertiary,5.3,class,26,0.0
+350781050,,residential,4.21,class,16,0.0
+355688058,barkat pura 9 st,residential,5.4,class,182,0.49
+355689344,,residential,5.4,class,70,0.83
+355690093,,residential,3.2,footprints,99,1.0
+355691331,,living_street,3.2,footprints,22,1.0
+355691522,,residential,5.4,class,102,0.33
+355694257,,residential,5.4,class,23,0.17
+355694731,,residential,3.2,footprints,41,1.0
+355696785,,residential,5.4,class,62,0.19
+355696916,,service,4.2,class,15,0.75
+355700836,,residential,5.4,class,71,0.03
+355703609,,residential,3.2,footprints,137,0.97
+355704130,,residential,5.4,class,54,0.25
+355704698,,residential,3.2,footprints,84,0.91
+355705967,,residential,4.48,footprints,95,0.69
+355706479,,residential,3.2,footprints,212,0.85
+355707724,,residential,3.2,footprints,49,0.76
+355708167,,residential,3.52,footprints,78,0.28
+355708199,,residential,3.65,footprints,43,0.5
+355709792,lingampally lane 1,residential,4.26,footprints,124,0.94
+355709797,raghavendra swamy temple rd,residential,5.4,class,140,0.71
+363348292,,residential,3.64,footprints,187,0.95
+397570960,,residential,3.2,footprints,67,1.0
+397570961,,residential,3.67,footprints,44,0.96
+397570968,,residential,5.4,class,166,0.59
+397570970,,residential,3.2,footprints,45,1.0
+398289670,,residential,5.4,class,111,1.0
+398289672,,residential,3.2,footprints,51,0.92
+398639761,,residential,5.4,class,18,0.9
+398639762,,residential,3.55,footprints,18,1.0
+398639767,,residential,3.2,footprints,56,0.5
+414315705,,residential,3.2,footprints,98,0.88
+414315707,,residential,3.2,footprints,80,0.9
+414579704,,residential,3.2,footprints,67,0.91
+416968948,,residential,5.4,class,45,0.17
+419633108,,residential,5.4,class,131,0.52
+419633122,,residential,5.4,class,56,0.86
+426973465,,residential,3.2,footprints,18,1.0
+673608242,TGSRTC Barkatpura Bus Depot  Road,tertiary,5.3,class,12,0.0
+673608252,Barkhatpura Road,primary,7.8,class,153,0.6
+732242316,,residential,5.4,class,95,0.77
+736403570,,residential,3.2,footprints,119,0.88
+736403571,,tertiary,6.8,class,389,0.04
+736403572,Bagh Lingampally Main Road,tertiary,5.3,class,128,0.2
+736403573,Bagh Lingampally Main Road,tertiary,5.3,class,20,0.0
+825800450,Street Number 27,residential,5.4,class,92,0.91
+995461016,,residential,3.2,footprints,31,1.0
+1057079070,Street Number 12,residential,5.4,class,80,0.85
+1059195741,Chikkadapally Road,primary,6.3,lanes,54,0.0
+1078707435,,residential,3.2,footprints,86,1.0
+1210941251,,residential,5.4,class,56,0.46
+1255897568,,tertiary,5.3,class,175,0.3
+1255897569,,tertiary,6.8,class,13,0.71
+1279049926,,residential,4.62,footprints,53,1.0
+1304805473,,primary,7.8,class,39,0.45
+1304805474,Narayanguda Road,tertiary,5.3,class,47,0.42
+1318820135,Narayanaguda Road,primary,6.3,lanes,30,0.0
+1322860229,,residential,5.4,class,24,0.75
+1322875361,,residential,3.2,footprints,23,0.92
+1379295455,,tertiary,6.8,class,18,0.5
+1379295457,,residential,5.4,class,13,0.0
+1379295458,Bagh Lingampally Main Road,tertiary,5.3,class,130,0.0
+1379295459,Bagh Lingampally Main Road,tertiary,5.3,class,19,0.0
+1379295460,,tertiary,6.8,class,155,0.0
+1383677801,,primary,7.8,class,28,0.0
+1390624033,,residential,5.4,class,12,1.0
+1424753219,Baghlingmpally Cross Road,tertiary,6.8,class,200,0.13
+1465001192,,residential,3.2,footprints,66,0.85

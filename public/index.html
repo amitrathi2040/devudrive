@@ -1165,10 +1165,13 @@ function instruments(p,metres,remaining){
 }
 function toggleInstruments(){const visible=state==='drive'||state==='ride'&&!trip.walking;if(cluster.hidden===visible){cluster.hidden=!visible;if(visible)placeCluster()}}
 window.addEventListener('pagehide',persist);
+function steeringResponse(current,target,dt,rate){return target+(current-target)*Math.exp(-rate*dt)}
 function step(dt){const p=player,{bike,scooter,brake,blink}=car.userData;time+=dt;let old={...p},gas=held('KeyW','ArrowUp'),foot=held('KeyS','ArrowDown'),back=held('Space'),manual=manualMode(),clutch=manual&&held('ShiftLeft','ShiftRight'),wet=mission.wet,grip=wet?.7:1;
  if(p.gear<0&&p.reversePedal)[gas,foot]=[foot,gas];
  if(gesture){foot=gesture.brake;gas=gesture.gas&&!foot&&p.gear>0}
- let input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6,response=speed<6?2.4:speed<25?4.2:2.6;p.steer+=(input*clamp(1.15-speed/180,.55,1)-p.steer)*min(1,dt*response);let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9,4.8,4.4,9.5][p.type];
+ const input=gesture?gesture.steer:wheel||Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft')),speed=abs(p.v)*3.6;
+ p.steer=steeringResponse(p.steer,input*clamp(1.15-speed/180,.55,1),dt,clamp(15-speed*.2,2.7,11));
+ let maxV=(p.type===12?80:120)/3.6,power=[4.5,5,3.7,5.8,8.3,3.6,4.2,5.5,9,6,1.72,6.4,4.9,4.8,4.4,9.5][p.type];
  if(cycling()){maxV=7.5;power=1.72;fuel=100;pedalling(car,p,dt,gas&&!foot)}else if(manual&&p.gear>0)maxV=gearCaps[p.gear];maxV*=1-damageLevel()*.008;
  let accel=gas&&fuel>0&&!clutch&&!p.park?(p.gear===-1?-3:p.gear>0&&p.v<maxV?power*(1-.32*abs(p.v)/maxV):0):0;
  p.v+=accel*dt;let drag=.32+.009*p.v*p.v+(foot?(bike?6.8:9.6)*grip:0)+(back?(bike?4.4:12)*grip:0);p.v=Math.sign(p.v)*max(0,abs(p.v)-drag*dt);if(p.gear===-1)p.v=max(-7,p.v);if(p.park)p.v=0;
@@ -1842,8 +1845,19 @@ function roamingTraffic(r,dt){
   if(stop&&t.v<.3){t.served=stop;t.yieldUntil=clock+6}
   const blocked=braking||[streetCar,...streetFleet.map(o=>o.g)].some(g=>{if(g===t.g||g!==streetCar&&!g.visible)return false;const x=g.position.x-p.x,z=g.position.z-p.z,a=x*t.edge.dx+z*t.edge.dz;return a>0&&a<(g.userData.d+t.g.userData.d)/2+2+t.v*.5&&abs(x*t.edge.dz-z*t.edge.dx)<(g.userData.w+t.g.userData.w)/2+.18});
   const turning=t.turn||t.edge.len-t.progress<max(22,t.v*2)&&t.plan;
-  const turnSpeed=turning?.signal?min(3,turning.radius/2.5):Infinity;
-  const target=blocked||stop?0:min(t.speed,t.turn?turnSpeed:turning?.signal?3:Infinity,r.police?policeLimit(r.police,t):Infinity);
+  let turnSpeed=Infinity,approachSpeed=Infinity;
+  if(turning?.signal){
+   const radius=turning.radius,remaining=t.turn?-t.progress:t.edge.len-t.progress;
+   if(t.g.userData.type===10){turnSpeed=min(3,radius/2.5);approachSpeed=t.turn?turnSpeed:3}
+   else{
+    // The curve spans 2 radii. Aim for >=2.8 s; retain the tight inside apex cap.
+    turnSpeed=min(4.5,radius/1.4);
+    if(turning.signal<0)turnSpeed=min(turnSpeed,radius/2.5+max(0,abs(remaining)-.25)*.8);
+    // Brake at 3 m/s² toward entry rather than crawling from the first flash.
+    approachSpeed=Math.sqrt(turnSpeed*turnSpeed+6*max(0,remaining-radius));
+   }
+  }
+  const target=blocked||stop?0:min(t.speed,approachSpeed,r.police?policeLimit(r.police,t):Infinity);
   t.v=clamp(t.v+clamp(target-t.v,-9*dt,(t.g.userData.electric?2.4:2)*dt),0,t.speed);
   let limit=t.turn?max(0,t.turn.radius-t.progress):t.plan?t.edge.len-t.progress+t.plan.radius:t.edge.len-t.progress;
   // Keep the first amber pulse visible before steering, even on a short approach.
@@ -4095,7 +4109,7 @@ wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real 
  <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin" required> ★ Save a landmark here</label>
  ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
  <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
- <textarea id="wrongNote" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
+ <textarea id="wrongNote" aria-label="Optional report note" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
  <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
  <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
 const wrongForm=wrongDialog.querySelector('form');
@@ -4108,8 +4122,11 @@ wrongForm.oninput=wrongChoice;
 wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
 function wrongSpot(r){
  let way=null;for(const s of r.mapStreets||[]){const d=closestOn(s,r.x,r.z).d;if(!way||d<way.d)way={id:s.id,name:s.name||'',d}}
- const [lon,lat]=r.position||[0,0],next=(r.turns||[]).find(t=>t.at>=(r.d||0)&&t.label);
- return {way:way?.id??null,street:way?.name||'',lat:+lat.toFixed(5),lon:+lon.toFixed(5),heading:round(mod(r.heading*180/PI,360)),route:r.to||'',turn:next?.label||''};
+ const [lon,lat]=r.position||[0,0],turns=r.turns||[],i=turns.findIndex(t=>t.at>=(r.d||0)&&t.label);
+ const routeId=r.id?.replace(/^bicycle:/,'');
+ const preset=localRides.some(([id])=>id===routeId);
+ return {way:way?.id??null,street:way?.name||'',lat:+lat.toFixed(5),lon:+lon.toFixed(5),heading:round(mod(r.heading*180/PI,360)),route:r.to||'',turn:turns[i]?.label||'',
+  routeId:preset?r.id:null,step:preset&&i>0&&i<turns.length-1?i:null};
 }
 function nearbyDividerWays(r){
  const near=new Set((r.mapStreets||[]).filter(s=>!s.restricted&&hypot(r.x-s.a[0],r.z-s.a[1])<140+s.len).map(s=>({...s,divided:s.oneway})));
@@ -4404,6 +4421,7 @@ function drawExploreMap(r,x,z){
   }
  }
  const railKeys=[];
+ const pillarNote='Estimated pillars · IDs unverified';
  function drawRail(segments,color,dash,name){
   let visible=false;
   c.beginPath();
@@ -4413,11 +4431,13 @@ function drawExploreMap(r,x,z){
    c.moveTo(u,v);c.lineTo(w,h);visible=true
   }
   if(visible){c.strokeStyle=color;c.lineWidth=5;c.setLineDash(dash);c.stroke();c.setLineDash([]);railKeys.push({color,dash,name})}
+  return visible
  }
  drawRail(r.rails.filter(s=>s.kind==='rail').map(s=>[s.a,[s.a[0]+s.dx,s.a[1]+s.dz]]),'#e8c291',[9,7],'Indian Railways');
+ let metroVisible=false;
  for(const {track,color} of district.userData.metro||[]){
   const green=color===0x00845a;
-  drawRail(track.slice(1).map((p,i)=>[track[i],p]),green?'#69e5bb':'#ff9096',[],green?'Green Line Metro':'Red Line Metro')
+  if(drawRail(track.slice(1).map((p,i)=>[track[i],p]),green?'#69e5bb':'#ff9096',[],green?'Green Line Metro':'Red Line Metro'))metroVisible=true
  }
  if(guided){c.beginPath();for(const p of r.path)c.lineTo(...project(...p));c.lineWidth=9;c.strokeStyle='#46cef8';c.stroke()}
  for(const t of streetFleet)if(t.g.visible)dot(...project(t.g.position.x,t.g.position.z),5,'#f3f6fa');
@@ -4425,13 +4445,15 @@ function drawExploreMap(r,x,z){
  if(railKeys.length){
   const size=large?21:small?29:24,h=size+10;
   c.font=`bold ${size}px system-ui,${scriptFonts}`;
-  const width=Math.ceil(max(...railKeys.map(({name})=>c.measureText(name).width)))+65;
-  box(10,10,width,railKeys.length*h+10,'#07151cf5');occupied.push([10,10,10+width,20+railKeys.length*h]);
+  const width=Math.ceil(max(...railKeys.map(({name})=>c.measureText(name).width+65),metroVisible?c.measureText(pillarNote).width+24:0));
+  const height=(railKeys.length+Number(metroVisible))*h+10;
+  box(10,10,width,height,'#07151cf5');occupied.push([10,10,10+width,10+height]);
   for(const [i,{color,dash,name}] of railKeys.entries()){
    const y=15+i*h+h/2;
    c.setLineDash(dash);line([22,y],[55,y],color,5);c.setLineDash([]);
    c.fillStyle='#effffc';c.textAlign='left';c.fillText(name,65,y+size*.35)
   }
+  if(metroVisible){c.fillStyle='#ffdc9d';c.fillText(pillarNote,22,15+railKeys.length*h+h/2+size*.35)}
  }
  function label(p,street){
   const shown=street&&streetName(p.name),name=shown?.local?shown.text:compact(p.name),[u,v]=project(p.x,p.z);
@@ -4489,15 +4511,34 @@ function drawExploreMap(r,x,z){
  if(info.detail&&info.place&&large){c.font=`bold ${large?21:32}px system-ui,${scriptFonts}`;c.fillStyle='#9ce8ab';c.fillText(compact(info.place),18,588,picked?405:625)}
  if(picked&&!r.memory){c.font='bold 21px system-ui';c.fillStyle='#e2faff';c.fillText(straightDistance(r,picked),436,588,271)}
  c.font='bold 38px system-ui';c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
- dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${railKeys.length?'Rail: '+railKeys.map(key=>key.name).join(', ')+'. ':''}${labels.join(', ')}`)
+ dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${railKeys.length?'Rail: '+railKeys.map(key=>key.name).join(', ')+'. ':''}${metroVisible?pillarNote+'. ':''}${labels.join(', ')}`)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
+function approachingGate(r,x,z){return r.gates.some(g=>{const d=closestOn(g,x,z).d;return d<streetCar.userData.d*.5+.15&&d<closestOn(g,r.x,r.z).d})}
+function outsideRide(r,x,z){return r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195])}
+function slideKerb(r,road,x,z,h,limit){
+ const {s,q}=road,radius=s.w/2+limit;
+ // Project onto the same edge that triggered contact. Never snap a stranded
+ // vehicle sideways: accept inward progress from a slightly wider old pose.
+ const before=closestOn(s,r.x,r.z).d;
+ if(before>radius+.3)return null;
+ const k=min(1,max(radius,before)/q.d),px=q.x+(x-q.x)*k,pz=q.z+(z-q.z)*k;
+ if(outsideRide(r,px,pz)||approachingGate(r,px,pz))return null;
+ // Check the slide itself, including median blocks, even on guided roads.
+ const steps=max(1,Math.ceil(hypot(px-r.x,pz-r.z)/.5));
+ for(let i=1;i<=steps;i++){
+  const t=i/steps;
+  if(openGround(r,r.x+(px-r.x)*t,r.z+(pz-r.z)*t,r.heading+(h-r.heading)*t,road)!=='open')return null;
+ }
+ return [px,pz]
+}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  if(crash?.transport){halt(r);updateCrash(r,dt);streetFrame();return}
  if(dashboardMap.classList.contains('large'))return;
  if(r.walking)return walkFrame(r,dt);
  if(r.heading===null){const [u,v]=r.roam?[-4.24,1.67]:r.path.find(([x,z])=>hypot(x,z)>.2)||r.path[1];r.heading=r.spawnHeading??Math.atan2(u,-v);r.x=cos(r.heading)*r.offset;r.z=sin(r.heading)*r.offset;r.blocked=false;r.edge=false;r.results=new Set();r.deviation=0;r.kick=null;r.wasBraking=false;r.handbrake=false}
- const input=gesture?gesture.steer:r.drag||Number(r.right)-Number(r.left);r.steer+=(input-r.steer)*min(1,dt*(input?6:11));roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
+ const input=gesture?gesture.steer:r.drag||Number(r.right)-Number(r.left);
+ r.steer=steeringResponse(r.steer,input,dt,input?12:14);roadWheel.style.transform=`rotate(${r.steer*130}deg)`;
  if(r.loaded){
    const reverse=r.gear<0,gas=gesture?gesture.gas&&!reverse:reverse?r.brake:r.gas||r.auto,brake=gesture?gesture.brake:(reverse?r.gas:r.brake)||r.handbrake;
    const top=[120,120,120,120,120,85,90,100,120,120,27,120,80,120,120,110][save.model]/3.6,cap=reverse?4:manualMode()?min(top,gearCaps[r.gear]):top;
@@ -4518,16 +4559,21 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    }
   }
   let x=r.x+sin(r.heading+delta/2)*distance,z=r.z-cos(r.heading+delta/2)*distance;const road=nearestSegment(r.driveways,x,z,r.heading);
-  r.edge=r.roam&&!inNeighborhood([r.points[0][0]+x/r.east,r.points[0][1]-z/111195]);r.gated=r.gates.some(g=>{const d=closestOn(g,x,z).d;return d<streetCar.userData.d*.5+.15&&d<closestOn(g,r.x,r.z).d});r.blocked=r.edge||r.gated||!road||road.gap>(bike?.15:-.35);
+  const limit=bike?.15:-.35;
+  r.edge=outsideRide(r,x,z);r.gated=approachingGate(r,x,z);r.blocked=r.edge||r.gated||!road||road.gap>limit;
   r.surface=r.edge?'edge':r.gated?'gate':r.blocked?'kerb':'road';
   if(r.blocked&&!r.edge&&!r.gated&&road&&offroadAllowed(r)){r.surface=openGround(r,x,z,r.heading+delta,road);if(r.surface==='open')r.blocked=false}
-  // At a kerb allow steering back onto the road rather than locking the heading at zero speed.
-  if(r.blocked&&!r.gated&&!r.edge&&road&&road.q.d>0&&(abs(r.steer)>.02||gesture?.gas)&&(r.surface==='kerb'||road.gap<1.5)){
+  if(r.blocked&&!r.gated&&!r.edge&&!r.offroad&&road&&distance&&(r.surface==='kerb'||road.gap<1.5)){
    if(gesture?.gas&&abs(input)<.12){const a=Math.atan2(road.s.dx,-road.s.dz),turn=angle(a-r.heading);delta=clamp(angle((abs(turn)>PI/2?a+PI:a)-r.heading),-dt*1.9,dt*1.9)}
-   const k=clamp((road.s.w/2-(bike?.07:.4))/road.q.d,0,1);x=road.q.x+(x-road.q.x)*k;z=road.q.z+(z-road.q.z)*k;
-   if(hypot(x-r.x,z-r.z)<=abs(distance)+.3)r.blocked=false;
+   const slide=slideKerb(r,road,x,z,r.heading+delta,limit);
+   if(slide){[x,z]=slide;r.blocked=false;r.surface='road'}
   }
-  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)}else r.v=0;
+  if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){
+   const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);
+   // Cap wheel spin only after impact handling has seen the incoming speed.
+   if(moved<abs(distance)*.25)r.v=abs(r.steer)>.02?clamp(r.v,-2,2):0;
+   r.heading+=delta;r.x=x;r.z=z;r.travel+=moved;distanceDriven(moved);r.offroad=r.surface==='open';roadBumps(r,from)
+  }else r.v=0;
   if(abs(distance)>.001||r.blocked)surfaceNotice(r);
   let closest=Infinity;for(let i=1;i<r.path.length;i++){
    const a=r.path[i-1],dx=r.path[i][0]-a[0],dz=r.path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;

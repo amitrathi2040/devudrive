@@ -40,11 +40,12 @@ for(const startClock of [.05,.65,.75,.95])for(const side of [-1,1]){
    if(t.edge===exit&&!t.turn&&lamps.every(l=>l===0x613319)){cancelled=true;break}
    if(!g.visible||lamps[${side===1?0:1}]===0xffb000)break;
   }
-  return {firstFlash,firstSteer,maxYaw,maxMove,cancelled};
+  return {firstFlash,firstSteer,maxYaw,maxMove,cancelled,seconds:clock-firstSteer};
  })()`);
  if(process.argv.includes('--short-report'))console.log(JSON.stringify({startClock,side,...result}));
  assert(result.firstFlash!==null&&result.firstSteer-result.firstFlash>=.25,'Correct indicator must visibly lead steering by at least 250 ms');
- assert(result.cancelled&&result.maxYaw<.12&&result.maxMove<.2,'Turn must follow a continuous curve and cancel its indicator');
+ assert(result.seconds>=2.7&&result.seconds<3.6,'Short turn should take about three seconds from steering to cancellation');
+ assert(result.cancelled&&result.maxYaw<.085&&result.maxMove<.2,'Turn must follow a continuous curve and cancel its indicator');
 }
 assert.equal(run('trafficTurn(start,left).signal'),-1);
 assert.equal(run('trafficTurn(start,right).signal'),1);
@@ -68,17 +69,20 @@ for(const direction of ['left','right','straight']){
   run('clock=.8;roamingTraffic(r,.1)');
   assert.equal(run(`lamps[${direction==='left'?0:1}].color.value`),0x613319,'Indicator has an off phase');
  }
- let previous=run('({x:position.x,z:position.z,h:t.g.rotation.y})'),entered=false,maxStep=0,maxRotation=0;
+ let previous=run('({x:position.x,z:position.z,h:t.g.rotation.y})'),entered=false,maxStep=0,maxRotation=0,curveSteps=0;
  for(let i=0;i<300;i++){
   run('clock+=.1;roamingTraffic(r,.1)');
-  const now=run('({x:position.x,z:position.z,h:t.g.rotation.y,edge:t.edge===start,turn:!!t.turn})');
+  const now=run('({x:position.x,z:position.z,h:t.g.rotation.y,edge:t.edge===start,turn:!!t.turn,curve:!!t.turn||t.edge===start&&t.progress>start.len-t.plan.radius})');
   maxStep=Math.max(maxStep,Math.hypot(now.x-previous.x,now.z-previous.z));
   maxRotation=Math.max(maxRotation,Math.abs(Math.atan2(Math.sin(now.h-previous.h),Math.cos(now.h-previous.h))));
   previous=now;
+  if(now.curve)curveSteps++;
   if(!now.edge)entered=true;
   if(entered&&!now.turn)break;
  }
  assert(entered,`${direction}: entered outgoing edge`);
+ if(process.argv.includes('--short-report'))console.log(direction,{seconds:curveSteps/10,maxRotation});
+ if(direction!=='straight')assert(curveSteps>=34&&curveSteps<=40,`${direction}: 16 m curve timing (${curveSteps/10} s)`);
  assert(maxStep<1,`${direction}: no position jump (${maxStep})`);
  assert(maxRotation<.25,`${direction}: no sudden rotation (${maxRotation})`);
  run('clock+=.1;roamingTraffic(r,0)');

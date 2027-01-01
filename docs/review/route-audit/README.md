@@ -1,6 +1,8 @@
 # #130 · Practice routes against reality
 
-The owner decided on 1 January 2027 to put route accuracy first. These sheets are for marking every decision on three public practice routes ✓ or ✗ from local knowledge.
+The owner decided on 1 January 2027 to put route accuracy first. Use the [printable audit](print.html) for all eight current car presets: download the HTML, open it in a browser, and print. It includes both route endpoints, an overview map, every intermediate instruction (including “Continue”), links to dated mapped way evidence, and ✓/✗ boxes. Mark only what you actually observe; route accuracy and recognition are separate checks. Record field follow-ups on [#150](https://github.com/amitrathi2040/devudrive/issues/150).
+
+Regenerate it with `node tools/route-audit-print.cjs --capture` after updating presets or `kachiguda.json`; `node tools/route-audit-print.cjs --check` checks that the committed HTML still matches the current routes and renders with both marks for every row. The tool uses `routeSnapshot` from the game and matches the immediate approach and exit to the dated local extract. It does not fetch current street data or confirm turn restrictions.
 
 ## Turn-by-turn sheets
 
@@ -32,11 +34,11 @@ Station → Jagdish Market is reviewed separately in #15.
 
 In a ride, open **⋯ → Wrong here?**. Pick what's different, add an optional note and save. The report stores:
 - the nearest OpenStreetMap way and its street name;
-- the spot (5 decimal places, on a public road) and heading;
-- the route and next instruction;
+- the simulated spot (5 decimal places) and heading;
+- the destination and next instruction, plus the stable preset `routeId` and one-based upcoming `step` when available (`step` is null outside an intermediate preset instruction);
 - the date.
 
-Reports stay in this browser's local storage. **Download reports (JSON)** exports them so an agent can turn each one into a tested correction. "There is no divider here" takes effect immediately on that device for the paired carriageways nearby, using the same mechanism as #116.
+Reports stay in this browser's local storage. **Download reports (JSON)** exports them so an agent can turn each one into a tested correction. Review the download before sharing: exclude private locations and personal details, including in notes. "There is no divider here" takes effect immediately on that device for the paired carriageways nearby, using the same mechanism as #116.
 
 `desktop-menu.jpg`, `desktop-dialog.jpg`, `phone-menu.jpg` and `phone-dialog.jpg` in `docs/review/wrong-here/` show the ⋯ entry and the dialog on desktop and on a Pixel 7.
 

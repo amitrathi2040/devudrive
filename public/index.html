@@ -121,6 +121,52 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
 #local:has(#workshop:not([hidden])){background:#06111cea;backdrop-filter:blur(7px)}#local:has(#workshop:not([hidden]))> :not(#workshop){display:none!important}
 #local #workshop{width:min(520px,96vw);max-height:95vh;overflow:auto;padding:20px;border-radius:24px;background:linear-gradient(155deg,#1b3344,#091826 58%);box-shadow:0 18px 80px #0009;touch-action:pan-y}#workshop h3{margin:8px 0;font-size:21px}#repairTasks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}#repairTasks span{background:#182d3b;padding:9px 4px;text-align:center;border-radius:9px;font-weight:700;font-size:13px}#repairTasks .current{background:#ceff54;color:#102030}#repairTasks .done{color:#68e0c6}#bench{background:radial-gradient(ellipse at 50% 55%,#24455a,#07141f);border-radius:18px;display:grid;justify-items:center;align-items:center;min-height:200px;padding:10px;touch-action:pan-y}#workshop #hub{width:198px;height:198px;border-radius:50%;border:22px solid #10171d;background:radial-gradient(circle,#283743 12%,#acc2ce 13%,#425161 21%,#121f2c 22%,#40556a 60%,#bac9ce 62%,#111d25 68%);box-shadow:0 5px 14px #0008,inset 0 0 0 5px #62717c;position:relative}#local #hub button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:42px;height:42px;font-size:17px;padding:0;border:3px solid #bbc9d2}#local #hub button:disabled{opacity:1;background:#55dbaf;color:#092736;border-color:#d5fff5}#workshop #pumpTrack{position:relative;width:92%;height:40px;border-radius:10px;background:#b44938;box-shadow:inset 0 2px 6px #0006}#pumpTrack b{display:block;position:absolute;height:100%;background:#9ee345;color:#172a1b;text-align:center;line-height:40px}#pumpTrack i{position:absolute;top:-8px;height:56px;width:5px;background:white;box-shadow:0 0 5px #000}#local #bench button{min-height:42px}#local #patches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:94%;border:8px solid #273844;border-radius:22px;overflow:hidden;padding:6px}#local #patches button{font-size:24px;touch-action:none;min-height:50px;background:#07111e75;color:#ffe8bc}#local #patches button.clean{opacity:1;color:#fff;background:#ffffff17;border-color:transparent}#local #workshop button:focus-visible{outline:3px solid #92daff;outline-offset:3px}#workshop #repairDone{width:100%;margin-top:10px}#workshop .fixed{font-size:48px;color:#d1ff48;font-weight:900}#workshop #repairStatus{min-height:42px}#workshop .row{justify-content:center}
 @media(max-height:520px){#local #workshop{padding:10px;max-height:98vh}#workshop h3{font-size:17px;margin:2px 0}#repairTasks{margin:4px 0}#workshop #repairStatus{min-height:0;margin:4px 0}#bench{padding:3px;min-height:150px}#workshop #hub{width:162px;height:162px;border-width:9px}}
+#local:not(.phone-ride) .phone-only{display:none!important}
+body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
+#local.phone-ride{--ride-left:max(12px,env(safe-area-inset-left));--ride-right:max(12px,env(safe-area-inset-right));--ride-top:max(10px,env(safe-area-inset-top));--ride-bottom:calc(24px + env(safe-area-inset-bottom))}
+#local.phone-ride #phoneSpeed{position:absolute;top:var(--ride-top);left:var(--ride-left);min-width:72px;min-height:44px;display:grid;place-content:center;text-align:center;background:#09161de8;border:1px solid #fff5;border-radius:12px;color:#fff;font:700 22px/1 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
+#phoneSpeed small{font:650 10px/1.2 system-ui;color:#d9e6e9}
+#local.phone-ride #moreControls{position:fixed;top:var(--ride-top);right:var(--ride-right);width:48px;height:44px;background:#09161dea;color:white;border-color:#fff6;border-radius:12px}
+#local.phone-ride #guidance.more #moreControls{background:#d1ff48;color:#08131c}
+#local.phone-ride #guidance{top:calc(var(--ride-top) + 52px);left:auto;right:var(--ride-right);width:min(350px,calc(100% - var(--ride-left) - var(--ride-right)));max-width:none;z-index:5}
+#local.phone-ride #guidance:not(.more){padding:0;background:none;border:0;box-shadow:none;pointer-events:none}
+#local.phone-ride #guidance:not(.more) :is(#road,#rideMap,#tripInfo,#landmark,#rough,#compareStreet,#choices,.phone-only){display:none!important}
+#local.phone-ride #guidance:not(.more) #feedback:not(:empty){position:fixed;left:50%;bottom:calc(var(--ride-bottom) + 105px);transform:translateX(-50%);width:max-content;max-width:80vw;margin:0;padding:5px 9px;background:#09161de8;border-radius:8px;text-align:center}
+#local.phone-ride #guidance:not(.more) #mobility :not(#vehicleStatus),#local.phone-ride:not(.foot-access) #guidance:not(.more) #mobility{display:none!important}
+#local.phone-ride #guidance:not(.more) #mobility{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 100px);margin:0;max-width:min(230px,65vw)}
+#local.phone-ride #guidance:not(.more) #vehicleStatus:not(:empty){background:#09161dea;padding:5px 8px;border-radius:8px}
+#local.phone-ride #guidance:not(.more) :is(#moreControls,#dismount,#gestureBar){pointer-events:auto}
+#local.phone-ride #guidance:not(.more) #dismount{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 52px);background:#09161dea}
+#local.phone-ride:not(.foot-access) #dismount{display:none}
+#local.phone-ride #guidance:not(.more) #direction:not(:empty){position:fixed;top:var(--ride-top);left:calc(var(--ride-left) + 80px);right:calc(var(--ride-right) + 56px);display:flex;align-items:center;width:max-content;max-width:calc(100% - var(--ride-left) - var(--ride-right) - 136px);min-height:44px;margin:0;padding:5px 9px;background:#09161de8;border:1px solid #fff5;border-radius:12px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+#local.phone-ride #guidance:not(.more) #direction:empty,#local.phone-ride.free-ride #guidance:not(.more) #direction,#local.phone-ride.memory-ride:not(.stop-zone) #guidance:not(.more) #direction{display:none}
+#local.phone-ride #guidance.more{display:flex;flex-direction:column;gap:6px;padding:12px;max-height:calc(100dvh - var(--ride-top) - var(--ride-bottom) - 52px);overflow:auto;overscroll-behavior:contain;background:#091722f5}
+#local.phone-ride #guidance.more>*{flex-shrink:0}
+#local.phone-ride #guidance.more :is(#landmark,#rough,#compareStreet){order:1}
+#local.phone-ride #guidance.more #landmark{max-height:none}
+#local.phone-ride #guidance.more :is(#glance,#guideView,#tripInfo,#compareStreet){display:revert}
+#local.phone-ride #guidance.more #glance{display:flex}
+#local.phone-ride #guidance.more #gestureBar{position:static;transform:none;width:auto;justify-content:start;margin-top:6px}
+#local.phone-ride #guidance:not(.more) #gestureBar{position:fixed;top:calc(var(--ride-top) + 52px);left:auto;right:var(--ride-right);width:auto;max-width:50vw;transform:none;justify-content:end}
+#local.phone-ride #guidance:not(.more) #gestureBar :is(#quickDrag,#quickCamera,#gestureOptions,#gestureStatus){display:none}
+#local.phone-ride #guidance.more #direction{display:none}
+#local.phone-ride #guidance :is(button,select,summary,label){min-height:44px;min-width:44px}
+#local.phone-ride #guidance.more :not(#moreControls){touch-action:pan-y}
+#local.phone-ride #guidance.more a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+#local.phone-ride #phoneRideActions{display:flex;flex-wrap:wrap;gap:6px}
+#local.phone-ride #phoneTripStats{margin:6px 0;color:#d9e6e9;font-size:12px;font-variant-numeric:tabular-nums}
+#local.phone-ride #phoneRideSettings summary{display:list-item;align-content:center;color:#d1ff48}
+#local.phone-ride #phoneRideSettings label{display:flex;align-items:center;gap:8px}
+#local.phone-ride #phoneRideSettings input{width:22px;height:22px}
+#local.phone-ride #phoneRideSettings a{color:#d1ff48}
+#local.phone-ride #sourceNote{right:var(--ride-right);bottom:env(safe-area-inset-bottom)}
+#local.phone-ride #sourceNote a{display:none}
+#local.phone-ride #exploreMap:not(.large),#local.phone-ride #photoCue,#local.phone-ride #rideTip{display:none}
+#local.phone-ride #roadWheel{left:var(--ride-left);bottom:var(--ride-bottom);width:clamp(78px,22vmin,96px);border-width:8px}
+#local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
+#local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
+#local.phone-ride #rideControls button{width:clamp(66px,19vmin,84px);min-height:60px;padding:5px;font-weight:750;font-size:13px;border-radius:14px}
+#local.phone-ride:has(#guidance.more) :is(#roadWheel,#rideControls),#local.phone-ride:has(#exploreMap.large) #phoneSpeed,body.pickup #local.phone-ride #phoneSpeed{visibility:hidden!important}
 </style></head><body>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
@@ -189,6 +235,7 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>Route shapes face north. Green is the start, orange is the finish. Routes end on nearby roads, not necessarily at entrances. These are simulated drives, not child-safe cycling directions.</p>
   <p>Roads and landmarks © <a style="color:#cff86a" href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> · Driving routes via OSRM</p>
   <p>Reliance Digital, Kachiguda · Store location only, entrance unverified. Microsoft via Overture Maps · <a style="color:#cff86a" href="./CDLA-Permissive-2.0.txt" target="_blank">CDLA Permissive 2.0</a></p>
+  <p>Additional local search results: Overture Maps, Meta and PinMeTo · <a style="color:#cff86a" href="./CDLA-Permissive-2.0.txt" target="_blank">CDLA Permissive 2.0</a>. Listings may be outdated.</p>
  </div></section>
  <article id="planner">
   <button id="moreRides" class="primary" onclick="showRides()" hidden>Short rides · Kachiguda</button>
@@ -252,10 +299,14 @@ body:has(#drivePad:not([hidden])) #local #rideControls{visibility:visible}body:h
   <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
   <p>Simulation only. Check both ways with an adult. Kachiguda searches start on this device. Online searches use Photon and car routes send pins to OSRM. Local markers show approximate places, not entrances.</p>
  </article>
- <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · OpenFreeMap · OpenMapTiles · OSRM</div>
- <article id="guidance" hidden><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
-  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button></article>
- <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
+ <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a><span class="phone-only">OpenStreetMap</span> · OpenFreeMap · OpenMapTiles · OSRM</div>
+ <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
+ <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: horn, vehicle, camera and gestures">⋯</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
+  <p class="phone-only" id="phoneTripStats"></p>
+  <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
+ </article>
+ <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><details id="landmarkQuiz" hidden><summary>Try landmark recall</summary><p id="landmarkQuestion"></p><div id="landmarkAnswers" class="row"></div><p id="landmarkResult" role="status"></p></details><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
@@ -367,8 +418,8 @@ window.addEventListener('pointermove',e=>{
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{
  if(gesture?.pointer===e.pointerId){Object.assign(gesture,{pointer:null,steer:0,gas:false,brake:false});$('dragOrigin').hidden=true;$('drivePad').querySelector('i').style.cssText='';gestureStatus('Hold green and slide sideways')}
 });
-for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,()=>{
- if(event==='blur'&&gesture?.mode==='camera'&&!gesture.stream)return;
+for(const event of ['pagehide','blur','visibilitychange'])window.addEventListener(event,e=>{
+ if(event==='blur'&&(e.target!==window||gesture?.mode==='camera'&&!gesture.stream))return;
  if(gesture&&(event!=='visibilitychange'||document.hidden))stopGesture('',true)
 },true);
 
@@ -589,7 +640,7 @@ function activaBody(g,part,body,brake,lamp,blink,spec,family=false,electric=fals
  const rod=(c,r,a,b)=>tube(g,c,r,new V(...a),new V(...b));
  const oval=(c,x,y,z,w,h,d)=>part(c,x,y,z,w,h,d,ball);
  // Low step-through deck, side cowls and a single bench.
- part(body,0,.19,-.106,.43,.056,.62);part(rubber,0,.226,-.106,.416,.016,.604);
+ part(body,0,.19,-.106,.43,.056,.62);part(0xb3262b,0,.221,-.106,.424,.012,.612);part(rubber,0,.226,-.106,.41,.016,.596);
  oval(body,0,.526,.409,.253,.21,.48);oval(rubber,0,spec.seat-.066,.351,.211,.066,.346);
  oval(0x343940,0,.313,.29,.172,.126,.227);
  oval(body,0,.544,-.474,.232,.369,.11).rotation.x=-.24;
@@ -679,7 +730,7 @@ function addRegistration(g,id,electric=false,commercial=false){
  // Keep the ambulance registration below its loading floor and swinging doors.
  const plateZ=d/2+(id===900?.029:.038);
  const rear=m.plateAt?.[0]||(bike?(type===5?[.398,.899]:type===7?[.59,.933]:[.59,.941]):auto?[.57,1.325]:[id===900?.5:.635,plateZ]);
- const front=m.plateAt?.[1]||(bike?(type===5?[.807,-.657]:type===7?[.804,-.744]:[.88,-.772]):auto?[.81,-1.104]:[id===900?.63:.52,-plateZ]);
+ const front=m.plateAt?.[1]||(bike?(type===5?[.807,-.657]:type===7?[.804,-.744]:[.88,-.772]):auto?[.81,-1.104]:[id===900?.63:.42,-plateZ]);
  plateFace(batch,m.registration,row,0,...rear,0,width);
  plateFace(batch,m.registration,row,0,...front,PI,width);
  m.plates=plateMesh(batch);g.add(m.plates)
@@ -693,6 +744,7 @@ const carProfiles={
  4:{wb:2.45,d:3.995,w:1.735,roof:1.5,belt:.96,nose:-.27,back:.2,base:.392,wheel:.3} // Dzire-class sedan, also the city cab
 };
 carProfiles[13]=carProfiles[4];
+const hexPrism=new T.CylinderGeometry(1,1,1,6);hexPrism.rotateY(PI/6);
 function coachwork(g,type,w,d,body,brake,lamp,blink,wheels){
  const P=carProfiles[type],{roof,belt,nose,back,base,hatch,suv,tall,dark,drop=0}=P,lift=suv?.05:0,r=P.wheel;
  function shell(key,material,sections){const id=type+key;let geometry=shellCache.get(id);if(!geometry){
@@ -719,19 +771,24 @@ function coachwork(g,type,w,d,body,brake,lamp,blink,wheels){
   part(dark?rubber:body,s*w*.542,belt+.073,(nose+.08)*d,.154,.072,.117,ball);part(glass,s*w*.547,belt+.078,(nose+.08)*d+.081,.117,.054,.028,ball);
   for(const a of [.035,.266])part(polished,s*w*.497,belt-.14,a*d,.026,.021,.098,ball);
   for(const axle of [-1,1]){const z=axle*P.wb/2;part(rubber,s*w*.492,r-.013,z,.028,r+.034,r+.032,ball);for(let i=0;i<11;i++){const a=PI*i/10;part(suv?rubber:body,s*w*.497,r-.017+(r+.035)*sin(a),z+(r+.035)*cos(a),.054,.044,.135).rotation.x=a}}
-  if(tall){part(brake,s*w*.43,belt+.12,d*.49,.045,.15,.035,ball);part(blink[+(s>0)],s*w*.43,belt-.08,d*.492,.04,.04,.03,ball)}
+  if(tall){part(brake,s*w*.43,belt+.2,d*.49,.05,.3,.035,ball);part(blink[+(s>0)],s*w*.43,belt-.08,d*.492,.04,.04,.03,ball)}
   else{part(brake,s*w*.347,belt-.15,d*.486,.21,.082,.074,ball);part(brake,s*w*.445,belt-.115,d*.456,.048,.125,.159,ball);part(blink[+(s>0)],s*w*.38,belt-.2,d*.5,.16,.09,.04,ball)}
   // Swept headlamps for the hatch and sedan, square lamps for the boxier cars.
-  const lampY=hood-.17,lampW=tall||type===3?.19:.26;part(lamp,s*w*.33,lampY,-d*.484,lampW,tall?.11:.078,.087,ball).rotation.z=s*(tall||type===3?0:-.12);
-  part(blink[+(s>0)],s*w*.43,lampY-.03,-d*.5,.14,.08,.04,ball);part(brake,s*w*.335,sill+.17,d*.487,.105,.02,.049,ball);
-  if(suv){part(rubber,s*w*.345,roof+.055,.115*d,.044,.049,.84,ball);part(rubber,s*w*.5,sill+.12,0,.03,.12,d*.6)}
+  const lampY=hood-.17,lampW=tall||type===3?.19:.26;part(polished,s*w*.33,lampY,-d*.482,lampW+.02,(tall?.11:.078)+.02,.085,ball).rotation.z=s*(tall||type===3?0:-.12);part(lamp,s*w*.33,lampY,-d*.486,lampW,tall?.11:.078,.087,ball).rotation.z=s*(tall||type===3?0:-.12);
+  part(blink[+(s>0)],s*w*.43,lampY-.02,-d*.5,.05,.035,.03,ball);
+  if(type===0||type===4||type===13){part(rubber,s*w*.34,sill+.15,-d*.49,.09,.06,.05,ball);part(lamp,s*w*.34,sill+.15,-d*.497,.045,.035,.02,ball)}part(brake,s*w*.335,sill+.17,d*.487,.105,.02,.049,ball);
+  if(suv){part(lamp,s*w*.36,hood-.08,-d*.494,.2,.02,.03,ball).rotation.z=s*-.1;part(rubber,s*w*.345,roof+.055,.115*d,.044,.049,.84,ball);part(rubber,s*w*.5,sill+.12,0,.03,.12,d*.6)}
  }
  // Grille: wide oval on the Swift-class, slim bar elsewhere, tall chrome slats on the SUV.
- if(dark)part(rubber,0,hood-.33,-d*.49,w*.25,.1,.07,ball);else part(rubber,0,hood-.3,-d*.49,w*(suv?.27:.2),suv?.12:.07,.064,ball);
- if(type===4||type===13)part(polished,0,hood-.24,-d*.497,w*.3,.022,.03);
+ if(dark)part(rubber,0,hood-.26,-d*.488,w*.2,.07,.1,hexPrism).rotation.x=PI/2;
+ else if(type===4||type===13){part(polished,0,hood-.25,-d*.489,w*.33,.17,.06,ball);part(rubber,0,hood-.25,-d*.492,w*.3,.145,.06,ball);for(const y of [-.03,.03])part(polished,0,hood-.25+y,-d*.53,w*.27,.012,.02)}
+ else if(type===3){part(rubber,0,hood-.33,-d*.488,w*.3,.11,.07,ball);part(polished,0,hood-.2,-d*.497,w*.22,.014,.02)}
+ else if(suv){part(polished,0,hood-.27,-d*.486,w*.33,.2,.07,ball);part(rubber,0,hood-.27,-d*.49,w*.3,.18,.07,ball);for(let i=-2;i<=2;i++)part(polished,0,hood-.27+i*.055,-d*.532,w*.5*(1-Math.abs(i)*.12),.01,.015)}
+ else{part(rubber,0,hood-.25,-d*.49,w*.2,.07,.064,ball);part(polished,0,hood-.22,-d*.5,w*.24,.016,.02)}
+ part(rubber,0,sill+.1,-d*.49,w*.34,.06,.05,ball);
  if(suv){part(0xb9bec2,0,sill+.07,-d*.49,w*.4,.05,.07);part(0xb9bec2,0,sill+.07,d*.486,w*.4,.05,.07)}
  part(rubber,0,sill+.093,d*.486,w*.426,.086,.061,ball);
- part(polished,0,belt-.19,d*.496,w*.51,.024,.029);
+ part(polished,0,belt-.19,d*.496,w*.51,.024,.029);if(suv)part(brake,0,belt-.02,d*.5,w*.86,.025,.02);
  part(rubber,0,.63,d*.496,.58,.17,.022);
  if(hatch){part(rubber,0,roof-.066-drop,(back+.03)*d,w*.815,.047,.197);part(brake,0,roof-.077-drop,(back+.06)*d,.32,.025,.026);part(rubber,0,belt+.1,d*.459,.412,.021,.02).rotation.z=-.11}
 }
@@ -781,9 +838,11 @@ function commuterBike(g,body,brake,lamp,blink,spec,splendor){
    part(blink[+(s>0)],s*.19,.876,-.625,.055,.04,.062,ball);
   }
 
+ // Shine-class graphics: red and grey sweeps along the tank and tail panel, drawn plain with no lettering.
+ if(!splendor)for(const s of [-1,1]){part(0xc8202a,s*.205,.87,-.19,.012,.028,.17,ball).rotation.x=.25;part(0x8a8f94,s*.2,.825,-.16,.01,.012,.15,ball).rotation.x=.25;part(0xc8202a,s*.165,.76,.5,.012,.02,.2,ball).rotation.x=-.25}
  if(splendor){const rod=(c,r,a,b)=>tube(f,c,r,new V(...a),new V(...b));
   part(body,0,.975,-.64,.125,.1,.085,ball);part(lamp,0,.965,-.716,.085,.06,.025,ball);part(0x2a2d32,0,1.06,-.6,.1,.025,.05,ball);
-  for(const s of [-1,1]){part(body,s*.15,.66,.25,.03,.09,.15,ball);part(0xc62828,s*.205,.87,-.19,.012,.02,.15,ball).rotation.x=.2;part(0xf0f0ea,s*.2,.83,-.17,.01,.01,.13,ball).rotation.x=.2;
+  for(const s of [-1,1]){part(body,s*.15,.66,.25,.03,.09,.15,ball);part(0x2b4cc4,s*.205,.87,-.19,.012,.02,.15,ball).rotation.x=.2;part(0xd3262e,s*.2,.83,-.17,.01,.012,.13,ball).rotation.x=.2;
    rod(polished,.011,[s*.12,.82,.52],[s*.12,.835,.79])}
   rod(polished,.011,[-.12,.835,.79],[.12,.835,.79]);
   for(const [a,b] of [[[-.21,.42,.36],[-.21,.8,.5]],[[-.21,.42,.36],[-.21,.42,.82]],[[-.21,.62,.43],[-.21,.62,.8]]])rod(0x2a2d32,.01,a,b)}
@@ -793,7 +852,7 @@ function retroBike(g,part,body,brake,lamp,blink,spec){
  const rod=(c,r,a,b)=>tube(g,c,r,new V(...a),new V(...b)),ink=0x1b1d20,fin=0x8d9397,chrome=0xc2c7cb,[gy,gz]=spec.grip,half=spec.width/2;
  rod(ink,.03,[0,.95,-.5],[0,.36,-.16]);rod(ink,.03,[0,.95,-.5],[0,.84,.18]);rod(ink,.024,[0,.84,.18],[0,.52,.64]);
  part(ink,0,.98,-.6,.105,.1,.085,ball);part(polished,0,.98,-.662,.1,.1,.025,ball);part(lamp,0,.98,-.69,.083,.083,.015,ball);part(polished,0,1.08,-.53,.045,.045,.025,ball);
- part(body,0,.93,-.22,.17,.11,.28,ball).rotation.x=.1;part(rubber,0,spec.seat-.03,.13,.14,.04,.16,ball);part(rubber,0,.84,.46,.11,.03,.11,ball);
+ part(body,0,.93,-.22,.17,.11,.28,ball).rotation.x=.1;for(const k of [-1,1])part(0xeee3c6,k*.125,.92,-.23,.05,.065,.15,ball).rotation.x=.1;part(rubber,0,spec.seat-.03,.13,.14,.04,.16,ball);part(rubber,0,.84,.46,.11,.03,.11,ball);
  part(ink,0,.42,-.02,.24,.22,.36);part(ink,0,.8,-.14,.2,.06,.2);part(ink,0,.42,.24,.22,.2,.22);
  for(let i=0;i<7;i++)part(fin,0,.54+i*.036,-.13,.27,.012,.26);
  for(const [z,y,from,to] of [[-.695,.331,.55,2.85],[.695,.325,-.3,2.25]])for(let i=0;i<9;i++){const a=from+(to-from)*i/8;part(body,0,y+.37*sin(a),z+.37*cos(a),.13,.02,(to-from)*.37/8+.025).rotation.x=PI/2-a}
@@ -810,50 +869,61 @@ function retroBike(g,part,body,brake,lamp,blink,spec){
   part(blink[+(s>0)],s*.2,.92,-.58,.02,.02,.025,ball);part(blink[+(s>0)],s*.17,.62,.97,.02,.02,.025,ball)
  }
 }
-// Three-wheeler: yellow body with a black or green canopy, single front wheel and a seated driver in khaki.
+// Three-wheeler after Hyderabad street photos: yellow or green body, black canopy with a patterned front band,
+// upright front fascia over a single wheel with a black centre panel and twin round lamps, and a khaki-clad driver.
 function autoRickshaw(g,part,lamp,brake,blink,wheels,green){
  g.remove(wheels.shift());wheels[0].position.set(0,.27,-1.03);for(const wheel of wheels){wheel.scale.setScalar(.78);wheel.position.y=.27}
- const yellow=0xf4c21a,top=green?0x1f7a3e:0x1d1f22,seat=0x5b2f25,khaki=0xc8b48a,rod=(c,r,a,b)=>tube(g,c,r,new V(...a),new V(...b));
- part(0x2a2d30,0,.34,.1,1.2,.1,2.3);part(yellow,0,.68,-1.0,.43,.41,.31,ball);part(yellow,0,.6,-.78,1.16,.52,.46);
- part(polished,0,.86,-1.27,.1,.1,.025,ball);part(lamp,0,.86,-1.29,.085,.085,.03,ball);part(top,0,.45,-1.12,.9,.06,.3);
- part(glass,0,1.27,-.88,1.12,.62,.04).rotation.x=.2;
- part(top,0,1.7,.12,1.42,.1,2.08);part(top,0,1.66,-.9,.71,.08,.11,ball);part(top,0,1.3,1.2,1.36,.82,.1).rotation.x=-.25;part(glass,0,1.42,1.27,.7,.24,.02).rotation.x=-.25;
- part(yellow,0,.68,.85,1.34,.64,.92);part(top,0,.98,1.315,1.3,.06,.02);for(let i=0;i<3;i++)part(0x2a2d30,0,.76+i*.05,1.315,.6,.02,.02);
+ const paint=green?0x17a05d:0xf2b90f,trim=green?0xf2b90f:0x1d1f22,top=0x1d1f22,seat=0x5b2f25,khaki=0xc8b48a,rod=(c,r,a,b)=>tube(g,c,r,new V(...a),new V(...b));
+ part(0x2a2d30,0,.34,.1,1.2,.1,2.3);
+ // Front fascia: rounded upright shell above the wheel, black centre panel, lamps high on either side.
+ part(paint,0,.86,-1.08,.66,.6,.32);part(paint,0,1.16,-1.06,.33,.06,.16,ball);part(paint,0,.58,-1.06,.36,.1,.13,ball);
+ part(top,0,.8,-1.245,.3,.3,.02);for(const s of [-1,1]){part(polished,s*.21,.92,-1.24,.065,.065,.02,ball);part(lamp,s*.21,.92,-1.25,.05,.05,.02,ball)}
+ part(top,0,.5,-1.03,.14,.05,.3,ball);rod(0x2a2d30,.025,[0,.27,-1.03],[0,.56,-1.02]);
+ part(paint,0,.62,-.72,1.16,.52,.36);
+ part(glass,0,1.38,-.92,1.12,.46,.03).rotation.x=.12;
+ part(top,0,1.7,.12,1.42,.1,2.08);part(top,0,1.64,-.9,.71,.09,.12,ball);part(top,0,1.3,1.2,1.36,.82,.1).rotation.x=-.25;part(glass,0,1.42,1.27,.6,.2,.02).rotation.x=-.25;
+ part(paint,0,1.6,-.99,1.3,.09,.02);for(let i=-4;i<=4;i++)part(top,i*.14,1.6,-1.0,.055,.055,.01).rotation.z=PI/4;
+ // Rear body: engine deck with mesh grille, vertical tail lamps and a contrasting bumper strip.
+ part(paint,0,.68,.85,1.34,.64,.92);part(0x2a2d30,0,.84,1.315,.5,.2,.02);for(let i=0;i<4;i++)part(paint,0,.76+i*.05,1.318,.5,.012,.02);
+ part(trim,0,.42,1.33,1.36,.07,.05);part(trim,0,.98,1.315,1.3,.04,.02);
  part(seat,0,.8,-.42,.5,.12,.34);part(seat,0,1.04,.42,1.2,.14,.42);part(seat,0,1.3,.66,1.2,.42,.12);
  rod(polished,.018,[-.35,1.12,-.72],[.35,1.12,-.72]);
  part(khaki,0,1.2,-.4,.19,.25,.13,ball);part(0x8c5638,0,1.55,-.42,.085,.1,.09,ball);part(0x1c1713,0,1.6,-.4,.09,.05,.095,ball);
  for(const s of [-1,1]){
-  part(blink[+(s>0)],s*.3,.8,-1.2,.04,.03,.025,ball);rod(0x1d1f22,.025,[s*.58,.86,-.97],[s*.6,1.62,-.84]);
+  part(blink[+(s>0)],s*.3,1.0,-1.2,.035,.025,.02,ball);rod(top,.025,[s*.58,1.12,-.96],[s*.6,1.62,-.9]);
   part(top,s*.7,1.62,.12,.05,.16,2.08);rod(0x2a2d30,.02,[s*.66,.95,0],[s*.68,1.66,0]);rod(0x2a2d30,.02,[s*.66,1,.95],[s*.68,1.66,.95]);
-  part(yellow,s*.64,.6,-.2,.06,.44,1.1);part(top,s*.675,.98,.6,.02,.06,1.5);part(yellow,s*.62,.5,.87,.18,.06,.6);
-  part(brake,s*.5,.72,1.32,.14,.18,.04);part(blink[+(s>0)],s*.58,.9,1.32,.04,.03,.02,ball);
-  rod(polished,.01,[s*.55,1.1,-.9],[s*.75,1.25,-.95]);part(glass,s*.76,1.26,-.95,.04,.05,.01,ball);
+  part(paint,s*.64,.62,-.2,.06,.48,1.1);part(trim,s*.675,.92,.6,.02,.04,1.5);part(paint,s*.62,.5,.87,.18,.06,.6);
+  part(brake,s*.52,.8,1.32,.08,.2,.04);part(blink[+(s>0)],s*.52,.62,1.32,.06,.05,.02,ball);
+  rod(polished,.01,[s*.55,1.2,-.92],[s*.75,1.3,-.97]);part(glass,s*.76,1.31,-.97,.04,.05,.01,ball);
   rod(khaki,.045,[s*.17,1.36,-.42],[s*.3,1.14,-.7]);rod(0x3a3f4a,.06,[s*.1,.86,-.45],[s*.14,.8,-.75]);rod(0x3a3f4a,.05,[s*.14,.8,-.75],[s*.15,.42,-.8])
  }
 }
-// City bus liveries are original: red or green body with a cream belt and an amber destination board. No operator marks.
+// City buses after Hyderabad photos: white upper body and roof dome over a coloured lower body. 'metro' is navy
+// with pink slashes (Metro Express pattern); red and green carry a cream belt. Amber route board; no operator marks.
 const busBoards=new Map();
 function busBoard(en,te){if(!busBoards.has(en))busBoards.set(en,new T.MeshBasicMaterial({map:texture(512,96,c=>{c.fillStyle='#111';c.fillRect(0,0,512,96);c.fillStyle='#ffb21c';c.textAlign='center';
  c.font='bold 42px system-ui';c.fillText(en,256,42,480);c.font='bold 32px "Noto Sans Telugu","Telugu Sangam MN","Nirmala UI",system-ui';c.fillText(te,256,86,480)})}));return busBoards.get(en)}
-function cityBus(g,part,body,brake,lamp,blink,wheels){
- const d=9.6,w=2.5,L=d/2,cream=0xeee3c6,roofC=0xd9dad4,ink=0x1d2226,trim=0x30363b,axles=[-L+2.15,L-2.45];
+function cityBus(g,part,body,brake,lamp,blink,wheels,metro){
+ const d=9.6,w=2.5,L=d/2,white=0xf1f1ec,stripe=metro?0xe0609e:0xeee3c6,ink=0x1d2226,trim=0x30363b,axles=[-L+2.15,L-2.45];
  body.metalness=.2;body.roughness=.45;
  wheels.forEach((wheel,i)=>{wheel.scale.setScalar(1.45);wheel.position.set(Math.sign(wheel.position.x)*w*.43,.5,axles[i<2?0:1])});
- part(ink,0,.42,0,w-.1,.24,d-.3);part(body,0,.95,0,w,.9,d);part(cream,0,1.43,0,w+.01,.1,d+.01);part(glass,0,1.95,0,w-.03,.95,d-.2);
- part(body,0,2.6,0,w,.38,d);part(roofC,0,2.83,0,w-.2,.1,d-.3);
+ part(ink,0,.42,0,w-.1,.24,d-.3);part(body,0,.95,0,w,.9,d);part(stripe,0,1.43,0,w+.01,.1,d+.01);part(glass,0,1.95,0,w-.03,.95,d-.2);
+ part(white,0,2.6,0,w,.38,d);part(white,0,2.83,0,w-.2,.1,d-.3);part(white,0,2.93,-L+1.1,1.1,.12,1.2);
+ if(metro)part(stripe,0,2.45,0,w+.01,.06,d+.01);
  for(const s of [-1,1]){
-  part(roofC,s*(w/2-.1),2.78,0,.1,d-.2,.1,cyl).rotation.x=PI/2;
-  for(let i=-4;i<=4;i++)part(trim,s*(w/2+.005),1.95,i*1.02,.03,.95,.08);
+  part(white,s*(w/2-.1),2.78,0,.1,d-.2,.1,cyl).rotation.x=PI/2;
+  for(let i=-4;i<=4;i++)part(white,s*(w/2+.005),1.95,i*1.02,.03,.95,.08);
   for(const z of axles)part(ink,s*(w/2+.004),.62,z,.03,.5,1.3);
-  part(lamp,s*.95,.85,-L-.01,.32,.14,.03);part(blink[+(s>0)],s*1.13,.85,-L-.012,.1,.12,.03);part(ink,s*.4,1.35,-L-.02,.03,.5,.02).rotation.z=s*.6;
+  if(metro)for(const [z,c] of [[2.6,white],[2.95,stripe],[3.3,white]])part(c,s*(w/2+.006),.95,z,.02,1.05,.2).rotation.x=.55;
+  for(const x of [.82,1.02])part(lamp,s*x,.78,-L-.012,.08,.08,.02,ball);part(blink[+(s>0)],s*1.13,1.0,-L-.012,.08,.1,.03);part(ink,s*.4,1.35,-L-.02,.03,.5,.02).rotation.z=s*.6;
   tube(g,ink,.02,new V(s*w/2,2.3,-L+.1),new V(s*(w/2+.18),2.2,-L-.35));part(ink,s*(w/2+.18),1.95,-L-.35,.06,.42,.18);
   part(brake,s*1.1,.95,L+.01,.16,.42,.03);part(blink[+(s>0)],s*1.1,1.25,L+.012,.14,.12,.03)
  }
  // Two kerbside doors on the left, ahead of the front axle and amidships.
  for(const z of [-L+1,.6]){part(ink,-w/2-.006,1.35,z,.03,2,.95);part(glass,-w/2-.014,1.6,z,.02,1.1,.8);part(0x5d6166,-w/2+.12,.42,z,.3,.12,.9)}
- part(glass,0,1.85,-L-.005,w-.12,1.1,.02);part(ink,0,1.85,-L-.012,.05,1.1,.02);mesh(g,busBoard('KACHIGUDA','కాచిగూడ'),0,2.58,-L-.012,w*.72,.27,.02);
+ part(glass,0,1.85,-L-.005,w-.12,1.1,.02);part(ink,0,1.85,-L-.012,.05,1.1,.02);part(white,0,2.6,-L-.006,w,.38,.02);mesh(g,busBoard('218  KOTI','కోఠి'),0,2.58,-L-.014,w*.72,.27,.02);
  part(trim,0,1.06,-L-.008,1.2,.2,.02);part(ink,0,.52,-L-.06,w,.2,.12);
- part(glass,0,2,L+.005,w-.5,.7,.02);mesh(g,busBoard('KOTI','కోఠి'),0,2.58,L+.012,w*.5,.25,.02);for(let i=0;i<3;i++)part(trim,0,1.06+i*.09,L+.008,1.4,.035,.02);part(ink,0,.52,L+.06,w,.2,.12)
+ part(glass,0,2,L+.005,w-.5,.7,.02);mesh(g,busBoard('218','కోఠి'),0,2.58,L+.012,w*.5,.25,.02);for(let i=0;i<3;i++)part(trim,0,1.06+i*.09,L+.008,1.4,.035,.02);part(ink,0,.52,L+.06,w,.2,.12)
 }
 function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g=new T.Group(),scooter=type===5||type===6,bike=type>=5&&type<10,big=type===10||type===11,body=new T.MeshStandardMaterial({color:paint,metalness:.42,roughness:.23}),brake=new T.MeshBasicMaterial({color:0xb41419}),lamp=new T.MeshBasicMaterial({color:0xffffff}),blink=[0,1].map(()=>new T.MeshBasicMaterial({color:0x613319}));
  if(type===15)return bicycle(g,body,brake,lamp,blink,hero);
@@ -866,7 +936,7 @@ function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g
  else if(type===7||type===8)commuterBike(g,body,brake,lamp,blink,spec,type===8);
  else if(type===9)retroBike(g,part,body,brake,lamp,blink,spec);
  else if(auto)autoRickshaw(g,part,lamp,brake,blink,wheels,rand((rider||id)*7.31)<.4);
- else if(bus)cityBus(g,part,body,brake,lamp,blink,wheels);
+ else if(bus)cityBus(g,part,body,brake,lamp,blink,wheels,paint==='#1c2e7a');
  else if(car)coachwork(g,type,w,d,body,brake,lamp,blink,wheels);
  // Truck and police car keep their blocky bodies; #119 owns the police model.
  else{part(rubber,0,.39,0,w,.21,d);part(body,0,.69,0,w,.51,d);part(body,0,.91,0,w*.94,.2,d*.94);part(glass,0,1.22*h,.18,w*.9,.6*h,d*.52);part(body,0,1.53*h,.24,w*.89,.1,d*.49);
@@ -875,7 +945,7 @@ function vehicle(type,paint,hero=false,rider,id=500+type,electric=false){const g
  if(big){part(body,0,1.77,.4,w,2,d-.8);part(glass,0,1.95,-3,w*.91,1,.35)}if(type===12){part(0x2340cf,-.32,1.68,0,.64,.18,.28);part(0xe62c33,.32,1.68,0,.64,.18,.28)}
  }
  const merged=[...mergeStatic(g,wheels),...wheels.flatMap(wheel=>mergeStatic(wheel,[]))];
- g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,plateAt:spec?.plates||(auto?[[.55,1.335],[.55,-1.315]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
+ g.traverse(m=>{if(m.isMesh)m.castShadow=hero||auto});g.userData={brake,lamp,blink,wheels,bike,scooter,d,w,body,type,merged,plateAt:spec?.plates||(auto?[[.55,1.36],[1.05,-1.25]]:bus?[[.8,d/2+.03],[.75,-d/2-.035]]:null)};
  addRegistration(g,id,electric,big||auto||type===13);scene.add(g);return g}
 function removeCar(g){if(!g)return;scene.remove(g);let {body,brake,lamp,blink,plates,merged=[]}=g.userData;plates?.geometry.dispose();merged.forEach(m=>m.dispose());[body,brake,lamp,...blink].forEach(m=>m.dispose())}
 const dash=new T.Group();camera.add(dash);scene.add(camera);mesh(dash,0x1a2029,0,-.45,-.65,2,.46,.44);const steering=mesh(dash,rubber,-.21,-.25,-.45,1,1,1,new T.TorusGeometry(.148,.017,8,32));mesh(steering,0x343941,0,0,0,.29,.048,.03);const dial=mesh(dash,0x8af6df,.14,-.23,-.41,.3,.05,.01);
@@ -1569,7 +1639,7 @@ function spawnStreetTraffic(){
  const density=Number($('pickerTraffic').value);if(!density)return;
  // Kachiguda mix: mostly two-wheelers and autos, a city bus or two and few cars.
  const spacing=density===2?17:31,types=[5,14,8,6,0,7,14,5,10,9,14,8,1,6,14,7,10,5,13,14];
-  for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?(i>12?'#2c7a3a':'#b3262b'):paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
+  for(let i=0;i<(density===2?20:12);i++){const flow=i%2?1:-1,type=types[i%types.length],g=vehicle(type,type===13?'#ffffff':type===10?['#1c2e7a','#b3262b'][+(i>12)]:type===8?'#1e2124':type===6?['#7a5236','#5c6166','#b6babd'][i%3]:type===7?['#1e2124','#a3222c','#1e2124'][i%3]:type===5?['#b6babd','#1e2124','#eeeeea','#a3222c'][i%4]:type===9?'#6e1620':type<5?['#eeeeea','#b6babd','#eeeeea','#a3222c','#5c6166'][i%5]:paints[(i+1)%7],false,i+1,200+i,[3,7,13,17].includes(i));streetScene.add(g);
    g.visible=false;streetFleet.push({g,flow,d:floor(i/2)*spacing+(flow===1?14:9),speed:(density===2?4:6)+rand(i)*3,span:spacing*(density===2?10:6),v:0})}
 }
 // In free exploration AI follows the street graph, not a player route. Only join shared OSM vertices.
@@ -3406,6 +3476,11 @@ function sampleTrip(){if(!cityReady)return;selectPin(0);sample.forEach(v=>setPin
 $('fold').onclick=()=>{const folded=$('planner').classList.toggle('collapsed');$('fold').textContent=folded?'Show':'Hide'};
 $('searchPlace').onclick=()=>searchPlace();
 function localKey(text){return text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'').replaceAll('kacheguda','kachiguda').replaceAll('bazaar','bazar')}
+// Generated by tools/overture_places.py. Search and planner labels only, never entrances.
+const overturePlaces=[
+ {"name":"Domino's Pizza","kind":"pizza_restaurant","pos":[78.47013902,17.39236895],"id":"40e98cc2-851e-4063-8f45-261f3a6ff657","release":"2026-12-16.0","confidence":0.9998402664190531,"source":["PinMeTo","2026-12-10"],"openReportedBy":["PinMeTo","2026-12-10"],"license":"CDLA-Permissive-2.0"},
+ {"name":"Domino's Pizza","kind":"pizza_restaurant","pos":[78.49651986,17.38969111],"id":"f8112305-b969-40b7-99ef-464194f0b601","release":"2026-12-16.0","confidence":0.9997414103746414,"source":["meta","2026-12-07"],"openReportedBy":["PinMeTo","2026-12-10"],"license":"CDLA-Permissive-2.0"}
+];
 function localDirectory(data){
  if(data.directory)return data.directory;
  const entries=[];
@@ -3421,6 +3496,7 @@ function localDirectory(data){
   const center=points.reduce(([x,z],[u,v])=>[x+u/points.length,z+v/points.length],[0,0]);
   add(name,meta?.['name:te'],'building',center)
  }
+ for(const {name,kind,pos} of overturePlaces)entries.push({name,kind:kind.replaceAll('_',' '),pos,key:localKey(name),alias:'',overture:true});
  return data.directory=entries
 }
 function addLocalLabels(data){
@@ -3448,6 +3524,10 @@ async function searchPlace(online=false){
   matches.sort((a,b)=>rank(a)-rank(b));
   for(const p of matches.slice(0,12)){
    const button=document.createElement('button');button.textContent=p.name+' · '+p.kind;
+   if(p.overture){
+    const km=city.getCenter().distanceTo(maplibregl.LngLat.convert(p.pos))/1000;
+    button.textContent+=` · ${km.toFixed(1)} km from map centre · Overture (unverified)`
+   }
    button.onclick=()=>{setPin(p.pos,p.name);city.easeTo({center:p.pos,zoom:17,offset:mapOffset()})};results.append(button)
   }
   const more=document.createElement('button');more.textContent='Search online · Photon';more.onclick=()=>searchPlace(true);results.append(more);
@@ -3599,6 +3679,9 @@ async function planTrip(preset){
  }
 }
 function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+ if($('local').classList.contains('phone-ride'))setRideMenu(false);
+ syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
+ $('local').classList.toggle('free-ride',mode==='ride'&&trip.explore);$('local').classList.toggle('memory-ride',mode==='ride'&&trip.memory);$('local').classList.remove('stop-zone');
  if(crash)endCrash();
  releaseHorn();$('exploreMap').classList.remove('large');$('exploreMap').setAttribute('aria-expanded','false');
  if(mode!=='ride'){const tip=document.getElementById('rideTip');if(tip)tip.hidden=true}$('local').classList.toggle('roaming',!!trip?.roam&&mode==='ride');$('exploreMap').hidden=mode!=='ride';$('local').classList.toggle('exploring',mode==='ride');
@@ -3792,7 +3875,7 @@ $('swap').onchange=()=>{changeVehicle(+$('swap').value);$('swap').blur()};
 function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hidden=!r.explore;$('dismount').innerHTML=(r.walking?'Get in':'Walk')+'<span class="keyhint"> · F</span>';$('swap').disabled=r.walking;
  releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=(cycling()?'Bell':'Horn')+(coarse()?'':' · H');
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
- $('rideControls').querySelectorAll('.shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);$('holdBrake').before(b)}
+ $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneRideActions').append(b);b.textContent=d<0?'Gear −':'Gear +'}else $('holdBrake').before(b)}
 }
 function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
@@ -4128,7 +4211,7 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
  r.position=[r.points[0][0]+r.x/r.east,r.points[0][1]-r.z/111195];updateCrash(r,dt);
  const [tx,tz]=r.path.at(-1),remaining=hypot(tx-r.x,tz-r.z);
  if(!r.roam&&remaining<7&&abs(r.v)<.3&&r.travel>15){if(!r.explore)return finishRoute(r);$('arrivedAt').textContent=r.to||fields[1].value;$('score').textContent='You found it!';$('recap').textContent=`You travelled ${round(r.travel)} m on your own. The suggested route was ${round(r.length)} m.`;$('anotherRide').hidden=!r.id;routeScreen('arrived');fitTrip();return}
- updateDriveSound(r,dt);streetFrame();instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
+ updateDriveSound(r,dt);streetFrame();if(!phoneRideActive())instruments(r,r.travel,max(0,100-r.travel*.009));if(!r.loaded)return;
  r.refresh-=dt;if(r.refresh>0)return;r.refresh=.1;drawExploreMap(r,r.x,r.z);if(!r.roam)showLandmark(r.position);showRoughArea(r.position);
  streetHud(r);rideTips(r);
  if(r.roam){$('direction').textContent='';
@@ -4170,7 +4253,35 @@ save.tips??=true;
 const rideTip=document.createElement('div');rideTip.id='rideTip';rideTip.hidden=true;rideTip.setAttribute('role','status');
 rideTip.innerHTML='<span></span><button type="button">Hide tips</button>';$('local').append(rideTip);
 rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.hidden=true};
-$('moreControls').onclick=()=>{const open=$('guidance').classList.toggle('more');$('moreControls').setAttribute('aria-expanded',open);$('moreControls').blur()};
+const ridePhoneQuery=matchMedia('(pointer:coarse) and (max-width: 767px), (pointer:coarse) and (max-height: 500px)');
+function phoneRideActive(){return $('local').classList.contains('phone-ride')}
+function syncPhoneRide(){
+ const enabled=ridePhoneQuery.matches&&coarse(),wasPhone=phoneRideActive();
+ if(enabled===wasPhone)return;
+ setRideMenu(false);$('local').classList.toggle('phone-ride',enabled);
+ if(enabled){$('phoneRideActions').append($('cruise'),$('rideRestart'));$('moreControls').setAttribute('aria-label','Ride menu')}
+ else{$('holdGas').before($('cruise'));$('holdGas').after($('rideRestart'));$('moreControls').removeAttribute('aria-label')}
+}
+ridePhoneQuery.addEventListener('change',()=>{syncPhoneRide();if(state==='ride')controlMode()});
+function setRideMenu(open){
+ $('guidance').classList.toggle('more',open);$('moreControls').setAttribute('aria-expanded',open);
+ if(!phoneRideActive()||!open)return;
+ Object.assign(trip,{gas:false,brake:false,handbrake:false,left:false,right:false,drag:0});
+ if(gesture)stopGesture('',true);
+ releaseHorn();if(audio)volume.gain.value=wind.gain.value=0;
+ $('guidance').scrollTop=0;
+ for(const input of $('phoneRideSettings').querySelectorAll('[data-setting]'))input.checked=save[input.dataset.setting];
+}
+$('moreControls').onclick=()=>{setRideMenu(!$('guidance').classList.contains('more'));if(!phoneRideActive())$('moreControls').blur()};
+$('phoneMap').onclick=()=>{if(trip.loaded){setRideMenu(false);toggleMapSize()}};
+$('phoneRideSettings').onchange=e=>{
+ const key=e.target.dataset.setting;if(!['sound','voice'].includes(key))return;
+ save[key]=e.target.checked;
+ if(key==='voice'&&!save.voice)stopSpeech();
+ if(key==='sound'&&!save.sound)stopDialogue(false);
+ persist()
+};
+for(const id of ['quickDrag','quickCamera','gestureOptions'])$(id).addEventListener('click',()=>{if(state==='ride'&&phoneRideActive())setRideMenu(false)});
 function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
  return [
   free&&!r.walking&&(touch?'Tap ⋯ to switch to another vehicle':'Press V to switch vehicle'),
@@ -4182,7 +4293,7 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
   'Tap the mini-map to see more streets'
  ].filter(Boolean)}
 function rideTips(r){
- if(!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
+ if(phoneRideActive()||!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
  r.tipAt??=clock+14;
  if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;
  if(clock<r.tipAt)return;
@@ -4203,6 +4314,7 @@ function moveVehicle(r,x,z,h){const from={x:r.x,z:r.z,h:r.heading};releaseContac
 }
 function routeLabels(r,remaining){
  const next=r.turns[r.i],off=r.deviation>9,direction=off||r.memory?'':streetGuidance(r);
+ if(r.memory)$('local').classList.toggle('stop-zone',remaining<7);
  $('direction').textContent=remaining<7?'Destination · stop zone':r.memory?'Memory run':off?`${round(r.deviation)} m from the suggested route`:direction+' · '+max(0,round(next.at-r.d))+' m';
  $('feedback').textContent=r.exchange&&clock<r.impactUntil?r.exchange:'';
  if(!off&&!r.memory&&next&&r.spoken!==next.at&&next.at-r.d<65){speak(direction);r.spoken=next.at}
@@ -4236,7 +4348,7 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  if(e.code==='KeyH'||e.target===honk&&['Enter','Space'].includes(e.code))return soundHorn(e.code);
  if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
  if(walkKey){if(e.target.matches?.('select'))e.target.blur();return onFoot()}if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
- if(e.code==='Escape')return editTrip();if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
+ if(e.code==='Escape'){if(phoneRideActive()&&$('guidance').classList.contains('more'))return setRideMenu(false);return editTrip()}if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);
  if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(trip,e.code==='ArrowUp'?1:-1);
  if(e.code==='Space'){trip.handbrake=true;trip.auto=false;return}
@@ -4356,7 +4468,17 @@ function governFrames(ms){
 function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=now;clock+=dt;
  gestureFrame();
  toggleInstruments();if(state==='drive')instruments(player,travel,fuel);
- if(!$('local').hidden){if(state==='ride')driveTrip(dt);requestAnimationFrame(frame);return}
+ if(!$('local').hidden){if(state==='ride'){
+  const phone=phoneRideActive(),menuOpen=phone&&$('guidance').classList.contains('more');
+  if(!menuOpen||!trip.loaded||crash?.transport)driveTrip(dt);else streetFrame();
+  if(phone){const stopped=abs(trip.v)<.15&&!trip.gas&&!trip.brake&&!trip.auto;
+   $('local').classList.toggle('foot-access',trip.loaded&&trip.explore&&(trip.walking||stopped));
+   $('phoneMap').disabled=!trip.loaded;
+   const speed=$('phoneSpeed').firstElementChild,value=String(round(abs(trip.v)*3.6));if(speed.textContent!==value)speed.textContent=value;
+   if(menuOpen){const stats=$('phoneTripStats'),detail=`${trip.walking?'On foot':cycling()?'Bicycle':'Gear '+gearLabel(trip)} · Trip ${(trip.travel/1000).toFixed(2)} km · ODO ${(save.metres/1000).toFixed(2)} km`;
+    if(stats.textContent!==detail)stats.textContent=detail}
+  }
+ }requestAnimationFrame(frame);return}
  if(state==='drive'){for(let left=dt;left>0&&state==='drive';left-=1/60)step(min(left,1/60));if(state==='drive'){cameraPose(dt);if(clock>hudTime){updateHud();hudTime=clock+.11}}}
  else if(!mission){const p=car.position,a=.8+.25*sin(clock*.23),r=innerWidth<600?8.5:6.2;camera.position.set(p.x+r*cos(a),p.y+1.55,p.z+r*sin(a));let shift=innerWidth<600?0:min(2.35,innerWidth/innerHeight*1.44);camera.lookAt(p.x-shift*sin(a),p.y+(innerWidth<600?2.2:1),p.z+shift*cos(a))}
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0;horn.gain.value=on&&held('KeyH')?.055:0}

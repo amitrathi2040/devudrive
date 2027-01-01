@@ -50,6 +50,7 @@ async function setupRide(page, touch) {
   } else await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => trip.v > 0);
   if (touch) await session.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]}); else await page.keyboard.up('ArrowUp');
+  if(await page.locator('#local.phone-ride').count())await page.tap('#moreControls');
   await page.getByRole('button', {name:'Map', exact:true}).click();
   await page.getByRole('button', {name:'Menu', exact:true}).click();
   await page.selectOption('#rideTo', '-1');
@@ -60,6 +61,7 @@ async function setupRide(page, touch) {
   await page.evaluate(()=>{trip.blocked=true;trip.following=true;trip.offset=1;trip.refresh=0;driveTrip(0)});
   assert.equal(await page.textContent('#feedback'),'');
   assert.equal(await page.isVisible('#choices'),false);
+  if(await page.locator('#local.phone-ride').count())await page.tap('#moreControls');
   assert.equal(await page.isVisible('#road'),true);
   console.log('Setup, movement and return to free exploration passed', page.viewportSize());
 }

@@ -20,7 +20,8 @@ async function check(browser,mobile){
  if(process.argv.includes('--before')){await page.waitForTimeout(500);await shot('before');return}
  await page.waitForFunction(()=>dashboardMap.getAttribute('aria-label').includes('Kachiguda Station Road'));
  const map=page.locator('#exploreMap');assert.match(await map.getAttribute('aria-label'),/Kacheguda (railway|bus) station/i);
- const rect=await map.boundingBox();assert.ok(rect.y<16&&rect.x+rect.width>page.viewportSize().width-16);
+ const rect=await map.boundingBox();
+ if(mobile)assert.equal(rect,null,'phone map stays behind the menu');else assert.ok(rect.y<16&&rect.x+rect.width>page.viewportSize().width-16);
  await page.evaluate(()=>{noise();window.meter=audio.createAnalyser();meter.fftSize=1024;horn.connect(meter);window.peak=()=>{const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);return Math.max(...samples.map(Math.abs))}});
  // Walk, horn and gesture controls live behind the ⋯ button (#95).
  if(mobile)await page.locator('#moreControls').tap();
@@ -31,7 +32,8 @@ async function check(browser,mobile){
  await page.waitForFunction(()=>peak()<.001);
  await page.keyboard.down('h');await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.keyboard.up('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);
  await page.evaluate(()=>save.sound=false);await page.keyboard.down('h');assert.equal(await page.evaluate(()=>horn.gain.value),0);await page.keyboard.up('h');
-  await map.click();assert.equal(await map.getAttribute('aria-expanded'),'true');await shot(mobile?'phone-large':'large');
+  if(mobile)await page.locator('#phoneMap').tap();else await map.click();
+  assert.equal(await map.getAttribute('aria-expanded'),'true');await shot(mobile?'phone-large':'large');
   const target=await page.evaluate(()=>{
     const r=trip;
     for(const s of r.mapStreets){if(s.name||s.len<10)continue;
@@ -47,7 +49,7 @@ async function check(browser,mobile){
   await page.evaluate(()=>{trip.v=0;trip.contactUntil=clock+5;driveTrip(0)});
   const pose=()=>page.evaluate(()=>[trip.x,trip.z,trip.travel,damageLevel()]);
   const before=await pose();
-  if(mobile)await page.getByRole('button',{name:/Unstick/}).tap();else await page.keyboard.press('u');
+  if(mobile){await page.locator('#moreControls').tap();await page.getByRole('button',{name:/Unstick/}).tap()}else await page.keyboard.press('u');
   const after=await pose();assert.ok(Math.hypot(before[0]-after[0],before[1]-after[1])>.3);
   assert.deepEqual(before.slice(2),after.slice(2));
  console.log(mobile?'Phone':'Laptop',await map.getAttribute('aria-label'),'Horn signal, release, mute and map resume passed');assert.deepEqual(errors,[]);await page.close();

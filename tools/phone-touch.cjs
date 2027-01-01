@@ -40,6 +40,7 @@ const centre=(page,id)=>page.evaluate(id=>{const b=$(id).getBoundingClientRect()
   const menus=await page.evaluate(()=>['holdGas','holdBrake','roadWheel','cruise','moreControls'].map(id=>{const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});$(id).dispatchEvent(e);return e.defaultPrevented}));
   assert(menus.every(Boolean),`contextmenu blocked: ${menus}`);
   // Keyboard letters are hidden on touch screens.
+  await page.locator('#dismount').waitFor();
   await page.click('#moreControls');
   const hint=await page.evaluate(()=>({walk:$('dismount').innerText.trim(),shown:[...document.querySelectorAll('.keyhint')].some(e=>e.offsetParent)}));
   assert.equal(hint.walk,'Walk');assert(!hint.shown,'no visible key hints on touch');

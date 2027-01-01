@@ -34,6 +34,42 @@ The garage and traffic use Indian-market size classes. The names describe the cl
 
 Dimensions in mm. Only these specification facts were used. Glasshouse, roofline, lamp and grille shapes are inferred to separate the silhouettes: the hatch has blacked-out pillars and a dropping roof, the tallboy is upright with tall rear lamps, the SUV has roof rails and cladding, and the sedan has a short boot. The commuter motorcycle reuses the measured Shine layout stretched to its wheelbase, adding a headlamp cowl, side panels, tank stripes, a grab rail and a sari guard. The 350 has a round nacelle with pilot lamps, teardrop tank, sprung saddle, deep mudguards and a long silencer. The family scooter adds a chrome apron garnish, two-tone inner panel and backrest to the Activa layout.
 
-The auto-rickshaw is yellow with a black or a green canopy, has a single front wheel and carries a seated driver. The 9.6 m city bus is red or green with a cream belt, kerbside doors on the left and an amber KACHIGUDA/కాచిగూడ destination board. Liveries are generic; no operator name or mark is drawn. In Explore, buses pull up at mapped bus stops ahead and wait six seconds.
+The auto-rickshaw follows Hyderabad street photos: a yellow body, or green with a yellow bumper for CNG, under a black canopy with a patterned front band. It has a narrow upright front fascia with a black centre panel and twin round lamps, a black front mudguard, a rear grille panel, vertical tail lamps and a small rear canopy window. The 9.6 m city bus has a white upper body and roof dome. Metro Express buses are navy below with pink stripes and slashes; ordinary buses are red below with a cream belt. Both have round headlamps, kerbside doors on the left and an amber `218 KOTI`/కోఠి route board. Livery colours are original; there is no operator logo.
 
 Street traffic is about half two-wheelers and a quarter autos, plus up to two buses and a few cars. Each vehicle's static parts are merged per material: at the station start with heavy traffic, the 20-vehicle fleet drops from 1869 to 556 draw calls, while triangles rise from 120k to 150k. The player hatch drops from 137 meshes to 40. Plates use fictional `TG` registrations with four digits. Parked kerbside two-wheelers and cars are still block-built static scenery. Independent recognition (#13), driver view, steering articulation and phone frame timing on physical devices remain open.
+
+### Reference photos
+
+Each model was checked side by side against a freely licensed Wikimedia Commons photo. The photos are not bundled in the game. They appear, with credit, only in the review sheets under `docs/review/vehicles-7/ref-*.jpg`. Those sheets are derivatives shared under CC BY-SA 4.0.
+
+Details taken from the photos:
+- Front plates sit low on the bumper, below the grille.
+- Swift-class: wide black hexagonal grille and fog-lamp pockets.
+- Dzire-class: chrome-framed grille with fog lamps.
+- WagonR-class: tall D-pillar tail lamps.
+- Alto K10-class: wide black bumper grille.
+- Creta-class: large chrome-framed dark grille, slim DRLs above the lamps and a full-width tail bar.
+- Activa-class: red piping on the floor mat.
+- Shine-class: red and grey sweeps.
+- Splendor-class: blue and red tank stripes.
+- Classic-class: plain cream tank panel.
+
+Traffic paints lean toward the common colours on Hyderabad roads: white, silver and grey cars, black Splendors, bronze or grey Jupiters and maroon Classics. Badges, names and lettering in the photos were deliberately not reproduced.
+
+| Vehicle | Commons file | Author | Licence |
+| --- | --- | --- | --- |
+| Auto, front | [Auto rickshaw at Hyatt Hyderabad Gachibowli.jpg](https://commons.wikimedia.org/wiki/File:Auto_rickshaw_at_Hyatt_Hyderabad_Gachibowli.jpg) | Wasiul Bahar | CC BY-SA 4.0 |
+| CNG auto, rear | [Auto rickshaw at Hyderabad.jpg](https://commons.wikimedia.org/wiki/File:Auto_rickshaw_at_Hyderabad.jpg) | Wasiul Bahar | CC BY-SA 4.0 |
+| Metro Express bus | [TSRTC's Metro Express bus.JPG](https://commons.wikimedia.org/wiki/File:TSRTC's_Metro_Express_bus.JPG) | LOVEofZ | CC BY-SA 4.0 |
+| Metro Express livery | [TSRTC Metro Express bus RHS.png](https://commons.wikimedia.org/wiki/File:TSRTC_Metro_Express_bus_RHS.png) | LOVEofZ | CC BY-SA 4.0 |
+| Swift-class | [2019 Suzuki Swift Attitude Dualjet 1.2 Front.jpg](https://commons.wikimedia.org/wiki/File:2019_Suzuki_Swift_Attitude_Dualjet_1.2_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Dzire-class | [Maruti Suzuki Dzire VXi VVT (front).JPG](https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Dzire_VXi_VVT_(front).JPG) | Biswarup Ganguly | CC BY 3.0 |
+| WagonR-class | [Maruti Wagon R 2019 (rear).png](https://commons.wikimedia.org/wiki/File:Maruti_Wagon_R_2019_(rear).png) | Agratsa | CC BY-SA 4.0 |
+| Alto K10-class | [Maruti Suzuki Alto K10 - front.jpg](https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Alto_K10_-_front.jpg) | Vis M | CC BY-SA 4.0 |
+| Creta-class | [2021 Hyundai Creta SX(O) CRDi (India) front view.jpg](https://commons.wikimedia.org/wiki/File:2021_Hyundai_Creta_SX(O)_CRDi_(India)_front_view.jpg) | Dairokkan9 | CC BY-SA 4.0 |
+| Creta-class, rear | [2021 Hyundai Creta SX(O) CRDi (India) rear view.jpg](https://commons.wikimedia.org/wiki/File:2021_Hyundai_Creta_SX(O)_CRDi_(India)_rear_view.jpg) | Dairokkan9 | CC BY-SA 4.0 |
+| Activa-class | [Honda Activa 6G.jpg](https://commons.wikimedia.org/wiki/File:Honda_Activa_6G.jpg) | Alka | CC BY-SA 4.0 |
+| Shine-class | [Honda Shine.JPG](https://commons.wikimedia.org/wiki/File:Honda_Shine.JPG) | Perumalnadar | CC0 |
+| Splendor-class | [Hero Splendor Plus i3s and IBS 2018.jpg](https://commons.wikimedia.org/wiki/File:Hero_Splendor_Plus_i3s_and_IBS_2018.jpg) | Sonachalam 2k Ramalingame | CC BY-SA 4.0 |
+| Jupiter-class | [TVS Jupiter Scooter.jpg](https://commons.wikimedia.org/wiki/File:TVS_Jupiter_Scooter.jpg) | SnapMeUp | CC BY 4.0 |
+| Classic 350-class | [Royal Enfield Classic 350 SideView.JPG](https://commons.wikimedia.org/wiki/File:Royal_Enfield_Classic_350_SideView.JPG) | Tirthrajnbarot | CC BY-SA 3.0 |

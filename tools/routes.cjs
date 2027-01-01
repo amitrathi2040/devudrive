@@ -303,7 +303,11 @@ async function test(page, touch = false) {
   assert.deepEqual(await page.evaluate(()=>trip.points),alternate);
   await page.getByRole('button',{name:'Memory run',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>[trip.memory,trip.points]),[true,alternate]);
+  await page.waitForFunction(()=>{if(trip&&!trip.loaded)driveTrip(0);return state==='ride'&&trip?.loaded},null,{timeout:60000});
   await page.getByRole('button',{name:'Map',exact:true}).click();
+  assert(await page.locator('#backToRide').isVisible(),'Map offers Back to ride for the paused planned ride');
+  await page.selectOption('#carRoutes', '0');
+  assert.deepEqual(await page.evaluate(()=>[$('backToRide').hidden,trip.points.length]),[true,2],'switching the car route drops Back to ride for the discarded ride (#352)');
   await page.getByText('Plan return drive').click();
   await page.click('#plannerReview summary');
   assert.match(await page.innerText('#plannerReview'), /Start · Return/);

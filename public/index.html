@@ -448,7 +448,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
    <p>Mark only potholes you have seen. Your pins stay on this browser for 30 days. Missing reports do not mean a road is clear.</p>
    <label>Impact<select id="holeSeverity"><option value="minor">Minor</option><option value="major" selected>Major</option><option value="severe">Severe</option></select></label>
    <button id="addHole">Mark pothole</button><p id="holeNote" role="status"></p><div id="holeList"></div></details>
-  <header><b>Plan your drive</b><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
+  <header><b>Plan your drive</b><button id="backToRide" class="primary" hidden onclick="backToRide()">Back to ride</button><button id="fold">Hide</button><button onclick="leaveCity()">Menu</button></header>
   <button id="changeCity" onclick="openCity()"><span id="cityName"></span><span>Change map ↗</span></button>
   <select id="region" hidden aria-label="Selected city"><option>Hyderabad · Kachiguda</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi</option><option>Other · search anywhere</option></select>
   <button class="primary" id="schoolTrip" hidden onclick="schoolRun()">Home → School</button>
@@ -4186,7 +4186,7 @@ function schoolRun(){return savedRun('School')}
 function savedRun(place){const a=favorite('Home'),b=favorite(place);if(!a||!b)return;usePlace(a,0);selectPin(1);setPin(b.pos,b.name);return planTrip()}
 function selectPin(i){stopMarking();activePin=i;picking=false;placing=false;closeFavorite();searchRequest?.abort();$('results').replaceChildren();$('searchPlace').textContent=i?'Search destination':'Search start';$('startMap').className=$('endMap').className='';if(city)city.getCanvas().style.cursor=''}
 function pickMap(i){if(!cityReady)return;selectPin(i);picking=true;$(i?'endMap':'startMap').className='on';city.getCanvas().style.cursor='crosshair';statusText(i?'Tap the destination street.':'Tap your starting street.')}
-function clearRoute(){routeRequest?.abort();trip=null;$('tripPreview').hidden=true;$('carRouteChoice').hidden=true;$('carRoutes').onchange=null;$('carRoutes').replaceChildren();markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
+function clearRoute(){routeRequest?.abort();trip=null;syncBackToRide();$('tripPreview').hidden=true;$('carRouteChoice').hidden=true;$('carRoutes').onchange=null;$('carRoutes').replaceChildren();markers.forEach((m,i)=>{if(pins[i])m.setLngLat(pins[i][0])});city?.getSource('practice')?.setData({type:'FeatureCollection',features:[]})}
 function changeRegion(){if(!cityReady)return;clearRoute();pins=[];selectPin(0);markers.forEach(m=>m.remove());markers=[];fields.forEach(f=>f.value='');const index=$('region').selectedIndex;$('cityName').textContent=atlasCities[index][0];$('example').hidden=index!==0;city.jumpTo({center:regions[index],zoom:index===5?4:index===0?15:12,pitch:0,bearing:0});changeRouteMode();statusText('Choose your starting point.');const a=favorite('Home');if(a?.region===index)usePlace(a,0)}
 $('region').onchange=changeRegion;
 fields.forEach((f,i)=>{f.onfocus=()=>selectPin(i);f.oninput=()=>{clearRoute();pins[i]=null;selectPin(i);markers[i]?.remove();statusText('Press Return to find this place.')};f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}}});
@@ -4292,7 +4292,7 @@ function showCarPlans(data){
  }
  if(!plans.length)throw Error('Place the pins farther apart.');
  const select=$('carRoutes'),snap=data.waypoints.map(w=>round(w.distance));
- const show=i=>{trip={...plans[i]};reviewPlan(trip);
+ const show=i=>{trip={...plans[i]};syncBackToRide();reviewPlan(trip);
   city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
   statusText(`${(trip.distance/1000).toFixed(2)} km · ${trip.turns.filter(t=>t.ask).length} decisions · start and finish adjusted ${snap[0]} m / ${snap[1]} m to road`);
   fitTrip()
@@ -4405,7 +4405,7 @@ async function planTrip(preset){
   if(routeRequest===req&&state==='plan'&&!trip){$('rideLoading').hidden=true;$('planner').hidden=false;$('routeMode').scrollIntoView({block:'start'})}
  }
 }
-function routeScreen(mode){state=mode;if(mode==='arrived'&&save.lastRide&&trip?.from===save.lastRide.from&&trip?.to===save.lastRide.to){delete save.lastRide;persist()}for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+function routeScreen(mode){state=mode;syncBackToRide();if(mode==='arrived'&&save.lastRide&&trip?.from===save.lastRide.from&&trip?.to===save.lastRide.to){delete save.lastRide;persist()}for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
  clearTimeout(phoneSurfaceTimer);phoneSurfaceKey='';phoneSurfaceNext=0;$('phoneSurfaceNotice').replaceChildren();
  if($('local').classList.contains('phone-ride'))setRideMenu(false);
  syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
@@ -4516,8 +4516,12 @@ function inspectStreet(pos){
 function centerRoam(){streetSuggestions.select(null);$('inspectPlace').textContent='Tap a street to learn its name. The blue pin is where you paused.';city.jumpTo({center:trip.position,zoom:16.5,pitch:0,bearing:0})}
 function resumeRoam(){positionMarker?.remove();$('roamPanel').hidden=true;routeScreen('ride');trip.tilePos=null;trip.refresh=0;noise()}
 function endRoam(rides){positionMarker?.remove();$('roamPanel').hidden=true;trip=null;if(rides){defaultStart();showRides()}else leaveCity()}
-function editTrip(){if(!cityReady)return;const r=trip;routeScreen('plan');if(!r?.roam){fitTrip();return}
- Object.assign(r,{gas:false,brake:false,left:false,right:false,auto:false,v:0,drag:0,steer:0});$('planner').hidden=true;$('roamPanel').hidden=false;
+// A guided route ride paused on the map can be continued until another trip is planned (#352).
+let pausedRide=null;
+function syncBackToRide(){const b=document.getElementById('backToRide');if(b)b.hidden=!(state==='plan'&&pausedRide&&trip===pausedRide&&trip.loaded)}
+function backToRide(){if(state!=='plan'||trip!==pausedRide||!trip?.loaded)return syncBackToRide();pausedRide=null;routeScreen('ride');trip.tilePos=null;trip.refresh=0;noise()}
+function editTrip(){if(!cityReady)return;const r=trip,riding=state==='ride'&&r?.loaded;if(state==='ride'&&r)Object.assign(r,{gas:false,brake:false,left:false,right:false,auto:false,handbrake:false,v:0,drag:0,steer:0});
+ pausedRide=riding&&!r.roam?r:null;routeScreen('plan');if(!r?.roam){fitTrip();if(pausedRide)$('backToRide').focus();return}$('planner').hidden=true;$('roamPanel').hidden=false;
  $('hereLabel').textContent=$('road').textContent;const el=document.createElement('div');el.className='pin here';el.textContent='You';positionMarker=new maplibregl.Marker({element:el}).setLngLat(r.position).addTo(city);centerRoam()
 }
 const mobility=document.createElement('div');mobility.id='mobility';$('guidance').append(mobility);
@@ -5242,7 +5246,7 @@ roadWheel.onpointermove=e=>{if(trip&&state==='ride'&&roadWheel.hasPointerCapture
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
-window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(state!=='ride')return;
+window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(!$('backToRide').hidden&&!$('planner').hidden&&(e.code==='KeyM'||e.code==='Escape')&&$('atlas').hidden&&!e.composedPath().includes($('atlas'))&&!e.target.matches?.('input,textarea,select')){e.preventDefault();if(!e.repeat)backToRide();return}if(state!=='ride')return;
  if(e.key==='Tab'||e.target.isContentEditable||e.target.matches?.('input,textarea'))return;
  if(e.target===$('mapSize')&&['Space','Enter'].includes(e.code))return;
  const walkKey=e.code==='KeyF'||e.key==='f'||e.key==='F';

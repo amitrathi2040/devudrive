@@ -10,7 +10,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: site-${{ github.ref }}
+  # PR runs share a per-PR group with preview-cleanup.yml and never queue behind or displace production.
+  group: site-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: false
 jobs:
   check:
@@ -20,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs && node --test tools/publish-release.test.cjs
+      - run: node --check preview.cjs && node --check public/pwa.js && node --check public/sw.js && node tools/check.cjs && node --test tools/publish-release.test.cjs tools/preview-comment.test.cjs
   python-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,6 +64,55 @@ jobs:
             done
             cmp "public/$file" "$RUNNER_TEMP/$file"
           done
+  preview:
+    needs: [check, python-tests]
+    # Forks and Dependabot receive no deploy token, so they get no preview.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version the offline cache for this preview build
+        run: |
+          node -e 'const fs = require("node:fs"); const path = "public/sw.js"; const parts = fs.readFileSync(path, "utf8").split("__DEVU_RELEASE__"); if (parts.length !== 2 || !/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA)) throw Error("Invalid service worker release stamp"); fs.writeFileSync(path, parts.join(process.env.GITHUB_SHA))'
+      - id: deploy
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1 branch head (2024); the same-named v1 tag is a stale 2021 commit, so keep this SHA rather than @v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: public
+          output_location: ''
+          production_branch: main
+          skip_app_build: true
+          skip_api_build: true
+      - name: Verify the preview serves this build
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          case "$PREVIEW_URL" in https://*.azurestaticapps.net|https://*.azurestaticapps.net/) ;; *) echo "Unexpected preview URL" >&2; exit 1;; esac
+          for file in index.html kachiguda.json sw.js manifest.webmanifest; do
+            for attempt in {1..8}; do
+              if curl -fsSL --max-time 30 "${PREVIEW_URL%/}/$file?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/$file" && cmp "public/$file" "$RUNNER_TEMP/$file"; then break; fi
+              sleep 8
+            done
+            cmp "public/$file" "$RUNNER_TEMP/$file"
+          done
+      - name: Post or update the preview link on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_STATE: ready
+          PREVIEW_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: node tools/preview-comment.cjs
   release:
     needs: production
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

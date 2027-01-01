@@ -10,7 +10,7 @@ async function check(browser, mobile) {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   assert.deepEqual(errors, []);
-  const count = await page.evaluate(() => {
+  const count = await page.evaluate(mobile => {
     const check = (ok, label) => { if (!ok) throw Error(label); };
     save.dialogue = 'off';
     // This synthetic trip has no route. Don't tick it between leaving and reopening the workshop.
@@ -35,13 +35,13 @@ async function check(browser, mobile) {
         check(!moveVehicle(r,-1.5,-22,0),'Both endpoints clear; the interval crosses the scooter.');
         check(r.d===10 && r.v===0 && t.g.visible && t.g.position.z===-16, `${id} ${name} pass-through`);
         const n=damageLevel();
-        check(n===round(4+2.4*hypot(v*sin(h),12-v*cos(h))) && streetCar.userData.scuffs.visible, `${id} ${name} damage`);
+        check(mobile?n===0&&!streetCar.userData.scuffs:n===round(4+2.4*hypot(v*sin(h),12-v*cos(h))) && streetCar.userData.scuffs.visible, `${id} ${name} damage`);
         check(bursts===previous+1, 'impact source');
         clock+=6;r.v=12;releaseContacts(streetCar,vehiclePose(streetCar),streetFleet);moveVehicle(r,-1.5,-22,0);
         check(damageLevel()===n && bursts===previous+1, 'repeat impact');
         releaseContacts(streetCar,{x:-1.5,z:-8,h:0},streetFleet);
         r.v=3;moveVehicle(r,-1.5,-22,0);
-        check(damageLevel()===n+11, 'new impact after separation');
+        check(damageLevel()===(mobile?0:n+11), 'new impact after separation');
       }
       r.x=1.8;r.z=-10;
       check(moveVehicle(r,1.8,-22,0),'Clear adjacent lane must allow passing');
@@ -81,7 +81,7 @@ async function check(browser, mobile) {
     check(near.contactCar===streetCar && !far.contactCar && far.v===15,'first scooter gets the contact, regardless of fleet order');
     check(r.z===0 && near.g.position.z===-reach-.3 && far.g.position.z===-reach-2.7,'impact must not relocate either scooter');
     r.v=30;moveVehicle(r,0,-3,0);
-    check(bursts===before+1 && damageLevel()===round(4+2.4*27),'repeated push does not damage the car twice');
+    check(bursts===before+1 && damageLevel()===(mobile?0:round(4+2.4*27)),'repeated push does not damage the car twice');
     removeCar(streetCar);removeCar(near.g);removeCar(far.g);
     save.model=repairModel;streetCar=repairCar;applyDamage(streetCar);
     streetFleet=[t];
@@ -93,10 +93,14 @@ async function check(browser, mobile) {
     save.model=10;streetCar=selectedVehicle();applyDamage(streetCar);
     // The contact fixture has no renderable district when the workshop returns to the ride.
     driveTrip=()=>{};
-    save.repairGame=true;state='ride';serviceVehicle();finishRepair();check(state==='repair','early exit');
+    save.repairGame=true;state='ride';serviceVehicle();finishRepair();check(state===(mobile?'ride':'repair'),'workshop access');
     return models.length;
-  });
-  const press=async selector=>mobile?page.tap(selector):page.click(selector);
+  },mobile);
+  if(mobile){
+    assert.deepEqual(errors,[]);await page.close();
+    return `Phone: ${count} models, contact order and audio without scuffs or workshop`;
+  }
+  const press=selector=>page.click(selector);
   const damage=await page.evaluate(()=>damageLevel());
   await press('[data-bolt="2"]');assert.equal(await page.evaluate(()=>job.errors),1);
   // Reopen in the same click: this synthetic contact fixture has no route for a ride frame.
@@ -105,9 +109,9 @@ async function check(browser, mobile) {
     serviceVehicle();
   },{once:true}));
   await press('#leaveShop');assert.equal(await page.evaluate(()=>damageLevel()),damage);
-  for(let n=1;n<=3;n++)if(mobile)await press(`[data-bolt="${n}"]`);else await page.keyboard.press(String(n));
+  for(let n=1;n<=3;n++)await page.keyboard.press(String(n));
   await press('#bench button:text("Lock")');assert.equal(await page.evaluate(()=>job.stage),1);
-  for(let n=0;n<6;n++)if(mobile)await press('#bench button:text("Pump")');else await page.keyboard.press('ArrowUp');
+  for(let n=0;n<6;n++)await page.keyboard.press('ArrowUp');
   await press('#bench button:text("Lock")');
   while(await page.locator('#patches button:enabled').count())await press('#patches button:enabled');
   await page.waitForFunction(() => !$('repairDone').disabled);
@@ -118,14 +122,20 @@ async function check(browser, mobile) {
   }),true);
   assert.deepEqual(errors, []);
   await page.close();
-  return `${mobile?'Mobile emulation':'Desktop'}: ${count} models, moving two-target sweep, contact order, scuffs, audio and saved workshop repair`;
+  return `Desktop: ${count} models, moving two-target sweep, contact order, scuffs, audio and saved workshop repair`;
 }
 
 async function quickRepair(browser,mobile){
   const page=await browser.newPage({hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.getByRole('button',{name:/Start ride/}).click();
+  if(mobile){
+    await page.evaluate(()=>{save.damage={0:81,5:17,7:46};save.repairGame=true;persist();settings()});
+    assert.equal(await page.getByRole('button',{name:/repair/i}).count(),0);
+    await page.reload();
+  }
+  const start=page.getByRole('button',{name:/Start ride/});
+  if(mobile)await start.tap();else await start.click();
   await page.waitForFunction(()=>trip?.loaded&&trip.mapStreets.length);
   for(const model of [7,0]){
     await page.evaluate(id=>{
@@ -134,16 +144,22 @@ async function quickRepair(browser,mobile){
       save.damage[5]=17;
       const t=streetFleet[0];t.v=0;trip.impactUntil=0;trip.v=10;mappedImpact(t);
     },model);
-    await page.waitForFunction(()=>crash?.smoke.some(m=>m.material.opacity>0)&&damageLevel()>0);
+    await page.waitForFunction(()=>crash?.smoke.some(m=>m.material.opacity>0));
+    const pose=()=>page.evaluate(()=>[trip.started,trip.x,trip.z,trip.heading,trip.travel]);
+    const before=await pose();
+    await page.keyboard.press(model===7?'r':'g');
+    if(!mobile)assert(await page.evaluate(()=>!damageLevel()&&!crash));
+    await page.keyboard.press('r');
+    assert.deepEqual(await pose(),before);
     if(mobile){
+      assert(await page.evaluate(()=>!!crash&&!trip.v&&!damageLevel()&&!streetCar.userData.scuffs&&$('repair').hidden&&$('workshop').hidden));
+      await page.tap('#skipCrash');
       const menu=page.getByRole('button',{name:'Ride menu'});
-      const repair=page.getByRole('button',{name:/^\d+% damage · Repair$/});
-      assert.equal(await menu.getAttribute('aria-expanded'),'false');
-      assert.equal(await repair.isVisible(),false);
       await menu.tap();
-      await repair.tap();
-      if(await menu.getAttribute('aria-expanded')==='true')await menu.tap();
-    }else await page.keyboard.press('g');
+      assert.equal(await page.getByRole('button',{name:/repair/i}).count(),0);
+      await menu.tap();
+      continue;
+    }
     await page.waitForFunction(()=>!$('repairNotice').hidden,null,{timeout:3000});
     assert.deepEqual(await page.evaluate(()=>{
       const saved=JSON.parse(localStorage.getItem(storage)).damage;
@@ -153,9 +169,9 @@ async function quickRepair(browser,mobile){
     assert.equal(await page.evaluate(()=>crashGroup.children.length),0);
   }
   await page.reload();
-  assert.deepEqual(await page.evaluate(()=>[save.damage[7],save.damage[0],save.damage[5]]),[0,0,17]);
+  assert.deepEqual(await page.evaluate(()=>[save.damage[7],save.damage[0],save.damage[5]]),mobile?[46,81,17]:[0,0,17]);
   assert.deepEqual(errors,[]);await page.close();
-  return `${mobile?'Touch Ride menu':'Keyboard'}: mapped car/motorcycle repair cleared crash smoke and survived reload`;
+  return mobile?'Touch: skip, hidden repair and desktop wear preserved after reload':'Keyboard R/G: mapped repair in place, smoke cleared and saved';
 }
 
 async function slowGrid(browser,mobile){
@@ -178,7 +194,7 @@ async function slowGrid(browser,mobile){
       cb(performance.now());
       const stats=slowRun;
       stats.frames++;
-      if(state!=='drive'||!damageLevel())return;
+      if(stats.done||state!=='drive'||(!stats.firstHit&&lead.contactCar!==car))return;
       const gap=lead.x-player.x;
       const obstacle=[lead,rear].find(t=>t.g.visible&&touches(car.position.x,car.position.z,-car.rotation.y,car.userData,t.g));
       if(obstacle||gap<=0)throw Error('slow grid: vehicle overlap');
@@ -187,10 +203,17 @@ async function slowGrid(browser,mobile){
     },125):schedule(cb);
   },mobile?10:0);
   await page.waitForFunction(()=>slowRun.firstHit&&slowRun.frames>=slowRun.firstHit+8);
-  const hit=await page.evaluate(()=>slowRun.damaged);
-  assert(hit>0);
-  if(mobile)await page.getByRole('button',{name:/\d+% · Repair/}).tap();else await page.keyboard.press('g');
-  await page.waitForFunction(()=>state==='drive'&&player.v===0&&damageLevel()===0&&!car.userData.scuffs.visible);
+  const hit=await page.evaluate(()=>{slowRun.done=true;return slowRun.damaged});
+  assert(mobile?hit===0:hit>0);
+  await page.keyboard.press('r');
+  assert(await page.evaluate(()=>state==='drive'&&player.v===0&&!damageLevel()&&!car.userData.scuffs?.visible));
+  await page.getByRole('button',{name:/repair/i}).waitFor({state:'hidden'});
+  await page.evaluate(()=>{start(0);damageVehicle(car,10)});
+  assert.equal(await page.evaluate(()=>damageLevel()),mobile?0:28);
+  await page.keyboard.press('r');
+  assert.deepEqual(await page.evaluate(()=>[player.gear,damageLevel()]),[1,0]);
+  await page.keyboard.press('b');assert.equal(await page.evaluate(()=>player.gear),-1);
+  await page.keyboard.press('f');assert.equal(await page.evaluate(()=>player.gear),1);
   await page.reload();
   assert.deepEqual(await page.evaluate(()=>[save.damage[save.model],save.damage[5]]),[0,17]);
   assert.deepEqual(errors,[]);await page.close();

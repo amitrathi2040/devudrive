@@ -376,7 +376,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
 <canvas id="world"></canvas><canvas id="rain"></canvas>
-<div id="hud" hidden><div id="nav" class="badge"><small id="goal"></small><b id="turn"></b><canvas id="map" width="560" height="270"></canvas><span id="eta"></span></div><div id="tools" class="row"></div><div id="speed" class="badge"></div><div id="keys" class="badge">WASD / arrows · Space brake · R reverse · F drive · C view · Esc pause</div><div id="coach" class="badge" hidden></div><div id="touch" hidden></div><div id="rear"></div></div>
+<div id="hud" hidden><div id="nav" class="badge"><small id="goal"></small><b id="turn"></b><canvas id="map" width="560" height="270"></canvas><span id="eta"></span></div><div id="tools" class="row"></div><div id="speed" class="badge"></div><div id="keys" class="badge">WASD / arrows · Space brake · B reverse · F drive · C view · Esc pause</div><div id="coach" class="badge" hidden></div><div id="touch" hidden></div><div id="rear"></div></div>
 <main id="menu"><h2>Loading Devu Drive…</h2></main><div hidden id="error"></div>
 <script>function fail(s){const e=document.getElementById('error');e.hidden=false;e.textContent=s}window.onerror=(msg,url,line)=>fail(msg+' • line '+line)</script>
 <style>#menu #error{position:static;background:none;padding:0;color:#c5d1de;line-height:1.55}</style>
@@ -618,7 +618,7 @@ const S=240, X=15*S,Z=9*S, bend=z=>z>=480?0:16*(1-cos(PI*z/60)),height=z=>z>=480
 const point=(x,z,y=0)=>new V(x+bend(z),height(z)+y,z),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),node=id=>({x:id%16*S,z:floor(id/16)*S});
 const ids=[102,103,87,86,85,104,127,149,6,16],pool=Array.from({length:160},(_,i)=>i).filter(i=>!ids.includes(i));
 while(pool.length)ids.push(pool.splice((ids.length*73+11)%pool.length,1)[0]);
-const tasks=[['Smooth start','Accelerate gently and stop in the green bay.'],['Speed control','Stay below the posted limit for a clean run.'],['Signal practice','Use Q or E before changing direction.'],['Precision braking','Stop within 3 m of the bay centre.'],['Crosswalk watch','Stop behind the stripes while pedestrians cross.'],['Lane discipline','Keep left of the centre line.'],['Night shift','Headlights are automatic. Watch the road edges and crossings.'],['Wet handling','Brake early on wet pavement.'],['Hill control','Use short braking inputs on descents.'],['Endurance','Finish with fuel in reserve.'],['Parallel park','Stop in the bay facing along the kerb.'],['Reverse park','Select R at rest and back into the green bay.'],['Emergency stop','Brake firmly from 25 km/h to rest once en route.'],['Clean overtake','Pass slow traffic with clearance. Signal first.'],['Traffic signals','Wait behind the crossing until green.'],['Express run','Beat the target time shown under the map.'],['Fog patrol','Use lights and keep a safe following distance.'],['Roundabout','Go clockwise and give way to traffic already on the roundabout.'],['Lane change','Signal and return to the left after passing.'],['Final assessment','Finish with no instructor faults for full marks.']];
+const tasks=[['Smooth start','Accelerate gently and stop in the green bay.'],['Speed control','Stay below the posted limit for a clean run.'],['Signal practice','Use Q or E before changing direction.'],['Precision braking','Stop within 3 m of the bay centre.'],['Crosswalk watch','Stop behind the stripes while pedestrians cross.'],['Lane discipline','Keep left of the centre line.'],['Night shift','Headlights are automatic. Watch the road edges and crossings.'],['Wet handling','Brake early on wet pavement.'],['Hill control','Use short braking inputs on descents.'],['Endurance','Finish with fuel in reserve.'],['Parallel park','Stop in the bay facing along the kerb.'],['Reverse park','At rest, press B or hold Brake again to back into the green bay.'],['Emergency stop','Brake firmly from 25 km/h to rest once en route.'],['Clean overtake','Pass slow traffic with clearance. Signal first.'],['Traffic signals','Wait behind the crossing until green.'],['Express run','Beat the target time shown under the map.'],['Fog patrol','Use lights and keep a safe following distance.'],['Roundabout','Go clockwise and give way to traffic already on the roundabout.'],['Lane change','Signal and return to the left after passing.'],['Final assessment','Finish with no instructor faults for full marks.']];
 const missions=places.map((name,i)=>{
  const n=node(ids[i]),chapter=floor(i/40),task=(i+chapter*7)%20;
  let start=node(ids[(i+159)%160]);
@@ -2043,17 +2043,18 @@ function trafficBlocked(t,r,before){const g=t.g,to=vehiclePose(g),from=before.vi
  return !!fleetHit(g,from,streetFleet,to)
 }
 save.damage??={};let repairState;
-const damageLevel=()=>save.damage[save.model]||0;
-function applyDamage(g){if(!g)return;const n=damageLevel(),m=g.userData;
+// Handheld play ignores desktop wear even when the touch-controls preference is off.
+const damageLevel=()=>handheld?0:save.damage[save.model]||0;
+function applyDamage(g){if(handheld||!g)return;const n=damageLevel(),m=g.userData;
  m.body.color.set(paints[save.paint]).multiplyScalar(1-n*.004);
  if(!m.scuffs){const group=m.scuffs=new T.Group();g.add(group);
   for(let i=0;i<9;i++){const side=i%2?1:-1;const mark=mesh(group,i%3?0x352d2b:0xafa99e,side*m.w*(.1+.026*i),.53+i*.034,m.d*.5+.025,.12+i*.011,.018,.016);mark.rotation.z=.33*side}
   for(const s of [-1,1])mesh(group,0x3b3230,s*m.w*.48,.57,.2,.05,.16,m.d*.28,ball);
  }
  m.scuffs.children.forEach((o,i)=>o.visible=n>i*8);m.scuffs.visible=n>0;
- const repair=$('repair');repair.hidden=n===0;repair.textContent=`${n}% damage · Repair`;
+ const repair=$('repair');repair.hidden=n===0;repair.textContent=`${n}% damage · Repair (R)`;
 }
-function damageVehicle(g,speed){if(speed<.55||damageLevel()>=100)return;save.damage[save.model]=min(100,damageLevel()+round(4+speed*2.4));applyDamage(g);persist()}
+function damageVehicle(g,speed){if(handheld||speed<.55||damageLevel()>=100)return;save.damage[save.model]=min(100,damageLevel()+round(4+speed*2.4));applyDamage(g);persist()}
 let job=null,repairTimer;
 const repairNotice=document.createElement('output');repairNotice.id='repairNotice';repairNotice.hidden=true;document.body.append(repairNotice);
 function restoreVehicle(mode){
@@ -4836,9 +4837,9 @@ window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isCom
  if(dashboardMap.classList.contains('large')){if(['Escape','KeyM','Enter','Space'].includes(e.code))toggleMapSize();return}
  if(e.target===dashboardMap&&['Enter','Space'].includes(e.code))return toggleMapSize();
  if(e.code==='KeyH'||e.target===honk&&['Enter','Space'].includes(e.code))return soundHorn(e.code);
- if(e.code==='KeyM')return editTrip();if(e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
+ if(e.code==='KeyM')return editTrip();if(e.code==='KeyR'||e.code==='KeyG')return serviceVehicle();if(e.code==='KeyU')return recoverVehicle();
  if(walkKey){if(e.target.matches?.('select'))e.target.blur();return onFoot()}if(e.code==='KeyV')return changeVehicle(options[(options.indexOf(save.model)+1)%options.length]);
- if(e.code==='Escape'){if(phoneRideActive()&&$('guidance').classList.contains('more'))return setRideMenu(false);return editTrip()}if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}if(e.code==='KeyR')return ride(trip.memory,trip.explore);
+ if(e.code==='Escape'){if(phoneRideActive()&&$('guidance').classList.contains('more'))return setRideMenu(false);return editTrip()}if(e.code==='KeyC'){$('guideView').selectedIndex=(trip.camera+1)%5;return $('guideView').onchange()}
  if(e.code==='KeyQ'||e.code==='KeyE')return lookSide(e.code==='KeyQ'?-1:1);
  if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(trip,e.code==='ArrowUp'?1:-1);
  if(e.code==='Space'){trip.handbrake=true;trip.auto=false;return}
@@ -4913,7 +4914,8 @@ function changeSetting(key,value){
 }
 function settings(){
  const modes=[['off','Off'],['captions','Captions only'],['voice','Voice + captions']];
- const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',skipCrashes:'Skip crash scenes',repairGame:'Three-step repair game'};
+ const options={voice:'Voice navigation',sound:'Engine & road audio',touch:'Touch controls',quality:'High resolution & shadows',mirror:'Rear-view mirror (wide screens)',tips:'Driving tips',skipCrashes:'Skip crash scenes'};
+ if(!handheld)options.repairGame='Three-step repair game';
  panel('Settings',`<section class="card"><small>Collision dialogue</small><div class="row" role="group" aria-label="Collision dialogue">${modes.map(([key,title])=>`<button class="${save.dialogue===key?'on':''}" aria-pressed="${save.dialogue===key}" onclick="changeSetting('dialogue','${key}')">${title}</button>`).join('')}</div>
  <p>Voices play on this device. With road audio off or fewer than two matching voices, you’ll see captions only.</p>
  <small>Driving</small><button aria-pressed="${save.night}" onclick="setNight(!save.night);settings()">Night mode<span class="right">${save.night?'On':'Off'}</span></button><p>Automatic headlights and clear road lighting. Night academy missions stay at night even with this setting off.</p>${btn('Gesture driving<span class="right">Drag / camera ›</span>','gestureOptions()')}${Object.entries(options).map(([k,n])=>btn(n+'<span class="right">'+(save[k]?'On':'Off')+'</span>',`changeSetting('${k}',!save.${k})`)).join('')}</section>`,state==='pause'?'pause()':'home()');
@@ -4921,7 +4923,7 @@ function settings(){
 function garage(){state='garage';preview();menu.className='';const spec=commuters[save.model];
  const details=spec?`<p>${round(spec.wheelbase*1000)} mm wheelbase · ${round(spec.seat*1000)} mm seat · ${spec.tyres.map(t=>t[0]).join('″ / ')}″ rims</p>`:'';
  menu.innerHTML=`<header>${brand}${btn('Done ✓','home()')}</header><section class="garage"><small>Garage / Free drive</small><h2>${models[save.model]}</h2>${details}<div class="grid">${models.map((n,i)=>btn(n,`save.model=${i};persist();garage()`,i===save.model?'on':'')).join('')}</div><p>Body paint · all modes</p><div class="row">${paints.map((c,i)=>`<button aria-label="Paint ${i+1}" style="background:${c}" class="swatch ${save.paint===i?'on':''}" onclick="save.paint=${i};persist();garage()"></button>`).join('')}</div></section>${btn('Drive '+models[save.model],'start(-1)','primary')}`}
-function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Q / E look around. Learn shows the route; Memory scores the exits you take. Stop at the destination to finish. R restarts the route.</p><p>Choose Day or Night before a ride, or switch Night mode in Settings or the ride’s ⋯ menu. Headlights turn on automatically at night.</p><p>Free drive and academy: Q / E indicators · H horn · L daytime lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
+function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc returns to the map or pauses lessons.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Q / E look around. Learn shows the route; Memory scores the exits you take. Stop at the destination to finish.</p><p>Choose Day or Night before a ride, or switch Night mode in Settings or the ride’s ⋯ menu. Headlights turn on automatically at night.</p><p>Free drive and academy: B reverse at rest · F drive · Q / E indicators · H horn · L daytime lights. Stop in the green bay to finish.</p></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${save.night||m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep left and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}
 function start(i){noise();free=i===-1;mission=missions[free?0:i];const m=mission,t=save.model;removeCar(car);car=selectedVehicle();let r=route(m.start,m.goal),q=r[1];player={...m.start,h:Math.atan2(q.z-m.start.z,q.x-m.start.x),v:0,type:t,gear:1,steer:0,park:false,lights:false,signal:0};if(abs(sin(player.h))<.25){player.h=cos(player.h)>0?0:PI;player.z=round(player.z/S)*S-3*Math.sign(cos(player.h))}
  target=lengthOf(r)/7+50;time=travel=faults=wheel=view=0;lastNav='';lastFault={};challenge={};keys={};fuel=100;stream(player);traffic.forEach(spawn);bay.visible=pin.visible=!free;bay.position.copy(point(m.goal.x,m.goal.z,.11));pin.position.copy(point(m.goal.x,m.goal.z,4));$('goal').textContent=free?'Free drive':`${i+1} / ${m.name}`;resume();step(0);updateHud();cameraPose(1);hint(free?'Explore the coast · Esc to return':tasks[m.task][1],6)}
@@ -4929,10 +4931,10 @@ function pause(){state='pause';keys={};releaseHorn();wheel=0;hud.hidden=true;sto
 function resume(){state='drive';menu.hidden=true;hud.hidden=false;controls();applyDamage(car);noise()}
 function finish(){state='finish';hud.hidden=true;let i=mission.i,n=3,gain=max(0,n-(save.best[i]||0));save.best[i]=n;persist();speak('You have reached your destination!');panel('Destination reached',`<section class="card"><small>Mission ${i+1} · ${mission.name}</small><h2 class="stars">${stars(n)}</h2><p>${round(travel)} m　 ·　 ${round(time)} seconds</p><p>+${gain*50} coins　 /　 +${gain*100} XP</p>${i<159?btn('Next mission　➜',`brief(${i+1})`,'primary'):btn('Driver profile','profile()','primary')}${btn('Retry',`start(${i})`)}${btn('All missions',`levels(${mission.chapter})`)}</section>`)}
 function press(code){const p=player;if(state!=='drive')return;if(code==='Escape')return pause();if(code==='KeyC'){view=(view+1)%5;hint(['Chase','Cockpit','Bonnet','Dashboard','Overhead'][view],1)}if(code==='KeyL')p.lights=!p.lights;
- if(code==='KeyG')return serviceVehicle();
+ if(code==='KeyR'||code==='KeyG')return serviceVehicle();
  if(['KeyQ','KeyE'].includes(code)){let s=code==='KeyQ'?-1:1;p.signal=p.signal===s?0:s;p.signalAt=p.h}
- if(['KeyP','KeyR','KeyN','KeyF'].includes(code)){if(abs(p.v)>.5)return hint('Brake to a stop before shifting.');p.park=code==='KeyP';p.gear=code==='KeyR'?-1:code==='KeyF'?1:0}
- if(code==='KeyR')p.reversePedal=false;
+ if(['KeyP','KeyB','KeyN','KeyF'].includes(code)){if(abs(p.v)>.5)return hint('Brake to a stop before shifting.');p.park=code==='KeyP';p.gear=code==='KeyB'?-1:code==='KeyF'?1:0}
+ if(code==='KeyB')p.reversePedal=false;
  if(['KeyX','KeyZ'].includes(code))shiftGear(p,code==='KeyX'?1:-1);
  if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(code))pedal(p,code==='ArrowDown'||code==='KeyS')}
 function controls(){const p=player,t=coarse(),manual=manualMode(),bike=car.userData.bike;hud.className=t?'mobile':'';$('touch').hidden=!t;$('tools').hidden=!t;
@@ -4944,7 +4946,7 @@ function controls(){const p=player,t=coarse(),manual=manualMode(),bike=car.userD
 window.onkeydown=e=>{if(state!=='drive'){if(state==='pause'&&e.code==='Escape')resume();return}if(e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(manualMode()&&e.shiftKey&&['ArrowUp','ArrowDown'].includes(e.code))return shiftGear(player,e.code==='ArrowUp'?1:-1);keys[e.code]=true;press(e.code)};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(state==='drive')pause()};window.oncontextmenu=e=>e.preventDefault();
 function updateHud(){let p=player;if(!free)gps();else{$('turn').textContent=models[p.type];$('eta').textContent=round(travel)+' m travelled';let c=$('map').getContext('2d');c.fillStyle='#152838';c.fillRect(0,0,560,270);c.fillStyle='#60768a';for(let i=0;i<16;i++)c.fillRect(32+i*33,10,3,250);for(let i=0;i<10;i++)c.fillRect(32,10+i*27,498,3);c.fillStyle='#ceff47';c.fillRect(29+p.x*33/S,7+p.z*27/S,10,10)}
  if(save.tips&&time>14&&Date.now()-(save.hornTipAt||0)>300000){hint(coarse()?'Tip · Open ⋯ for your horn or bell':'Tip · Hold H for your vehicle’s horn or bell',8);save.hornTipAt=Date.now();persist()}
- $('speed').innerHTML=`<small>Limit ${limit(p.z)}　${p.signal<0?'◀':p.signal>0?'▶':''} ${p.lights||academyNight()?'☀':''}</small>${damageLevel()?btn(damageLevel()+'% · Repair','serviceVehicle()'):''}`;
+ $('speed').innerHTML=`<small>Limit ${limit(p.z)}　${p.signal<0?'◀':p.signal>0?'▶':''} ${p.lights||academyNight()?'☀':''}</small>${damageLevel()?btn(damageLevel()+'% · Repair (R)','serviceVehicle()'):''}`;
  if($('wheel'))$('wheel').style.transform=`rotate(${wheel*125}deg)`}
 function cameraPose(dt){const p=player,inside=view===1||view===3,offset=[[-7.3,3.6,0],[.22,1.48,-.36],[1.45,1.36,0],[.5,1.62,0],[-.1,34,0]][view],bike=car.userData.bike;
  const at=(a,y,s=0)=>point(p.x+cos(p.h)*a-sin(p.h)*s,p.z+sin(p.h)*a+cos(p.h)*s,y);

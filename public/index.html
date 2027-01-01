@@ -4135,7 +4135,7 @@ function placeCards(id,items,caption=''){
  if(focused)cards.find(card=>card.textContent===focused)?.focus()
 }
 function syncPlaces(){
- fields.forEach((f,i)=>{const saved=pins[i]&&favorites.find(v=>v.pos.join()===pins[i][0].join()),star=f.closest('.field').querySelector('.star');f.closest('.field').dataset.current=i===activePin;star.textContent=saved?'★':'☆';star.setAttribute('aria-expanded',editing===i);star.title=saved?'Saved as '+saved.name:'Save '+(i?'destination':'start')});
+ fields.forEach((f,i)=>{const saved=pins[i]&&favorites.find(v=>v.pos.join()===pins[i][0].join()),star=f.closest('.field').querySelector('.star');star.onkeydown=ignoreHeldKey;f.closest('.field').dataset.current=i===activePin;star.textContent=saved?'★':'☆';star.setAttribute('aria-expanded',editing===i);star.title=saved?'Saved as '+saved.name:'Save '+(i?'destination':'start')});
  const items=favorites.map(f=>({name:f.name,action:()=>usePlace(f,activePin)}));placeCards('favorites',items,items.length?'Choose '+(activePin?'destination':'start')+' from favorites':'');
 }
 function closeFavorite(){editing=-1;$('placeEditor').hidden=true;syncPlaces()}
@@ -4164,10 +4164,14 @@ function saveFavorite(name,pos,notice){
 function remember(i,name){name=name.trim();if(!pins[i])return;
  if(saveFavorite(name,pins[i][0],$('saveNotice'))){fields[i].value=name;closeFavorite();statusText('★ '+name+' saved in this browser.');$('manage').open=false}}
 function usePlace(f,i){if(!cityReady)return;if($('region').selectedIndex!==f.region){$('region').selectedIndex=f.region;changeRegion()}selectPin(i);setPin(f.pos,f.name)}
+// A held Enter repeats activation; after Remove moves focus it must not delete the next favorite too.
+function ignoreHeldKey(e){if(e.repeat&&e.key==='Enter')e.preventDefault()}
 function renderPlaces(){const list=$('savedList');list.replaceChildren();const home=favorite('Home');$('schoolTrip').hidden=!home||!favorite('School');$('groceryTrip').hidden=!home||!favorite('Grocery');$('manage').hidden=!favorites.length;
  for(const f of favorites){
  const row=document.createElement('div'),name=document.createElement('b');name.textContent=f.name;row.append(name);
-  for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{if(keepPlaces(favorites.filter(v=>v!==f))){$('results').replaceChildren();statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart()}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;row.append(button)}list.append(row)}
+  for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',e=>{const at=favorites.indexOf(f),held=!e?.detail&&list.contains(document.activeElement);if(keepPlaces(favorites.filter(v=>v!==f))){$('results').replaceChildren();statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart();
+   // The row was rebuilt, so keyboard users (click detail 0) move to the neighbouring Remove, or to Save start once the list is empty.
+   if(held){const rows=$('savedList').children;(rows[Math.min(at,rows.length-1)]?.lastChild||fields[0].closest('.field').querySelector('.star')).focus()}}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;if(text==='Remove'){button.setAttribute('aria-label','Remove '+f.name);button.onkeydown=ignoreHeldKey}row.append(button)}list.append(row)}
  syncPlaces();
 }
 function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}

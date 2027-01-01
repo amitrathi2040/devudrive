@@ -320,11 +320,40 @@ async function test(page, touch = false) {
   assert.equal(await page.inputValue('#endPlace'), 'Grocery');
   assert.match(await page.innerText('#plannerReview'),/Supervised errand practice:.*plan the return/i);
   await page.click('#manage summary');
-  await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').click();
+  const rowNames=()=>page.locator('#savedList > div > b').allTextContents();
+  const focusedRow=()=>page.evaluate(()=>document.activeElement.textContent==='Remove'?document.activeElement.parentNode.firstChild.textContent:null);
+  const beforeRemove=await rowNames(),schoolAt=beforeRemove.indexOf('School');
+  await page.locator('#savedList > div').filter({hasText:'School'}).getByText('Remove').focus();
+  await page.keyboard.press('Enter');
   assert.equal(await page.isVisible('#schoolTrip'), false);
-  if (!await page.locator('#manage').evaluate(el=>el.open)) await page.click('#manage summary');
-  await page.locator('#savedList > div').filter({hasText:'Grocery'}).getByText('Remove').click();
-  assert.equal(await page.isVisible('#groceryTrip'), false);
+  assert.equal(await focusedRow(), beforeRemove.filter(n=>n!=='School')[schoolAt], 'keyboard Remove should focus the row that took its place');
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Remove '+beforeRemove.filter(n=>n!=='School')[schoolAt]);
+  // From the last row each Enter removes one favorite and keeps focus on the new last Remove, then on Save start.
+  await page.evaluate(()=>keepPlaces([...favorites,{...favorites[0],name:'Pointer test'}]));
+  const clicked=await rowNames(),plannerTop=await page.evaluate(()=>$('planner').scrollTop);
+  await page.locator('#savedList > div').last().getByText('Remove').click();
+  assert.deepEqual(await rowNames(), clicked.slice(0,-1));
+  assert.notEqual(await page.evaluate(()=>document.activeElement.textContent), 'Remove', 'a pointer Remove should not move focus');
+  assert.equal(await page.evaluate(()=>$('planner').scrollTop), plannerTop);
+  const held=await rowNames();
+  await page.locator('#savedList > div').last().getByText('Remove').focus();
+  await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
+  assert.deepEqual(await rowNames(), held.slice(0,-1), 'holding Enter should remove one favorite only');
+  await page.locator('#savedList > div').last().getByText('Go to').focus();
+  await page.keyboard.down('Tab');await page.keyboard.down('Tab');await page.keyboard.up('Tab');
+  assert.notEqual(await page.evaluate(()=>document.activeElement.textContent), 'Remove', 'held Tab should move past Remove');
+  const remaining=await rowNames();
+  await page.locator('#savedList > div').last().getByText('Remove').focus();
+  for (let left=remaining.length; left>0; left--) {
+    if (left>1) await page.keyboard.press('Enter');
+    else {await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter')}
+    assert.equal(await page.locator('#savedList > div').count(), left-1);
+    if (remaining[left-1]==='Grocery') assert.equal(await page.isVisible('#groceryTrip'), false);
+    if (left>1) assert.equal(await focusedRow(), remaining[left-2]);
+  }
+  assert.equal(await page.isVisible('#manage'), false);
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')), 'Save start');
+  assert.equal(await page.isVisible('#placeEditor'), false, 'holding Enter on the last Remove should not open Save start');
   const modes=()=>page.evaluate(()=>({value:$('routeMode').value,disabled:[...$('routeMode').options].filter(o=>o.disabled).map(o=>o.value),note:$('modeNote').textContent}));
   await page.selectOption('#routeMode','bicycle');
   await page.evaluate(()=>{$('region').selectedIndex=1;changeRegion()});

@@ -58,6 +58,14 @@ The area covers 200 m cells x 2–4 and z −7 to −5, around Jagdish Market ro
 - In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 325 to 21 of 5,718, away from alignment leads. That is within the default 1%, so no `kerbTolerance` is recorded. On the 14 alignment-lead lanes it fell from 872 to 711.
 - Building frontage lines 41% of public road length.
 
+## Neighbourhood 5: parks and school approach
+
+The area covers 200 m cells x 13–15 and z −11 to −9, north of the station. It carries the most route metres of any uncovered block used by two presets: about 0.64 km of the parks and school routes. It uses the same rule and OSM snapshot. [Evidence and tables](review/22-neighbourhood-5/).
+
+- 47 minor ways now have fitted widths. 45 residential lanes went from 5.4 m to 3.2–5.0 m, and two 4.2 m lanes went to 3.2 m. The routes stay on the unchanged main roads and only cross fitted lanes at junctions. Gates and access tags are unchanged, and the parks gate drive still reaches 66 m.
+- In Chrome, the share of fitted-lane kerb samples inside solid footprints fell from 428 to 65 of 7,752, away from alignment leads. That is 0.84%, within the default 1%, so no `kerbTolerance` is recorded. On the 25 alignment-lead lanes it fell from 1,285 to 466.
+- Building frontage lines 50% of public road length.
+
 ## What this doesn't establish
 
 - Footprints are traced from imagery and can be offset. The fitted widths are estimates from mapped walls, not surveyed kerbs.

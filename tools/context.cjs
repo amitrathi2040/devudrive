@@ -1,17 +1,13 @@
 // node tools/context.cjs [--capture BASE_SHA | --capture-phone DIRECTORY] with Chrome and playwright-core
 const {chromium}=require('playwright-core');
-const {readFileSync,mkdirSync}=require('node:fs');
+const {mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const phoneCapture=process.argv[2]==='--capture-phone'?process.argv[3]:null;
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
-});
+const server=gameServer({'/before':before});
 async function check(browser,mobile,base=false){
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});
  const errors=[];page.on('pageerror',e=>{if(!errors.length)console.error(e);errors.push(e.message)});

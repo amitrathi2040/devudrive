@@ -3,14 +3,10 @@
 // stay open, and with --capture writes driver views to docs/review/138-gates/ for owner confirmation.
 const {chromium}=require('playwright-core');
 const {readFileSync,writeFileSync,mkdirSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv.includes('--capture'),out='docs/review/138-gates';
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'));
-});
+const server=gameServer();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});

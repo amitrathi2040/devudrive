@@ -1,18 +1,14 @@
 // node tools/crash-scene.cjs [--capture BASE_SHA] with Chrome and playwright-core.
 // Regression cases for crash aftermath (#94): tiers, crowd, ambulance, footprints and clean-up.
 const {chromium}=require('playwright-core');
-const {readFileSync,mkdirSync}=require('node:fs');
+const {mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture',skipShots=process.argv[2]==='--skip-shots';
 const before=(capture||skipShots)&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const out='docs/review/crash-scene';
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
-});
+const server=gameServer({'/before':before});
 // Public streets near named Kachiguda landmarks.
 const places={station:[78.49855,17.38985],market:[78.4751,17.3913]};
 async function open(browser,base=false,phone=false){

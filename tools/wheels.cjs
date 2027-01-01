@@ -1,14 +1,9 @@
 // node tools/wheels.cjs with Chrome and playwright-core.
 // Wheel roll and steering (#163): every model class, live street traffic, the ambulance and the player's car.
 const {chromium}=require('playwright-core');
-const {readFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):readFileSync('public/index.html'));
-});
+const server=gameServer();
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});

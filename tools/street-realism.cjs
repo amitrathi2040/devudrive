@@ -1,18 +1,14 @@
 // node tools/street-realism.cjs [--capture BASE_SHA [OUT_DIR]] with Chrome and playwright-core.
 // Regression cases for crowd variety (#74), building footprints (#75), explore-only open ground (#76) and street life (#93).
 const {chromium}=require('playwright-core');
-const {readFileSync,mkdirSync}=require('node:fs');
+const {mkdirSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
 const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const out=capture&&process.argv[4]||'docs/review/street-realism';
-const server=createServer((req,res)=>{
- const data=req.url==='/kachiguda.json';
- res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
- res.end(data?readFileSync('public/kachiguda.json'):req.url==='/before'?before:readFileSync('public/index.html'));
-});
+const server=gameServer({'/before':before});
 // Public streets around named Kachiguda landmarks. Coordinates are OSM-derived, not personal places.
 const places={
  station:[78.49855,17.38985,'Kachiguda Station Road'],

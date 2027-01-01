@@ -1,8 +1,8 @@
 // Run with Chrome and playwright-core. Optional: --capture BASE_SHA or --capture-pillars BASE_SHA
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdirSync, readFileSync } = require('node:fs');
-const { createServer } = require('node:http');
+const { mkdirSync } = require('node:fs');
+const { gameServer } = require('./game-fixture.cjs');
 const { chromium } = require('playwright-core');
 
 const pillars = process.argv[2] === '--capture-pillars';
@@ -14,11 +14,7 @@ const sites = [
   ['sultan-bazar', [78.484024, 17.384447], 'Green Line Metro', [105, 229, 187]],
   ['gandhi-bhavan', [78.4731, 17.386107], 'Red Line Metro', [255, 144, 150]],
 ];
-const server = createServer((req, res) => {
-  const data = req.url === '/kachiguda.json';
-  res.setHeader('Content-Type', data ? 'application/json' : 'text/html; charset=utf-8');
-  res.end(data ? readFileSync('public/kachiguda.json') : req.url === '/before' ? before : readFileSync('public/index.html'));
-});
+const server = gameServer({'/before': before});
 
 async function check(browser, mobile, base = false) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 };

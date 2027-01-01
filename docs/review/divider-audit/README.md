@@ -31,6 +31,12 @@ The sheets place the parent rule on the left and the new rule on the right, with
 
 ## Checks and regeneration
 
-`node tools/dividers.cjs` runs in Chrome with `playwright-core`. It checks actual DMart collision and driving, the owner override on guided rides, public far-carriageway clearance, unaffected approaches, and grade, direction and access guards. `node tools/check.cjs` checks game syntax and extract integrity.
+`node tools/dividers.cjs` runs in Chrome with `playwright-core`, with AI traffic and pedestrians removed so no other road user can stop or free the test car. It checks:
+- DMart: the owner correction and the #137 side-street opening are drivable, and a mid-block crossing of the restored median is stopped by divider contact.
+- Golnaka Road, where the median lies 1.65 m inside the drivable width: a crossing is stopped, and a control run with median collision disabled goes through.
+- Driving along a divided carriageway isn't obstructed, and all 8 preset route lines stay clear of median pieces.
+- The owner override on guided rides, public far-carriageway clearance, unaffected approaches, and grade, direction and access guards.
+
+Medians block crossings in every mode (#246). Before, they blocked only as off-road props, so a car that stayed within the road width could drive through them. `node tools/check.cjs` checks game syntax and extract integrity.
 
 `node tools/divider-audit.cjs dbf1d8ad4cacc4c8ca4aa2b7e0a1e4630ad00f2a OSM_WAYS_JSON BARRIER_TILE_DIRECTORY --capture` regenerates the index and sheets. Use the OSM [multi-way API](https://wiki.openstreetmap.org/wiki/API_v0.6#Multi_fetch:_GET_/api/0.6/[nodes%7Cways%7Crelations]?#parameters) response for the candidate IDs. The tile directory contains 40 JSON arrays of OSM way and member-node elements, retrieved via `api/0.6/map.json` over `78.465,17.376,78.509,17.403` in 0.006-degree steps, then filtered for barrier or traffic-island ways and their nodes. Omit `--capture` for CSV-only output. Live metadata can change; the committed CSVs and renders record the audit at review time.

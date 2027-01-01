@@ -3,7 +3,20 @@ const http = require('node:http');
 const fs = require('node:fs');
 const file = require('node:path').join(__dirname, 'public', 'index.html');
 const extract = require('node:path').join(__dirname, 'public', 'kachiguda.json');
+const previewAssets = {
+  '/manifest.webmanifest': 'application/manifest+json',
+  '/pwa.js': 'text/javascript; charset=utf-8',
+  '/icons/drive.svg': 'image/svg+xml',
+  '/icons/drive-180.png': 'image/png',
+  '/icons/drive-192.png': 'image/png',
+  '/icons/drive-512.png': 'image/png'
+};
 http.createServer((req, res) => {
+  if (Object.hasOwn(previewAssets, req.url)) {
+    res.setHeader('Content-Type', previewAssets[req.url]);
+    return fs.createReadStream(require('node:path').join(__dirname, 'public', req.url))
+      .on('error', () => {res.statusCode=404;res.end()}).pipe(res);
+  }
   if (/^\/recognition\/(?:index\.html|benchmark\.js|(?:\d{1,3}m-(?:out|back)|way-\d+(?:-back)?|ward-\d+)\.jpg)?$/.test(req.url)) {
     const asset = req.url === '/recognition/' ? '/recognition/index.html' : req.url;
     res.setHeader('Content-Type', asset.endsWith('.jpg') ? 'image/jpeg' :
@@ -28,7 +41,7 @@ http.createServer((req, res) => {
   try {
     const version = Math.max(fs.statSync(file).mtimeMs, fs.statSync(extract).mtimeMs);
     if (req.url === '/version') return res.end(String(version));
-    const html = fs.readFileSync(file, 'utf8');
+    const html = fs.readFileSync(file, 'utf8').replace('src="/pwa.js"', 'src="/pwa.js" data-dev-preview');
     res.setHeader('Content-Type', 'text/html;charset=utf-8');
     res.end(html.replace('</body>', `<script>
       setInterval(async () => {

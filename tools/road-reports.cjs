@@ -1,15 +1,9 @@
 // Synthetic reports at public locations. No camera, live feed or saved player data.
 const { chromium } = require('playwright-core');
 const { strict: assert } = require('node:assert');
-const fs = require('node:fs');
-const http = require('node:http');
 const { execFileSync } = require('node:child_process');
 const base = process.argv[2];
-const server = http.createServer((req, res) => {
-  const map = req.url === '/kachiguda.json';
-  res.setHeader('Content-Type', map ? 'application/json' : 'text/html; charset=utf-8');
-  res.end(req.url === '/before' ? execFileSync('git', ['show', `${base}:public/index.html`]) : fs.readFileSync(map ? 'public/kachiguda.json' : 'public/index.html'));
-});
+const server = require('./game-fixture.cjs').gameServer({'/before': () => execFileSync('git', ['show', `${base}:public/index.html`])});
 
 async function test(browser, mobile, before=false) {
   const page = await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});

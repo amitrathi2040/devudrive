@@ -113,7 +113,7 @@ async function main(){
     for(const [profile,options] of profiles)for(const reduce of [false,true]){
       const page=await browser.newPage({...options,reducedMotion:reduce?'reduce':'no-preference'});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
-      await page.route('http://localhost/**',route=>route.fulfill({path:route.request().url().endsWith('/kachiguda.json')?'public/kachiguda.json':'public/index.html'}));
+      await page.route('http://localhost/**',require('./game-fixture.cjs').gameRoute());
       await page.goto('http://localhost/');
       lines.push('',`${profile} · ${reduce?'Reduced motion':'Standard motion'}`,...await page.evaluate(drive,reduce));
       assert.deepEqual(errors,[]);await page.close();

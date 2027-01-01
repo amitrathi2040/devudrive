@@ -2,11 +2,11 @@
 // Driver's-eye view 22 m before every decision on public practice routes, for owner ground-truth review.
 const {chromium}=require('playwright-core');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
-const {createServer}=require('node:http');
+const {gameServer}=require('./game-fixture.cjs');
 const routes={school:[3,'Arya Bhatta Primary School'],parks:[4,'Sundarayya Park'],mall:[6,'Maheshwari Parmeshwari Mall']};
 const pick=process.argv.slice(2).filter(a=>routes[a]);
 const out='docs/review/route-audit';
-const server=createServer((req,res)=>{const data=req.url==='/kachiguda.json';res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');res.end(readFileSync(data?'public/kachiguda.json':'public/index.html'))});
+const server=gameServer();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({channel:'chrome',headless:true});

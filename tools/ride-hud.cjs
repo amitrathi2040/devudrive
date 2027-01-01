@@ -28,12 +28,16 @@ async function check(browser){
  assert(await page.locator('#cluster').isVisible());
  assert(!(await page.locator('#phoneSpeed').isVisible()));
  const panel=await page.evaluate(()=>{const g=$('guidance').getBoundingClientRect();return {h:g.height,map:$('exploreMap').getAttribute('aria-label')}});
- const compact=['dismount','rideMap','rideHome','moreControls'];
+ // #345: Wrong here? is the one deliberate exception to #95 and stays in the compact desktop row; everything else waits for ⋯.
+ const compact=['dismount','rideMap','rideHome','wrongHere','moreControls'];
  assert.deepEqual(await visible(page),compact);
+ const row=await page.evaluate(()=>['rideHome','wrongHere','moreControls'].map(id=>{const r=$(id).getBoundingClientRect();return {id,parent:$(id).parentElement.tagName,top:Math.round(r.top),h:Math.round(r.height)}}));
+ for(const b of row)assert.deepEqual([b.parent,b.top],[row[0].parent,row[0].top],`${b.id} sits in the compact header row: ${JSON.stringify(row)}`);
+ assert.equal(row[1].h,row[0].h,'Wrong here? matches the Home button');
  assert(panel.h<150,`panel ${panel.h}px`);
  const labels=panel.map.split('. ').at(-1).split(', ').filter(Boolean);
  assert(labels.length<=4,`small map labels: ${labels}`);
- console.log(`#95 desktop panel ${round(panel.h)} px with Walk, Map, Home and ⋯ · small map ${labels.length} labels`);
+ console.log(`#95/#345 desktop panel ${round(panel.h)} px with Walk, Map, Home, Wrong here? and ⋯ · small map ${labels.length} labels`);
 
  await page.click('#moreControls');
  const expanded=await visible(page);
@@ -76,6 +80,18 @@ async function check(browser){
   await page.keyboard.up('Space');
  }
  console.log('#339 desktop ⋯ Restart restarts Memory and Explore rides from the start');
+ // #345: desktop opens Wrong here? without ⋯, adds no shortcut, and releases focus so Space brakes after the dialog closes.
+ assert.equal(await page.locator('#wrongHere').getAttribute('aria-keyshortcuts'),null,'Wrong here? has no keyboard shortcut');
+ if(await page.evaluate(()=>$('guidance').classList.contains('more')))await page.click('#moreControls');
+ await page.click('#wrongHere');
+ assert(await page.locator('#wrongDialog').isVisible(),'Wrong here? opens from the compact panel');
+ await page.keyboard.press('Escape');
+ assert(!(await page.locator('#wrongDialog').isVisible()),'Escape closes Wrong here?');
+ assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'wrongHere','Wrong here? releases focus so Space brakes');
+ await page.evaluate(()=>{trip.travel=7});await page.keyboard.down('Space');
+ assert.deepEqual(await page.evaluate(()=>({handbrake:trip.handbrake,travel:trip.travel,open:$('wrongDialog').open})),{handbrake:true,travel:7,open:false},'Space brakes instead of reopening Wrong here?');
+ await page.keyboard.up('Space');
+ console.log('#345 desktop Wrong here? opens from the compact panel and Space still brakes after it closes');
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});
@@ -110,7 +126,7 @@ async function check(browser){
    await checkSurfaceNotice(page,h);
   const box=await speed.boundingBox(),coverage=(hits.reduce((area,hit)=>area+hit[3],0)+box.width*box.height)/(w*h);
   assert(coverage<.16,`HUD hit boxes cover ${(100*coverage).toFixed(1)}% of ${w}×${h}`);
-  const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','rideTip'];
+  const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','wrongHere','rideTip'];
   for(const id of secondary)assert(!(await page.locator(`#${id}`).isVisible()),`${id} visible with the menu closed`);
   if(screenshots&&!name.startsWith('reference'))await page.screenshot({path:`${screenshots}/after-${name}.jpg`,quality:87});
   const more=page.locator('#moreControls');
@@ -120,7 +136,7 @@ async function check(browser){
    assert(!(await page.locator('#dismount').isVisible()),'Walk is contextual, not a moving control');
   }
   await more.tap();
-  for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap']){
+  for(const id of ['phoneMap','rideMap','cruise','rideRestart','guideView','swap','wrongHere']){
    const item=await page.locator(`#${id}`).boundingBox();assert(item&&item.width>=44&&item.height>=44,`${id} menu hit area`);
   }
   assert(!(await page.locator('#menuRestart').isVisible()),'phones keep their own Restart, not the desktop one');

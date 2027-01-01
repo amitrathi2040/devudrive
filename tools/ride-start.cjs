@@ -10,8 +10,11 @@ async function test(browser,phone,old,reduce=false){
  const start=page.getByRole('button',{name:/Start ride/});let requests=0,release;
  const gate=new Promise(resolve=>release=resolve);
  await page.route('https://ride.invalid/**',async route=>{
-  if(route.request().url().endsWith('kachiguda.json')){requests++;await gate;return route.fulfill({path:'public/kachiguda.json'})}
-  return route.fulfill(old?{body:base,contentType:'text/html'}:{path:'public/index.html'})
+  const {pathname}=new URL(route.request().url());
+  if(pathname==='/kachiguda.json'){requests++;await gate;return route.fulfill({path:'public/kachiguda.json'})}
+  if(pathname==='/')return route.fulfill(old?{body:base,contentType:'text/html'}:{path:'public/index.html'});
+  if(pathname==='/pwa.js'||pathname==='/street-names.json')return route.fulfill({path:`public${pathname}`});
+  return route.fulfill({status:404})
  });
  await page.route('https://tiles.openfreemap.org/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'building',type:'background'}]}}));
  await page.goto('https://ride.invalid/',{waitUntil:'domcontentloaded'});

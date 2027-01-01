@@ -3463,7 +3463,9 @@ function buildStreets(cx,cz){
   }
  }
   surface(wearVerts,wearUV,streetWear);
- for(const p of medianPieces(streets,near,cx,cz))block(p.stripe?0xe8a520:0x292b30,p.x,.23,p.z,1.51,.44,.38,p.rot);
+ const medians=medianPieces(streets,near,cx,cz);for(const p of medians)block(p.stripe?0xe8a520:0x292b30,p.x,.23,p.z,1.51,.44,.38,p.rot);
+ // Medians are solid for driving on the carriageway too, not only off-road (#246).
+ trip.medianAt=propIndex(medians.map(p=>({x:p.x,z:p.z,w:1.51,d:.38,a:p.rot})));
  // Fixed roadside signs for the current street and named intersecting streets, readable from the approach.
  const placed=[];
  if(trip.roam){
@@ -4659,6 +4661,9 @@ function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;
    const slide=slideKerb(r,road,x,z,r.heading+delta,limit);
    if(slide){[x,z]=slide;r.blocked=false;r.surface='road'}
   }
+  // Entering a median is blocked; a vehicle already overlapping one (spawn, rebuild) may drive out.
+  if(!r.blocked&&r.medianAt){const {w,d}=streetCar.userData;
+   if(r.medianAt(x,z,r.heading+delta,w,d,.05)&&!r.medianAt(r.x,r.z,r.heading,w,d,.05)){r.blocked=true;r.surface='divider'}}
   if(!r.blocked&&moveVehicle(r,x,z,r.heading+delta)){
    const from={x:r.x,z:r.z,h:r.heading},moved=hypot(x-r.x,z-r.z);
    // Cap wheel spin only after impact handling has seen the incoming speed.
@@ -4695,6 +4700,7 @@ function openGround(r,x,z,h,road){
  const {w,d}=streetCar.userData,reach=max(w,d)/2;
  if(road.gap>offroadReach)return 'far';
  if(!footprintClear(r.solidAt,x,z,h,w+.3,d+.3,.2))return 'building';
+ if(r.medianAt?.(x,z,h,w,d))return 'divider';
  if(r.propAt?.(x,z,h,w,d))return 'prop';
  if((r.rails||[]).some(s=>closestOn(s,x,z).d<s.w/2+reach))return 'rail';
  if(r.paths.some(s=>closestOn(s,x,z).d<s.w/2+reach*.6))return 'path';
@@ -4703,12 +4709,13 @@ function openGround(r,x,z,h,road){
 }
 const surfaceNotes={
  prop:'Something in the way · trees, poles and parked bikes are solid',
+ divider:'Divider · find an opening to cross',
  open:'Open ground · explore slowly, 15 km/h limit',building:'Building ahead · solid, you can’t drive through',rail:'Railway · keep off the tracks',
  path:'Footpath or steps · for people on foot',people:'People here · find another way',far:'Too far from the street · head back to the road',
  learn:'Guided and memory runs stay on real roads'
 };
 function surfaceNotice(r){
- const key=r.offroad&&r.surface==='open'?'open':r.blocked&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:r.blocked&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
+ const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':r.blocked&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:r.blocked&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
  if(note){if(status.textContent!==note)status.textContent=note;status.dataset.surface=key}
  else if(status.dataset.surface){status.textContent='';delete status.dataset.surface}

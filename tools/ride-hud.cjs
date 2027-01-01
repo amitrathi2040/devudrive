@@ -1,4 +1,4 @@
-// node tools/ride-hud.cjs [--capture BASE_SHA | --capture-phone DIRECTORY] with Chrome and playwright-core.
+// node tools/ride-hud.cjs [--capture BASE_SHA | --capture-phone DIRECTORY | --capture-notices BASE_SHA] with Chrome and playwright-core.
 // Regression cases for the compact ride panel, optional tips and mini-map (#95).
 const {chromium}=require('playwright-core');
 const {mkdirSync}=require('node:fs');
@@ -6,7 +6,8 @@ const {execFileSync}=require('node:child_process');
 const {gameServer}=require('./game-fixture.cjs');
 const assert=require('node:assert/strict');
 const capture=process.argv[2]==='--capture';
-const before=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
+const captureNotices=process.argv[2]==='--capture-notices';
+const before=(capture||captureNotices)&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
 const out='docs/review/ride-hud';
 const server=gameServer({'/before':before});
 const desktop={viewport:{width:1280,height:800}},phone={viewport:{width:412,height:915},hasTouch:true,isMobile:true};
@@ -79,6 +80,7 @@ async function check(browser){
   for(const [id,size,reach] of hits)assert(size&&reach,`${w}×${h} ${id}: size ${size}, reachable ${reach}`);
   const speed=page.locator('#phoneSpeed');
   assert(await speed.isVisible());
+   await checkSurfaceNotice(page,h);
   const box=await speed.boundingBox(),coverage=(hits.reduce((area,hit)=>area+hit[3],0)+box.width*box.height)/(w*h);
   assert(coverage<.16,`HUD hit boxes cover ${(100*coverage).toFixed(1)}% of ${w}×${h}`);
   const secondary=['cluster','exploreMap','road','rideMap','cruise','rideRestart','guideView','repair','swap','rideTip'];
@@ -123,6 +125,8 @@ async function check(browser){
  await page.waitForFunction(()=>trip?.loaded&&/· \d+ m/.test($('direction').textContent));
  const cue=page.locator('#direction');
  assert(await cue.isVisible());assert.match(await cue.innerText(),/· \d+ m/);
+ await setSurface(page,'kerb');
+ await checkNoticeLayout(page,430,'Road edge ahead');
  if(screenshots)await page.screenshot({path:`${screenshots}/after-learn-landscape.jpg`,quality:87});
  // Exercise the same transition an arriving Learn driver uses.
  await page.evaluate(()=>finishRoute(trip));
@@ -130,8 +134,66 @@ async function check(browser){
  await page.waitForFunction(()=>trip?.loaded&&trip.memory&&$('direction').textContent==='Memory run');
  assert(!(await cue.isVisible()),'Memory hides turn directions');
  assert(await page.locator('#holdGas').isVisible());
+ await setSurface(page,'kerb');
+ await checkNoticeLayout(page,430,'Road edge ahead');
  assert.deepEqual(errors,[]);await page.close();
  console.log('#152 phone Learn shows a compact distance cue; Test my memory starts without it');
+}
+const setSurface=(page,surface)=>page.evaluate(surface=>{
+ Object.assign(trip,{blocked:surface!=='road'&&surface!=='open',offroad:surface==='open',surface});surfaceNotice(trip)
+},surface);
+async function checkNoticeLayout(page,height,text){
+ const pill=page.locator('#phoneSurfaceNotice span');
+ assert.equal(await pill.innerText(),text);
+ const layout=await pill.evaluate(node=>{
+  const box=node.getBoundingClientRect();
+  const overlaps=['phoneSpeed','direction','incident','moreControls','dismount','holdBrake','holdGas','roadWheel'].filter(id=>{
+   const r=$(id).getBoundingClientRect();
+   return r.width&&r.height&&r.left<box.right&&box.left<r.right&&r.top<box.bottom&&box.top<r.bottom
+  });
+  return {bottom:box.bottom,height:box.height,fits:node.scrollWidth<=node.clientWidth,overlaps}
+ });
+ assert(layout.height<=24&&layout.bottom<height/3&&layout.fits,JSON.stringify(layout));
+ assert.deepEqual(layout.overlaps,[]);
+}
+async function checkSurfaceNotice(page,height){
+ const pill=page.locator('#phoneSurfaceNotice span');
+ assert.equal(await pill.count(),0,'idle HUD has no notice');
+ await setSurface(page,'open');
+ await checkNoticeLayout(page,height,'Off road · 15 km/h limit');
+ await setSurface(page,'building');
+ assert.equal(await pill.innerText(),'Off road · 15 km/h limit','a different reason is rate-limited');
+ if(height===568){
+  await pill.waitFor({state:'detached',timeout:4000});
+  await setSurface(page,'prop');
+  assert.equal(await pill.count(),0,'cooldown continues after the notice dismisses');
+  await page.waitForTimeout(2100);
+  await setSurface(page,'prop');
+  await checkNoticeLayout(page,height,'Something in the way');
+  await pill.waitFor({state:'detached',timeout:4000});
+  await setSurface(page,'prop');
+  assert.equal(await pill.count(),0,'an unchanged obstruction does not replay');
+ }
+ await setSurface(page,'road');
+}
+async function noticeViews(browser){
+ const path='docs/review/phone-surface-notices';mkdirSync(path,{recursive:true});
+ for(const [name,width,height] of [['portrait',320,568],['landscape',839,412]]){
+  for(const base of [true,false]){
+   const page=await browser.newPage({...phone,viewport:{width,height}});
+   try{
+    await page.goto(`http://127.0.0.1:${server.address().port}/${base?'before':''}`);
+    await page.selectOption('#rideTo',{label:'Govt. Junior College'});
+    await page.getByRole('button',{name:/Start ride/}).tap();
+    await page.waitForFunction(()=>trip?.loaded&&$('direction').textContent.includes(' m'));
+    await setSurface(page,'kerb');
+    assert.equal(await page.locator('#phoneSurfaceNotice span').count(),base?0:1);
+    assert(!(await page.locator('#vehicleStatus').isVisible()),'desktop status is not shown on the compact HUD');
+    if(!base)await checkNoticeLayout(page,height,'Road edge ahead');
+    await page.screenshot({path:`${path}/${base?'before':'after'}-${name}.jpg`,quality:86});
+   }finally{await page.close()}
+  }
+ }
 }
 const round=Math.round;
 async function views(browser,base){
@@ -150,5 +212,6 @@ server.listen(0,'127.0.0.1',async()=>{
   browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   await check(browser);
   if(capture){await views(browser,false);await views(browser,true)}
+  if(captureNotices)await noticeViews(browser);
  }catch(error){console.error(error);process.exitCode=1}finally{await browser?.close();server.close()}
 });

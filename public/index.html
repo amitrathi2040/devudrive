@@ -148,6 +148,11 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #local.phone-ride #guidance:not(.more) #mobility :not(#vehicleStatus),#local.phone-ride:not(.foot-access) #guidance:not(.more) #mobility{display:none!important}
 #local.phone-ride #guidance:not(.more) #mobility{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 100px);margin:0;max-width:min(230px,65vw)}
 #local.phone-ride #guidance:not(.more) #vehicleStatus:not(:empty){background:#09161dea;padding:5px 8px;border-radius:8px}
+#local.phone-ride #guidance:not(.more) #vehicleStatus:has(>.surface-note){display:none}
+#phoneSurfaceNotice{display:none}
+#local.phone-ride.riding:not(:has(#guidance.more,#exploreMap.large,#incident:not([hidden]))) #phoneSurfaceNotice{display:block;position:fixed;top:calc(var(--ride-top) + 68px);left:calc(var(--ride-left) + 80px);right:calc(var(--ride-right) + 56px);z-index:6;text-align:center;pointer-events:none}
+#local.phone-ride.free-ride #phoneSurfaceNotice{top:calc(var(--ride-top) + 10px)}
+#phoneSurfaceNotice span{display:inline-block;max-width:100%;padding:3px 7px;border-radius:8px;background:#09161df5;color:#fff;font:700 12px/18px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #local.phone-ride #guidance:not(.more) :is(#moreControls,#dismount,#gestureBar){pointer-events:auto}
 #local.phone-ride #guidance:not(.more) #dismount{position:fixed;left:var(--ride-left);top:calc(var(--ride-top) + 52px);background:#09161dea}
 #local.phone-ride:not(.foot-access) #dismount{display:none}
@@ -364,6 +369,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a><span class="phone-only">OpenStreetMap</span> · OpenFreeMap · OpenMapTiles · OSRM</div>
  <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
+ <div id="phoneSurfaceNotice" role="status"></div>
  <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
   <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="moreControls" aria-expanded="false" title="More controls: night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
   <p class="phone-only" id="phoneTripStats"></p>
@@ -4086,6 +4092,7 @@ async function planTrip(preset){
  }
 }
 function routeScreen(mode){state=mode;for(const [id,s] of Object.entries({planner:'plan',guidance:'ride',rideControls:'ride',tripEnd:'arrived'}))$(id).hidden=mode!==s;
+ clearTimeout(phoneSurfaceTimer);phoneSurfaceKey='';phoneSurfaceNext=0;$('phoneSurfaceNotice').replaceChildren();
  if($('local').classList.contains('phone-ride'))setRideMenu(false);
  syncPhoneRide();$('phoneSpeed').hidden=mode!=='ride';$('phoneSpeed').firstElementChild.textContent='0';
  $('local').classList.toggle('free-ride',mode==='ride'&&trip.explore);$('local').classList.toggle('memory-ride',mode==='ride'&&trip.memory);$('local').classList.remove('stop-zone');
@@ -4341,7 +4348,7 @@ function onFoot(){const r=trip;if(state!=='ride'||!r||crash?.transport||dashboar
    r.park={x:r.x,z:r.z,h:r.heading};r.x=x;r.z=z;r.walking=true;r.stride=0;found=true;break}
   if(!found){$('vehicleStatus').textContent='No room beside the vehicle.';return}
  }
- $('vehicleStatus').textContent='';controlMode();driveTrip(0)
+ $('vehicleStatus').textContent='';$('phoneSurfaceNotice').replaceChildren();controlMode();driveTrip(0)
 }
 function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.heading+=steer*dt*2.25;r.v=(Number(r.gas)-Number(r.brake))*1.63;
  const x=r.x+sin(r.heading)*r.v*dt,z=r.z-cos(r.heading)*r.v*dt;
@@ -4728,12 +4735,30 @@ const surfaceNotes={
  path:'Footpath or steps · for people on foot',people:'People here · find another way',far:'Too far from the street · head back to the road',
  learn:'Guided and memory runs stay on real roads'
 };
+const phoneSurfaceNotes={
+ prop:'Something in the way',divider:'Divider ahead',open:'Off road · 15 km/h limit',building:'Building ahead',
+ rail:'Keep off the tracks',path:'Footpath ahead',people:'People ahead',far:'Return to the road',learn:'Road edge ahead'
+};
+let phoneSurfaceKey='',phoneSurfaceNext=0,phoneSurfaceTimer;
+function phoneSurfaceNotice(key){
+ if(!phoneRideActive())return;
+ if(!key){phoneSurfaceKey='';return}
+ const notice=$('phoneSurfaceNotice'),now=performance.now();
+ if(key===phoneSurfaceKey||now<phoneSurfaceNext||!notice.offsetWidth)return;
+ phoneSurfaceKey=key;phoneSurfaceNext=now+4400;
+ const text=document.createElement('span');text.textContent=phoneSurfaceNotes[key];notice.replaceChildren(text);
+ phoneSurfaceTimer=setTimeout(()=>notice.replaceChildren(),2400)
+}
 function surfaceNotice(r){
  const stopped=r.blocked||r.held;
  const key=r.blocked&&r.surface==='divider'?'divider':r.offroad&&r.surface==='open'?'open':stopped&&offroadAllowed(r)&&surfaceNotes[r.surface]?r.surface:stopped&&!offroadAllowed(r)&&r.surface==='kerb'?'learn':'';
  const status=$('vehicleStatus'),note=surfaceNotes[key]||'';
- if(note){if(status.textContent!==note)status.textContent=note;status.dataset.surface=key}
+ if(note){
+  if(status.textContent!==note){const text=document.createElement('span');text.className='surface-note';text.textContent=note;status.replaceChildren(text)}
+  status.dataset.surface=key
+ }
  else if(status.dataset.surface){status.textContent='';delete status.dataset.surface}
+ phoneSurfaceNotice(key)
 }
 // Occasional hints for controls behind ⋯ (#95). Turn off from the tip, Profile or Settings.
 save.tips??=true;

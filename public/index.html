@@ -162,6 +162,9 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #local.phone-ride #sourceNote{right:var(--ride-right);bottom:env(safe-area-inset-bottom)}
 #local.phone-ride #sourceNote a{display:none}
 #local.phone-ride #exploreMap:not(.large),#local.phone-ride #photoCue,#local.phone-ride #rideTip{display:none}
+#local.phone-ride.free-ride:not(:has(#guidance.more)) #exploreMap.nearby:not(.large):not([hidden]){display:block;top:calc(var(--ride-top) + 52px);right:var(--ride-right);width:min(42vw,36vh,180px)}
+#wrongName{display:block;width:100%;padding:9px;font:inherit;border-radius:8px;user-select:text;-webkit-user-select:text}
+#wrongError{color:#ffdb74;overflow-wrap:anywhere}#wrongError:empty{display:none}
 #local.phone-ride #roadWheel{left:var(--ride-left);bottom:var(--ride-bottom);width:clamp(78px,22vmin,96px);border-width:8px}
 #local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
 #local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
@@ -255,11 +258,11 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   <div id="placeEditor" hidden>
    <header><span id="saveTitle"></span><button id="cancelSave" aria-label="Close favorites" onclick="closeFavorite()">×</button></header>
    <p id="saveNotice" role="status"></p><div id="saveOptions"></div>
-   <form id="customPlace"><input id="placeName" maxlength="32" placeholder="Custom name" aria-label="Favorite nickname" required><button class="primary">Save</button></form>
+   <form id="customPlace"><input id="placeName" maxlength="32" placeholder="Custom name" aria-label="Favorite nickname" autocomplete="off" spellcheck="false" required><button class="primary">Save</button></form>
    <p>Saved on this browser only. You can use a nearby public landmark for Home.</p>
   </div>
   <details id="manage"><summary>Manage favorites</summary><div id="savedList"></div></details>
-  <p>Search or tap a place label. Missing place? Choose On map, tap its location, then ☆ to save it on this device.</p>
+  <p>Search or tap a place label. Missing place? Paste latitude, longitude into Start or Destination and press ☆, or pick On map then ☆. Saved only on this device.</p>
   <button id="groceryTrip" hidden onclick="savedRun('Grocery')">Plan grocery errand · Home to Grocery</button>
   <button id="searchPlace">Search start</button>
   <div id="results"></div>
@@ -299,6 +302,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
   </details>
   <details><summary>Landmark photos · add a shop</summary><p>Tap “Place photo”, then tap the shop on the map and choose a front-facing photo. Saved only in this browser. Use your own photos without people or number plates.</p><button id="placePhoto">Place photo</button> <button id="removePhoto">Undo last photo</button><input hidden id="photoFile" type="file" accept="image/*"><p id="photoInfo"></p><p>Station photos (2020) by <a href="https://commons.wikimedia.org/wiki/User:Deadrat" target="_blank">deadrat</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_facade.jpg" target="_blank">Railway</a> / <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_TSRTC_bus_station_front.jpg" target="_blank">Bus</a>.</p></details>
   <p>Station textures: cropped and perspective-adjusted <a href="https://commons.wikimedia.org/wiki/File:Kacheguda_railway_station_front.jpg">railway front</a> and bus station by deadrat, CC BY-SA 4.0; <a href="https://commons.wikimedia.org/wiki/File:In_front_of_Kacheguda_Station,_Sep_2026.jpg">approach</a> by Tushar0034, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Adaptations retain the respective licenses.</p>
+  <p>Prathima Hospitals · estimated street face and dimensions. Architectural reference: <a href="https://commons.wikimedia.org/?curid=81104752" target="_blank" rel="noopener noreferrer">Adbh266, 2019</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. No photo pixels used.</p>
   <p>Simulation only. Check both ways with an adult. Kachiguda searches start on this device. Online searches use Photon and car routes send pins to OSRM. Local markers show approximate places, not entrances.</p>
  </article>
  <canvas id="cockpit" hidden></canvas><div id="sourceNote" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a><span class="phone-only">OpenStreetMap</span> · OpenFreeMap · OpenMapTiles · OSRM</div>
@@ -3091,13 +3095,37 @@ function animateMetro(){
   for(;used<cars.length;used++)cars[used].visible=false
  }
 }
+// Dated architectural studies are estimates, never surveyed entrances or photo bundles.
+// Require both the source occupant and matching wall endpoints after map refreshes.
+const frontageStudies=new Map([
+ [353822563,{occupant:8759154274,edge:[26623,-11093,26827,-11045],draw:panelFront}]
+]);
+function panelFront(part,w,h){
+ const base=min(3.2,h*.36),upper=h-base;
+ part(0x34383a,0,base/2,.04,w,base,.08);
+ for(let j=0;j<6;j++){
+  const x=w*(.17+(j-2.5)*.063);
+  part(j%3===0?0x233642:0x304652,x,base*.51,.1,w*.063-.055,base*.71,.08);
+  part(0x686f72,x,base*.66,.15,w*.063,.045,.03);
+ }
+ for(let j=0;j<9;j++)part(0x23292d,-w*.32,.48+j*.23,.12,w*.19,.14,.09);
+ part(0x34383a,-w*.125,.88,.22,w*.145,.35,.36);
+ part(0x47663a,-w*.125,1.19,.22,w*.13,.29,.3);
+ part(0x686f72,w*.17,base*.87,.37,w*.42,.09,.74);
+ part(0xbec5c9,0,base+upper/2,.08,w,upper,.16);
+ for(const side of [-1,1])part(0x375878,side*w*.37,base+upper/2,.18,w*.14,upper,.06);
+ part(0xbb7241,w*.47,base+upper/2,.2,w*.06,upper,.08);
+ for(let j=0;j<6;j++)part(0xe9eae4,-w*.03,base+upper*j/6,.22,w*.94,.09,.24);
+ for(let j=-1;j<=1;j++)part(0x838e96,j*w*.2,base+upper/2,.17,.035,upper,.02)
+ return {y:base+upper/12,offset:w*.14,width:w*.29,ink:'#677480'}
+}
 function buildStreets(cx,cz){
   district.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();else if(obj.geometry&&![cube,ball,cyl].includes(obj.geometry))obj.geometry.dispose();if(obj.userData.sign){obj.material.map.dispose();obj.material.dispose()}});district.clear();
  buildMetro(cx,cz);
  const localData=nearbyData(trip),landmarks=buildLandmarks(cx,cz);trip.walkers=[];trip.solid=landmarks.map(s=>s.ring);trip.paths=[];trip.rails=[];trip.boardPosts=[];if(!footTraffic.parent)streetScene.add(footTraffic);
  const batches=new Map(),roads=[],uv=[],walls=[],wallUV=[],colors=[],seen=new Set(),near=new Set(),streets=[],foliage=[];
  const props=[];
- function block(material,x,y,z,w,h,d,a=0){if(y-h/2<.45&&h>.3&&max(w,d)<6)props.push({x,z,w,d,a});const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
+ function block(material,x,y,z,w,h,d,a=0,solid=true){if(solid&&y-h/2<.45&&h>.3&&max(w,d)<6)props.push({x,z,w,d,a});const m=mat(material);if(!batches.has(m))batches.set(m,[]);dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();batches.get(m).push(dummy.matrix.clone())}
  const shadeVerts=[],shadeUV=[],edgeUV=[];
  function shadeAt(x,z,w,d,a=0,y=.033){const c=cos(a),s=sin(a);for(const [u,v] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){
   const dx=(u-.5)*w,dz=(v-.5)*d;shadeVerts.push(x+dx*c+dz*s,y,z-dx*s+dz*c);shadeUV.push(u,v)
@@ -3122,7 +3150,7 @@ function buildStreets(cx,cz){
   for(const [id,ring,height,name,kind,meta={}] of localData.buildings){
    if(corridor.some(site=>site.id===id))continue;
    const points=ring.map(project);if(hypot(points[0][0]-cx,points[0][1]-cz)>220)continue;
-   localBuildings.push({properties:{render_height:height||undefined,name,kind,id,meta},geometry:{type:'Polygon',coordinates:[points]}})
+   localBuildings.push({properties:{render_height:height||undefined,name,kind,id,meta,packedRing:ring},geometry:{type:'Polygon',coordinates:[points]}})
   }
   for(const [kind,line] of [...localData.rail,...localData.paths]){
    const pts=line.map(project);for(let i=1;i<pts.length;i++){const [ax,az]=pts[i-1],[bx,bz]=pts[i],dx=bx-ax,dz=bz-az,len=hypot(dx,dz),rot=-Math.atan2(dz,dx);
@@ -3336,7 +3364,10 @@ function buildStreets(cx,cz){
  for(const f of localData?localBuildings:city.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
   const geom=f.geometry;for(const poly of geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[]){const ring=localData?poly[0]:poly[0].map(worldPoint),[x,z]=ring[0],key=x+':'+z;if(seen.has(key)||hypot(x-cx,z-cz)>215)continue;seen.add(key);
    const {id,meta={},kind}=f.properties,occupants=meta.occupants||[],use=meta.use||occupants[0]?.[2]||kind;
-   const reviewed=localData&&localMap.facades.get(id);
+    const reviewed=localData&&localMap.facades.get(id);
+    const study=localData&&!reviewed&&frontageStudies.get(id);
+    const studyEdge=study&&occupants.some(o=>o[3]===study.occupant)?f.properties.packedRing.findIndex(([x,z],j,ring)=>
+     x===study.edge[0]&&z===study.edge[1]&&ring[j+1]?.[0]===study.edge[2]&&ring[j+1]?.[1]===study.edge[3]):-1;
    const seed=rand(id||x+z),height=reviewed?.height??clamp(+f.properties.render_height||3.2*(1+floor(seed*4)),3,100),tint=new T.Color([0xf9e9d5,0xffecbd,0xeeaf94,0xcee0df,0xe6d4c2,0xe9e6da][floor(rand((id||x+z)+7)*6)]);
    const colour=meta['building:colour'];if(colour&&(/^#[a-f\d]{6}$/i.test(colour)||Object.hasOwn(T.Color.NAMES,colour)))tint.set(colour);
    const style=frontageStyle(use),ink=style?.ink||'#423e38';
@@ -3365,6 +3396,13 @@ function buildStreets(cx,cz){
      if((q.x-mx)*nx+(q.z-mz)*nz>q.d*.62&&q.d-s.w/2<gap){gap=q.d-s.w/2;front=s}
     }
     if(gap>=16)continue;
+    if(studyEdge>=0){
+     if(i-1===studyEdge&&distToEye<125){
+      const sign=study.draw((m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing,false),l,height);
+      if(shop){Object.assign(shop,{mx:mx+nz*sign.offset,mz:mz-nx*sign.offset,rot:facing,w:sign.width,y:sign.y,ink:sign.ink});shops.set(id,shop)}
+     }
+     continue
+    }
     if(shop&&l>=3&&gap<shop.distance){Object.assign(shop,{distance:gap,mx,mz,rot:facing,w:min(l,10)});shops.set(id,shop)}
     if(distToEye<102){
      const part=(m,x,y,z,w,h,d)=>block(m,mx+nz*x+nx*z,y,mz-nx*x+nz*z,w,h,d,facing);
@@ -3424,12 +3462,12 @@ function buildStreets(cx,cz){
  surface(roads,uv,streetSurface);surface(walls,wallUV,streetWall,colors);
  for(const hole of trip.holes){if(hypot(cx-hole.x,cz-hole.z)>150||!validHole(hole.report)||!onStreet(hole.x,hole.z))continue;const pit=new T.Mesh(new T.PlaneGeometry(1.28,1.06),holePaint);pit.rotation.x=-PI/2;pit.position.set(hole.x,.058,hole.z);district.add(pit)}
  if(foliage.length){const trees=new T.InstancedMesh(ball,mat(0xffffff),foliage.length);foliage.forEach((matrix,i)=>{trees.setMatrixAt(i,matrix);trees.setColorAt(i,new T.Color([0x57763a,0x77934d,0x426c36,0x637f40][i%4]))});trees.castShadow=trees.receiveShadow=true;district.add(trees)}
-  const used=new Set();for(const {name,ink,mx,mz,w,rot,building} of shops.values()){
+  const used=new Set();for(const {name,ink,mx,mz,w,rot,building,y=2.72} of shops.values()){
    if(mx===undefined||used.has(mx+':'+mz))continue;used.add(mx+':'+mz);
   const width=w-.12,pixels=round(width*128);
   const map=texture(pixels,84,g=>{g.fillStyle=ink;g.fillRect(0,0,pixels,84);g.fillStyle='#ebc68c';g.fillRect(0,78,pixels,3);g.fillStyle='#fff6dc';g.font='bold 58px system-ui';g.textAlign='center';g.fillText(name,pixels/2,60,pixels-24)});
   map.anisotropy=8;
-  const board=new T.Mesh(new T.PlaneGeometry(width,.65),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.34*sin(rot),2.72,mz+.34*cos(rot));board.rotation.y=rot;district.add(board)
+  const board=new T.Mesh(new T.PlaneGeometry(width,.65),new T.MeshBasicMaterial({map}));board.userData.sign=true;board.userData.osmBuilding=building;board.position.set(mx+.34*sin(rot),y,mz+.34*cos(rot));board.rotation.y=rot;district.add(board)
  }
  for(const [trade,list] of boards){const group=new T.InstancedMesh(unitPlane,tradeBoard(trade),list.length);list.forEach((m,i)=>group.setMatrixAt(i,m));group.name='Estimated trade boards';district.add(group)}
  for(const [material,instances] of batches){const group=new T.InstancedMesh(cube,material,instances.length);instances.forEach((m,i)=>group.setMatrixAt(i,m));group.receiveShadow=true;group.castShadow=instances.length>1;district.add(group)}
@@ -3544,19 +3582,35 @@ function syncPlaces(){
  const items=favorites.map(f=>({name:f.name,action:()=>usePlace(f,activePin)}));placeCards('favorites',items,items.length?'Choose '+(activePin?'destination':'start')+' from favorites':'');
 }
 function closeFavorite(){editing=-1;$('placeEditor').hidden=true;syncPlaces()}
-function editFavorite(i){if(editing===i)return closeFavorite();if(!pins[i]){fields[i].focus();if(fields[i].value.trim())searchPlace();else statusText('Pick a location before saving it.');return}
+function coordinatePin(i){
+ const text=fields[i].value.trim();
+ if(!/^[+\-.\d\s]*,/.test(text))return false;
+ const parts=text.split(',').map(s=>s.trim()),[lat,lon]=parts.map(Number);
+ if(parts.length!==2||!parts.every(s=>/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s))||abs(lat)>90||abs(lon)>180){
+  statusText('Use latitude (−90 to 90), longitude (−180 to 180).');return true
+ }
+ selectPin(i);setPin([lon,lat],text);statusText('Coordinates selected locally. Press ☆ to name this place.');return true
+}
+function editFavorite(i){if(editing===i)return closeFavorite();if(!pins[i]){
+ fields[i].focus();if(!coordinatePin(i)){statusText('Pick a location or paste latitude, longitude before saving.');return}if(!pins[i])return
+ }
  editing=i;$('manage').open=false;$('placeEditor').hidden=false;$('saveTitle').textContent=i?'Save destination':'Save starting point';$('placeName').value='';$('saveNotice').textContent=fields[i].value;
  placeCards('saveOptions',Object.keys(icons).map(name=>({name,action:()=>remember(i,name)})));syncPlaces();$('placeEditor').scrollIntoView({block:'nearest'})
 }
 $('customPlace').onsubmit=e=>{e.preventDefault();remember(editing,$('placeName').value)};
-function remember(i,name){name=name.trim();if(!name||!pins[i])return;
- const old=favorite(name);if(old&&old.pos.join()!==pins[i][0].join()){$('saveNotice').textContent=old.name+' is already saved. Choose another name or remove it in Manage favorites.';return}
- if(keepPlaces([...favorites.filter(f=>f!==old),{name,pos:pins[i][0],region:$('region').selectedIndex}])){fields[i].value=name;closeFavorite();statusText('★ '+name+' saved in this browser.');$('manage').open=false}}
-function usePlace(f,i){if(!cityReady)return;if($('region').selectedIndex!==f.region){$('region').selectedIndex=f.region;changeRegion()}selectPin(i);setPin(f.pos,f.name);city.easeTo({center:f.pos,zoom:16,offset:mapOffset(),duration:0})}
+function saveFavorite(name,pos,notice){
+ if(!name){notice.textContent='Enter a landmark name.';return false}
+ const old=favorite(name);if(old&&old.pos.join()!==pos.join()){notice.textContent=old.name+' is already saved. Choose another name or remove it in Manage favorites.';return false}
+ if(!keepPlaces([...favorites.filter(f=>f!==old),{name,pos,region:$('region').selectedIndex}])){notice.textContent='Could not save. Allow browser storage and try again.';return false}
+ return true
+}
+function remember(i,name){name=name.trim();if(!pins[i])return;
+ if(saveFavorite(name,pins[i][0],$('saveNotice'))){fields[i].value=name;closeFavorite();statusText('★ '+name+' saved in this browser.');$('manage').open=false}}
+function usePlace(f,i){if(!cityReady)return;if($('region').selectedIndex!==f.region){$('region').selectedIndex=f.region;changeRegion()}selectPin(i);setPin(f.pos,f.name)}
 function renderPlaces(){const list=$('savedList');list.replaceChildren();const home=favorite('Home');$('schoolTrip').hidden=!home||!favorite('School');$('groceryTrip').hidden=!home||!favorite('Grocery');$('manage').hidden=!favorites.length;
  for(const f of favorites){
  const row=document.createElement('div'),name=document.createElement('b');name.textContent=f.name;row.append(name);
- for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{if(keepPlaces(favorites.filter(v=>v!==f))){statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart()}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;row.append(button)}list.append(row)}
+  for(const [text,action] of [['Start',()=>usePlace(f,0)],['Go to',()=>usePlace(f,1)],['Remove',()=>{if(keepPlaces(favorites.filter(v=>v!==f))){$('results').replaceChildren();statusText(f.name+' removed.');if(fields.some(el=>el.value===f.name))defaultStart()}}]]){const button=document.createElement('button');button.textContent=text;button.onclick=action;row.append(button)}list.append(row)}
  syncPlaces();
 }
 function defaultStart(){renderPlaces();changeRegion();$('planner').scrollTop=0;if($('planner').classList.contains('collapsed'))$('fold').click();if(!favorite('Home'))statusText('Choose a start, then save it as Home to start there next time.');if(quickSchool){quickSchool=false;schoolRun()}}
@@ -3609,16 +3663,21 @@ function addLocalLabels(data){
 }
 async function searchPlace(online=false){
  if(!cityReady)return;const query=fields[activePin].value.trim();if(!query){fields[activePin].focus();return}
- searchRequest?.abort();const req=searchRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),12000);$('results').replaceChildren();statusText('Searching…');
+ const results=$('results');searchRequest?.abort();results.replaceChildren();
+ if(!favorite(query)&&coordinatePin(activePin))return;
+ const key=localKey(query),parts=query.split(/[\s,]+/).map(localKey).filter(Boolean);
+ const tokens=parts.length>1?parts.filter(t=>!['hyderabad','kachiguda'].includes(t)):parts;
+ const saved=favorites.filter(f=>f.name.toLowerCase()===query.toLowerCase()||tokens.length&&tokens.every(t=>localKey(f.name).includes(t)));
+ if(saved.length){
+  for(const f of saved){const button=document.createElement('button');button.textContent=f.name+' · ★ Saved here';button.onclick=()=>usePlace(f,activePin);results.append(button)}
+  if($('region').selectedIndex||online||favorite(query)){statusText('Choose a favorite saved on this device.');return}
+ }
+ const req=searchRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),12000);statusText('Searching…');
  const region=$('region').selectedIndex,[lon,lat]=regions[region],filter=region===5?'':`bbox=${lon-.45},${lat-.45},${lon+.45},${lat+.45}&`;
  if(!region&&!online){
   clearTimeout(timer);const data=await loadNeighborhood();if(req.signal.aborted)return;
   addLocalLabels(data);
-  const key=localKey(query),results=$('results');
-  const saved=favorites.filter(f=>f.region===0).map(f=>({...f,key:localKey(f.name),alias:'',kind:'★ Saved here'}));
-  const parts=query.split(/[\s,]+/).map(localKey).filter(Boolean);
-  const tokens=parts.length>1?parts.filter(t=>!['hyderabad','kachiguda'].includes(t)):parts;
-  const matches=tokens.length?[...saved,...(data?localDirectory(data):[])].filter(p=>tokens.every(t=>p.key.includes(t)||p.alias.includes(t))):[];
+  const matches=tokens.length&&data?localDirectory(data).filter(p=>tokens.every(t=>p.key.includes(t)||p.alias.includes(t))):[];
   const rank=p=>p.key===key||p.alias===key?0:p.key.startsWith(key)?1:2;
   matches.sort((a,b)=>rank(a)-rank(b));
   for(const p of matches.slice(0,12)){
@@ -3629,6 +3688,7 @@ async function searchPlace(online=false){
    }
    button.onclick=()=>{setPin(p.pos,p.name);city.easeTo({center:p.pos,zoom:17,offset:mapOffset()})};results.append(button)
   }
+  if(saved.length){statusText('Choose a favorite or local match.');return}
   const more=document.createElement('button');more.textContent='Search online · Photon';more.onclick=()=>searchPlace(true);results.append(more);
   statusText(matches.length?'Choose a local match · approximate location, not an entrance.':data?'No local match. Choose On map and ★ to save a missing place on this device.':'Local map unavailable. Try On map or online search.');return
  }
@@ -3898,7 +3958,20 @@ function wrongReports(){try{const list=JSON.parse(localStorage.getItem(wrongKey)
 for(const w of wrongReports())if(w.kind==='noDivider')for(const id of w.ways||[])undividedWays.add(id);
 const wrongButton=document.createElement('button');wrongButton.id='wrongHere';wrongButton.textContent='Wrong here?';wrongButton.title='Tell us what doesn’t match the real street';$('repair').before(wrongButton);
 const wrongDialog=document.createElement('dialog');wrongDialog.id='wrongDialog';document.body.append(wrongDialog);
-wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3><div id="wrongKinds">${wrongKinds.map(([k,t],i)=>`<label><input type="radio" name="wrongKind" value="${k}"${i?'':' checked'}> ${t}</label>`).join('')}</div><textarea id="wrongNote" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea><p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><div class="row"><button id="wrongSave" class="primary" value="save">Save</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel">Cancel</button></div></form>`;
+wrongDialog.innerHTML=`<form method="dialog"><h3>What’s different on the real street?</h3>
+ <div id="wrongKinds"><label><input type="radio" name="wrongKind" value="pin" required> ★ Save a landmark here</label>
+ ${wrongKinds.map(([k,t])=>`<label><input type="radio" name="wrongKind" value="${k}"> ${t}</label>`).join('')}</div>
+ <div id="wrongPin" hidden><label>Landmark name<input id="wrongName" maxlength="32" autocomplete="off" spellcheck="false"></label>Find or remove it in planner favorites.</div>
+ <textarea id="wrongNote" maxlength="200" rows="2" placeholder="Optional: what is really here?"></textarea>
+ <p id="wrongWhere"></p><p class="tag">Saved only on this device · nothing is uploaded</p><p id="wrongError" role="alert"></p>
+ <div class="row"><button id="wrongSave" class="primary" value="save" disabled>Save report</button><button id="wrongDownload" type="button">Download reports (JSON)</button><button value="cancel" formnovalidate>Cancel</button></div></form>`;
+const wrongForm=wrongDialog.querySelector('form');
+function wrongChoice(){
+ const kind=wrongForm.elements.wrongKind.value,pin=kind==='pin';
+ $('wrongPin').hidden=!pin;$('wrongNote').hidden=pin;$('wrongError').textContent='';
+ $('wrongSave').textContent=pin?'Save landmark':'Save report';$('wrongSave').disabled=!kind||pin&&!$('wrongName').value.trim()
+}
+wrongForm.oninput=wrongChoice;
 wrongDialog.addEventListener('keydown',e=>e.stopPropagation());
 function wrongSpot(r){
  let way=null;for(const s of r.mapStreets||[]){const d=closestOn(s,r.x,r.z).d;if(!way||d<way.d)way={id:s.id,name:s.name||'',d}}
@@ -3910,13 +3983,23 @@ function nearbyDividerWays(r){
  return [...new Set(medianPieces(r.mapStreets||[],near,r.x,r.z).filter(p=>hypot(p.x-r.x,p.z-r.z)<25).flatMap(p=>p.ways))];
 }
 function reportWrong(r){
- if(!r?.loaded)return;r.gas=r.brake=false;const spot=wrongSpot(r);
+ if(!r?.loaded)return;r.gas=r.brake=false;const spot=wrongSpot(r),position=r.position?.slice();
+ wrongForm.reset();wrongChoice();
  $('wrongWhere').textContent=`${spot.street||'Unnamed street'} · ${spot.lat}, ${spot.lon}${spot.turn?' · next: '+spot.turn:''}`;$('wrongNote').value='';
  $('wrongDownload').textContent=`Download reports (${wrongReports().length})`;$('wrongDownload').disabled=!wrongReports().length;
- wrongDialog.onclose=()=>{if(wrongDialog.returnValue!=='save')return;
-  const kind=wrongDialog.querySelector('input[name=wrongKind]:checked').value,report={kind,note:$('wrongNote').value.trim().slice(0,200),...spot,date:new Date().toISOString().slice(0,10)};
-  if(kind==='noDivider'){report.ways=nearbyDividerWays(r);for(const id of report.ways)undividedWays.add(id);if(report.ways.length){buildStreets(r.x,r.z);r.tilePos=[r.x,r.z];r.lastBuild=clock}}
-  localStorage.setItem(wrongKey,JSON.stringify([...wrongReports(),report]));
+ wrongForm.onsubmit=e=>{
+  if(e.submitter?.value==='cancel')return;
+  e.preventDefault();const kind=wrongForm.elements.wrongKind.value;if(!kind)return;
+  if(kind==='pin'){
+   if(!position?.every(Number.isFinite)){$('wrongError').textContent='Position unavailable. Try again after the ride starts.';return}
+   if(!saveFavorite($('wrongName').value.trim(),position,$('wrongError')))return;
+   $('vehicleStatus').textContent='★ Saved on this device';r.refresh=0;wrongDialog.close();return
+  }
+  const report={kind,note:$('wrongNote').value.trim().slice(0,200),...spot,date:new Date().toISOString().slice(0,10)};
+  if(kind==='noDivider')report.ways=nearbyDividerWays(r);
+  try{localStorage.setItem(wrongKey,JSON.stringify([...wrongReports(),report]))}catch{$('wrongError').textContent='Could not save. Allow browser storage and try again.';return}
+  if(report.ways?.length){for(const id of report.ways)undividedWays.add(id);buildStreets(r.x,r.z);r.tilePos=[r.x,r.z];r.lastBuild=clock}
+  wrongDialog.close();
   $('vehicleStatus').textContent=kind==='noDivider'&&report.ways?.length?'Thanks · divider removed here on this device':'Thanks · saved on this device';
  };
  wrongDialog.showModal();
@@ -4217,7 +4300,10 @@ function drawExploreMap(r,x,z){
   }
  }
  function label(p,street){
-  const shown=street&&streetName(p.name),name=shown?.local?shown.text:compact(p.name),[u,v]=project(p.x,p.z);if(seen.has(name)||u<16||u>704||v<17||v>458||!street&&occupied.some(([a,b,d,e])=>u>a-12&&u<d+12&&v>b-12&&v<e+12))return false;
+  const shown=street&&streetName(p.name),name=shown?.local?shown.text:compact(p.name),[u,v]=project(p.x,p.z);
+  // The player already marks this position. Offset the name, never the saved coordinates.
+  const herePin=p.saved&&abs(u-360)<58&&abs(v-295)<62;
+  if(seen.has(name)||u<16||u>704||v<17||v>458||!street&&!herePin&&occupied.some(([a,b,d,e])=>u>a-12&&u<d+12&&v>b-12&&v<e+12))return false;
   const size=large?19:small?35:26,h=size+16;c.font=`bold ${size}px system-ui,${scriptFonts}`;const width=min(large?366:small?490:415,c.measureText(name).width+22);
   const medical=/hospital|clinic|health/i.test(p.name),train=/railway|metro/i.test(p.name),bus=/bus/i.test(p.name),worship=/mandir|temple|masjid|church/i.test(p.name);
   const color=street?'#ecf5fb':medical?'#ff9a97':train||bus?'#fbc661':worship?'#e2aeff':'#9ce8ab';
@@ -4226,8 +4312,10 @@ function drawExploreMap(r,x,z){
    if(shift&&u>left-10&&u<right+10)continue;
    if(top<8||bottom>465||occupied.some(([a,b,d,e])=>left<d+6&&right>a-6&&top<e+6&&bottom>b-6))continue;
    occupied.push([left,top,right,bottom]);if(!street)occupied.push([u-15,v-15,u+15,v+15]);seen.add(name);labels.push(shown?.local?shown.text:p.name);
-   line([u,v],[clamp(u,left+8,right-8),clamp(v,top,bottom)],color,2.5);
-   dot(u,v,street?6:15,color);if(!street){c.fillStyle='#112536';c.textAlign='center';c.font='900 22px system-ui';c.fillText(medical?'+':bus?'B':train?'R':worship?'◆':'•',u,v+7)}
+   if(!herePin){
+    line([u,v],[clamp(u,left+8,right-8),clamp(v,top,bottom)],color,2.5);
+    dot(u,v,street?6:15,color);if(!street){c.fillStyle='#112536';c.textAlign='center';c.font='900 22px system-ui';c.fillText(medical?'+':bus?'B':train?'R':worship?'◆':'•',u,v+7)}
+   }
    box(left,top,width,h,street?'#102637ee':'#07151cf5');c.fillStyle=color;c.font=`bold ${size}px system-ui,${scriptFonts}`;c.textAlign='center';c.fillText(name,left+width/2,top+size+3,width-16);return true
   }return false
  }
@@ -4237,7 +4325,12 @@ function drawExploreMap(r,x,z){
  const unique=[];for(const p of places){const tag=n=>n.toLowerCase().replace(/tgsrtc|,|kacheguda|kachiguda|\s/g,'');if(!unique.some(q=>q.name===p.name||hypot(p.x-q.x,p.z-q.z)<(tag(p.name)===tag(q.name)?60:8)))unique.push(p)}
  // Prioritize different named streets, while reserving space for a local landmark.
   const picked=large?r.inspected:null,info=roadContext(r,picked||here);
- if(large&&!r.memory)for(const f of favorites){const [x,z]=worldPoint(f.pos);label({x,z,name:'★ '+f.name},false)}
+ let nearby=false;
+ if(!r.memory&&(large||r.explore)){
+  const saved=favorites.map(f=>{const [mx,mz]=worldPoint(f.pos);return {x:mx,z:mz,d:hypot(mx-x,mz-z),name:'★ '+f.name,saved:true}});
+  for(const p of saved.sort(byDistance))if(label(p,false)){nearby=true;if(!large)break}
+ }
+ dashboardMap.classList.toggle('nearby',nearby);
  const connected=roads.get(info.cross?.name.toLowerCase());if(connected)streetLabel(connected);
  const landmark=unique.find(p=>p.name===info.mark?.name);if(landmark)label(landmark,false);
  const cross=nearRoads.filter(s=>s.name!==on);let placed=0;

@@ -176,6 +176,9 @@ async function check(browser,name,options){
   await page.click('#changeCity');assert.equal(await page.evaluate(()=>!$('atlas').hidden),true);
   await page.keyboard.press('KeyM');assert.deepEqual(await page.evaluate(()=>[state,!$('atlas').hidden]),['plan',true],'M in the map chooser does not resume the ride');
   await page.keyboard.press('Escape');assert.deepEqual(await page.evaluate(()=>[state,$('atlas').hidden,!$('backToRide').hidden]),['plan',true,true],'Esc closes the map chooser and stays on the planner');
+  await page.evaluate(()=>showRides());await page.keyboard.press('KeyM');
+  assert.deepEqual(await page.evaluate(()=>[state,!$('rides').hidden]),['plan',true],'M over the Short rides picker does not resume the ride underneath');
+  await page.evaluate(()=>{$('rides').hidden=true;$('planner').hidden=false});
   await page.locator('#backToRide').focus();
  }
  assert.equal(await page.evaluate(()=>{const t=trip;trip={...t};syncBackToRide();const hidden=$('backToRide').hidden;trip=t;syncBackToRide();return hidden}),true,'planning another trip removes Back to ride');

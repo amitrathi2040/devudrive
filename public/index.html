@@ -5239,7 +5239,7 @@ roadWheel.onpointermove=e=>{if(trip&&state==='ride'&&roadWheel.hasPointerCapture
 roadWheel.onlostpointercapture=()=>{if(trip)trip.drag=0};
 $('compareStreet').onclick=()=>{const [lon,lat]=trip.position;trip.v=0;trip.auto=trip.gas=trip.brake=false;window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}&heading=${round(mod(trip.heading*180/PI,360))}`,'_blank','noopener,noreferrer')};
 $('guideView').onchange=()=>{trip.camera=save.camera=$('guideView').selectedIndex;persist();$('guideView').blur()};
-window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(!$('backToRide').hidden&&(e.code==='KeyM'||e.code==='Escape')&&$('atlas').hidden&&!e.composedPath().includes($('atlas'))&&!e.target.matches?.('input,textarea,select')){e.preventDefault();if(!e.repeat)backToRide();return}if(state!=='ride')return;
+window.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;if(!$('roamPanel').hidden&&(e.code==='KeyM'||e.code==='Escape')){e.preventDefault();if(!e.repeat)resumeRoam();return}if(!$('backToRide').hidden&&!$('planner').hidden&&(e.code==='KeyM'||e.code==='Escape')&&$('atlas').hidden&&!e.composedPath().includes($('atlas'))&&!e.target.matches?.('input,textarea,select')){e.preventDefault();if(!e.repeat)backToRide();return}if(state!=='ride')return;
  if(e.key==='Tab'||e.target.isContentEditable||e.target.matches?.('input,textarea'))return;
  if(e.target===$('mapSize')&&['Space','Enter'].includes(e.code))return;
  const walkKey=e.code==='KeyF'||e.key==='f'||e.key==='F';

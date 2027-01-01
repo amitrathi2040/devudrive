@@ -92,6 +92,12 @@ async function check(browser){
  assert.deepEqual(await page.evaluate(()=>({handbrake:trip.handbrake,travel:trip.travel,open:$('wrongDialog').open})),{handbrake:true,travel:7,open:false},'Space brakes instead of reopening Wrong here?');
  await page.keyboard.up('Space');
  console.log('#345 desktop Wrong here? opens from the compact panel and Space still brakes after it closes');
+ // #354 review: narrow desktops keep the responsive width, so the panel wraps rather than running under the map.
+ {const narrow=await open(browser,{viewport:{width:600,height:800}});
+  const fit=await narrow.page.evaluate(()=>{const g=$('guidance').getBoundingClientRect(),n=$('rideNav').getBoundingClientRect(),m=$('moreControls').getBoundingClientRect(),top=document.elementFromPoint(m.x+m.width/2,m.y+m.height/2);return {right:g.right,map:$('rideNav').hidden?Infinity:n.left,more:$('moreControls').contains(top),wrong:!!$('wrongHere').offsetParent}});
+  assert(fit.right<=fit.map&&fit.more&&fit.wrong,`600×800 panel clears the map with ⋯ and Wrong here? reachable: ${JSON.stringify(fit)}`);
+  assert.deepEqual(narrow.errors,[]);await narrow.page.close();
+  console.log('#354 600×800 desktop panel wraps inside its responsive width and clears the map')}
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});

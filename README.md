@@ -26,6 +26,8 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 
 Use Settings for collision dialogue (off by default), navigation voice, sound, graphics and touch controls. Turn on **Three-step repair game** there if you want the workshop instead of one-tap repairs. Drag the instruments to move them. In automatic, brake to a stop and press down again to reverse.
 
+Choose **Day** or **Night** under Lighting before starting a ride. During mapped rides, open **⋯ → Night mode** to switch without restarting; free drive and academy use **Pause → Settings → Night mode**. The choice is saved in this browser. Night uses automatic headlights and ambient lighting so roads, people and signs remain visible, including with high-resolution graphics off. Headlights stay with the parked vehicle while you walk. Academy night missions remain at night regardless of the setting; rain and fog still apply. This is a visibility-friendly simulation, not real-world night-driving training.
+
 In mapped drives, nearby simulated traffic briefly brakes and pedestrians turn toward a horn or bell, even with sound muted. They resume after a moment; police are not simulated.
 
 ## What is real?
@@ -37,6 +39,8 @@ The route and building geometry comes from maps. A footprint does not identify t
 The local game uses `public/index.html` and `public/kachiguda.json`. Run `node preview.cjs` and open http://127.0.0.1:4387 for a live preview. Keep both files together and serve over HTTP. No JS build step is required.
 
 Run `node tools/check.cjs` to check script syntax and map structure. Open the preview, start Explore Kachiguda, press M, tap a street and resume. Check that you return to the same position. For a guided test, try a short route in both directions. Browser checks are separate from the automated file checks.
+
+With Chrome and `playwright-core` installed, run `node tools/night-driving.cjs` for desktop and Pixel 7 emulation checks. `--capture` saves review screenshots; add `--baseline SHA` to capture matching daytime views from an earlier revision. `--offline` uses installed `three@0.160.0` and `maplibre-gl@5.6.2` with an empty external tile source, while rendering the checked-in Kachiguda map normally.
 
 ## Neighborhood coverage
 

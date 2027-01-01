@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
-const { chromium } = require('playwright-core');
+const { chromium, devices } = require('playwright-core');
 
 const server = http.createServer((req, res) => {
   const map = req.url === '/kachiguda.json';
@@ -36,6 +36,11 @@ async function setupRide(page, touch) {
     }
     await page.getByLabel('Car', {exact:true}).focus();
     for (const code of ['ArrowRight','Tab','Tab','k','Tab','ArrowRight','Tab']) await key(code);
+    assert.equal(await page.evaluate(()=>document.activeElement.matches('input[name="night"]:checked')),true);
+    await key('ArrowRight');
+    assert.equal(await page.inputValue('input[name="night"]:checked'),'true');
+    await key('ArrowLeft');
+    await key('Tab');
     assert.ok(await start.evaluate(el => el === document.activeElement));
     await key('Enter');
   }
@@ -304,8 +309,8 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']});
     await test(await browser.newPage());
-    for (const viewport of [{width:390,height:844},{width:768,height:1024}]) {
-      const page = await browser.newPage({viewport,isMobile:true,hasTouch:true});
+    for (const options of [devices['Pixel 7'],{viewport:{width:390,height:844}},{viewport:{width:768,height:1024}}]) {
+      const page = await browser.newPage({isMobile:true,hasTouch:true,...options});
       await test(page, true);
       await page.close();
     }

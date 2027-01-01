@@ -6,8 +6,6 @@ const {readFileSync,writeFileSync,mkdirSync}=require('node:fs');
 const {createServer}=require('node:http');
 const assert=require('node:assert/strict');
 const capture=process.argv.includes('--capture'),out='docs/review/138-gates';
-// Pending owner answer on #138: the school preset follows the Fever Hospital campus road, tagged access=private.
-const schoolCampus=[696324103,1283575220,1283575221];
 const server=createServer((req,res)=>{
  const data=req.url==='/kachiguda.json';
  res.setHeader('Content-Type',data?'application/json':'text/html; charset=utf-8');
@@ -44,10 +42,8 @@ const server=createServer((req,res)=>{
   }
   for(const r of routes){
    assert.deepEqual(r.closed,[],`${r.id}: no closed gate across the preset route`);
-   if(r.id==='school'){
-    assert(r.off.length,'school: campus stretch still reported for the owner');
-    for(const o of r.off)assert(o.restricted&&schoolCampus.includes(o.way),`school: only the campus road is off-limits ${JSON.stringify(o)}`);
-   }else assert.deepEqual(r.off,[],`${r.id}: every metre is drivable`);
+   // #130 rerouted school off the Fever Hospital campus road (access=private); restore it only if the owner confirms public access on #138.
+   assert.deepEqual(r.off,[],`${r.id}: every metre is drivable`);
   }
 
   // Drive the parks preset through Municipal Park's permissive lift gate (node 11142873787), then
@@ -84,7 +80,6 @@ const server=createServer((req,res)=>{
 
   for(const r of routes)console.log(`${r.id.padEnd(13)} ${String(r.length).padStart(5)} m · closed gates on route ${r.closed.length} · off-limits ${r.off.length*3} m${r.off.length?` on ways ${[...new Set(r.off.map(o=>o.way))].join(', ')}`:''}`);
   console.log(`#138 open gates: ${listed.length} OSM access=yes/permissive gates stay open; parks drive reaches ${parks.far} m (closed-bar control stops at ${control.far} m)`);
-  console.log('#138 school preset: campus road (access=private) still blocks the car — owner question on #138');
 
   if(capture){
    // Driver views (seat camera, 18 m before each site along the preset) for owner confirmation.

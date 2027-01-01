@@ -2712,7 +2712,7 @@ function reviewLandmarkRecall(r){
 // The place list is replaced with each district rebuild. Only OSM signal nodes
 // get heads; mounting geometry, opposing phase groups and timing are simulated.
 const streetLights=new WeakMap(),litLenses=[0xff2020,0xffb900,0x00ff83].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
-function addStreetLight(nodes,streets,u,v,block){
+function addStreetLight(nodes,streets,u,v,block,id){
  const key=`${round(u*10)}:${round(v*10)}`;
  const startsHere=s=>!s.oneway&&hypot(s.a[0]-u,s.a[1]-v)<.01;
  const incoming=streets.filter(s=>startsHere(s)||hypot(s.a[0]+s.dx-u,s.a[1]+s.dz-v)<=.01);
@@ -2720,17 +2720,15 @@ function addStreetLight(nodes,streets,u,v,block){
   const reverse=startsHere(s);
   const scale=(reverse?-1:1)/s.len,dx=s.dx*scale,dz=s.dz*scale,angle=Math.atan2(-dx,-dz);
   // Separate the faces at shared vertices and clear the curbside name boards.
-  const x=u-dx*.85,z=v-dz*.85,reach=s.w/2+1.65,px=x+dz*reach,pz=z-dx*reach;
+  // The two opposing views here are hemmed in by a facade and street props.
+  const lane=id===10727855887&&dz>0?1:incoming.length===1?0:-1.3;
+  const x=u-dx*.85+dz*lane,z=v-dz*.85-dx*lane,reach=s.w/2+1.65-lane,px=x+dz*reach,pz=z-dx*reach;
   block(0x394047,px,3,pz,.16,6,.16);
   block(0x394047,(px+x)/2,5.91,(pz+z)/2,reach+.16,.18,.16,angle);
-  // On short approaches carry the head beyond the node so drivers can
-  // see the top lens without lowering the housing into vehicle clearance.
-  // At shared nodes offset the extension toward the incoming lane
-  // so the back of another head doesn't hide the red lens.
-  const arm=s.len<9?11-s.len:0;
-  const lane=arm&&incoming.length>1?min(1.65,s.w*.24):0;
-  const ax=x+dz*lane,az=z-dx*lane,hx=ax+dx*arm,hz=az+dz*arm;
-  if(arm)block(0x394047,(ax+hx)/2,5.91,(az+hz)/2,.16,.18,arm+.16,angle);
+  // Carry the face beyond the mapped node, separating shared approaches.
+  // Even on long edges the red lens must clear the windscreen at a 3 m stop.
+  const arm=max(6,10.5-s.len)+.85+.19,hx=x+dx*arm,hz=z+dz*arm;
+  block(0x394047,(x+hx)/2,5.91,(z+hz)/2,.16,.18,arm+.16,angle);
   block(0x15191c,hx,5.04,hz,.66,1.65,.36,angle);
   const lenses=[];
   for(let i=0;i<3;i++){
@@ -3290,7 +3288,7 @@ function buildStreets(cx,cz){
    if(record[5]?.id===2447311750&&record[5].building===351125336)shyamPin=[x,z];
    if(hypot(cx-x,cz-z)>170)continue;
    const [,,name,telugu,kind]=record;if(name)trip.placeNodes.push({x,z,name,telugu,kind});if(tradeOf[kind]||kind==='marketplace')retail.push({x,z,kind});
-   if(kind==='traffic_signals')addStreetLight(trip.placeNodes,streets,x,z,block);
+    if(kind==='traffic_signals')addStreetLight(trip.placeNodes,streets,x,z,block,record[5].id);
     if(kind==='bus_stop'){const road=nearestSegment(streets,x,z,0);if(!road)continue;const {s,q}=road,side=(x-q.x)*s.dz-(z-q.z)*s.dx<0?-1:1;
      const bx=q.x+side*s.dz/s.len*(s.w/2+.5),bz=q.z-side*s.dx/s.len*(s.w/2+.5);block(0x414b51,bx,1.4,bz,.085,2.8,.085);block(sign('BUS STOP'),bx,2.64,bz,1.65,.49,.12,Math.atan2(-side*s.dz,side*s.dx));
      stops.push({x:bx,z:bz,tx:-side*s.dz/s.len,tz:side*s.dx/s.len,ax:s.dx/s.len,az:s.dz/s.len})}

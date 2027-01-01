@@ -101,6 +101,38 @@ After production verification succeeds, the workflow publishes [release notes](h
 
 The Azure deployment token is stored as the Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Never commit credentials. To roll back, revert the problematic change through a PR and verify the deployment run. Vercel is an alternative configuration, not a second active deployment.
 
+### Slack release notifications
+
+The independent [release observer](.github/workflows/release-slack.yml) reports
+production pipeline starts and the `production` job outcome to Slack for pushes,
+manual releases and scheduled redeployments on `main`. It excludes PR runs and
+does not mistake a failed weekly `refresh` job for a failed deployment.
+
+A Slack administrator should create an incoming webhook for an approved release
+channel, then a repository administrator should store it directly as the
+repository Actions secret `RELEASE_SLACK_WEBHOOK`. Never paste it into chat,
+issues, code or logs. The observer must be merged to the default branch and
+Actions enabled. Without the secret, the observer run fails so a missing
+destination is visible; the deployment itself is unaffected.
+
+Each production release posts short cards in sequence: kicked off (who and
+when), waiting for approval (an Approve button that opens the run), deployment
+running, and the final outcome with finish time and duration.
+Start messages mean the release pipeline is running, not that upload has begun.
+Outcome messages identify the target, commit, attempt and Actions run; skipped
+or missing deployment jobs are not reported as success. A failed earlier job
+(such as `check` or `python-tests`) is reported as blocked before deployment. An `action_required`
+attempt with no jobs points to GitHub Actions for owner review. Notification errors
+fail only the observer, leaving deployment unchanged. It never retries an
+uncertain Slack write; check Slack before manually rerunning to avoid duplicates.
+Verify the next authorized release's start/outcome messages and confirm PR
+validation sends none. These alerts are not uptime monitoring.
+
+The workflow is generated from amitrathi2040/ai-workspace's
+`release-notifications.json` and `release_notify.py` using
+`onboard_releases.py --repo amitrathi2040/devudrive --target /path/to/devudrive --apply`.
+Review generated changes in a PR; do not hand-edit the embedded reporter.
+
 - Azure Static Web Apps: publish `public` as the static output. To update the current production site after signing in with Azure CLI: `npx @azure/static-web-apps-cli deploy ./public --app-name devudrive --resource-group devudrive-rg --env production`.
 - Vercel: import this GitHub repository. `vercel.json` selects the `public` directory and skips building.
 

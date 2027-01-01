@@ -28,13 +28,14 @@ const centre=(page,id)=>page.evaluate(id=>{const b=$(id).getBoundingClientRect()
    roadWheel.addEventListener('pointermove',e=>window.wheelX=e.clientX,true)});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x,y:gas.y,id:1}]});
   await page.waitForFunction(()=>trip.gas,null,{timeout:10000}).catch(()=>{});
-  await page.evaluate(()=>advance(42));
+  await page.evaluate(()=>advance(30));
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x,y:gas.y,id:1},{x:wheel.x,y:wheel.y,id:2}]});
   for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:gas.x,y:gas.y,id:1},{x:wheel.x-8*i,y:wheel.y,id:2}]});
   await page.waitForFunction(x=>Math.abs(window.wheelX-x)<.5,wheel.x-48,{timeout:10000}).catch(()=>{});
-  const held=await page.evaluate(()=>({gas:trip.gas,drag:trip.drag,kmh:trip.v*3.6}));
+  // Both fingers down: the remaining frames must keep the car moving while it steers.
+  const held=await page.evaluate(()=>{const x=trip.x,z=trip.z,h=trip.heading;advance(12);return {gas:trip.gas,drag:trip.drag,kmh:trip.v*3.6,moved:Math.hypot(trip.x-x,trip.z-z),turned:trip.heading-h}});
   // 48 px left of where the finger landed is past the 45 px full-lock travel.
-  assert(held.gas&&held.drag===-1&&held.kmh>3,`touch drive and steer ${JSON.stringify(held)}`);
+  assert(held.gas&&held.drag===-1&&held.kmh>3&&held.moved>.3&&held.turned<0,`touch drive and steer ${JSON.stringify(held)}`);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.waitForFunction(()=>!trip.gas&&trip.drag===0,null,{timeout:10000}).catch(()=>{});
   const released=await page.evaluate(()=>{driveTrip=window.tick;return {gas:trip.gas,drag:trip.drag}});

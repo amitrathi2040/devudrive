@@ -21,7 +21,11 @@ async function open(browser){
  for(const host of ['photon.komoot.io','upload.wikimedia.org','deargormint-api.azurewebsites.net'])await page.route(`https://${host}/**`,r=>r.abort());
  await page.route('https://router.project-osrm.org/**',async r=>{
   if(!record)return r.fulfill({json:JSON.parse(fs.readFileSync(osrmFile,'utf8'))});
-  const res=await r.fetch();const json=await res.json();fs.writeFileSync(osrmFile,JSON.stringify(json)+'\n');return r.fulfill({response:res,json});
+  const res=await r.fetch();const json=await res.json();
+  // Keep the replay fixture unless OSRM actually found a route.
+  if(res.ok()&&json.code==='Ok'&&json.routes?.length)fs.writeFileSync(osrmFile,JSON.stringify(json)+'\n');
+  else console.error('OSRM returned no route; kept',osrmFile,res.status(),json.code);
+  return r.fulfill({response:res,json});
  });
  await page.goto('https://ride.invalid/',{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:/Start ride/}).first().waitFor();
@@ -34,9 +38,9 @@ function pilot(maxFrames){
  const P=r.path,D=r.distances,total=D.at(-1);
  const at=s=>{s=Math.min(Math.max(s,0),total);let i=1;while(i<D.length-1&&D[i]<s)i++;const f=(s-D[i-1])/((D[i]-D[i-1])||1);return [P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f]};
  const bearing=(a,b)=>Math.atan2(b[0]-a[0],-(b[1]-a[1]));
- const stats=window.pilotStats??={frames:0,seg:1,worstDev:0,worstGap:0,blocked:0};
+ const stats=window.pilotStats??={frames:0,seg:1,worstDev:0,worstGap:0,blocked:0,kerb:0};
  // Where the first blocked frame happened, with the route's clearance from the kerb around it.
- const gapAt=(x,z)=>{const n=nearestSegment(r.driveways,x,z,r.heading);return n&&[+n.gap.toFixed(2),n.s.w]};
+ const gapAt=(x,z)=>{const n=nearestSegment(r.driveways,x,z,r.heading);return n?[+n.gap.toFixed(2),n.s.w]:[null,null]};
  const blockedAt=(s,goal)=>({s:+s.toFixed(1),x:+r.x.toFixed(1),z:+r.z.toFixed(1),heading:+r.heading.toFixed(2),drag:+r.drag.toFixed(2),surface:r.surface,goal:goal.map(n=>+n.toFixed(1)),car:gapAt(r.x,r.z),route:[-4,0,4,8].map(d=>[d,...gapAt(...at(s+d))])});
  for(let n=0;n<maxFrames&&state==='ride';n++){
   // Project onto the route, searching a short window ahead so loops and U-turns stay ordered.
@@ -56,8 +60,11 @@ function pilot(maxFrames){
   let turn=0;for(let d=2;d<=20;d+=2)turn=Math.max(turn,Math.abs(wrap(bearing(at(s+d-2),at(s+d))-r.heading)));
   const left=total-s,target=Math.min(Math.abs(r.drag)>.5?2:7.5,7.5-5.5*Math.min(1,turn/1.2),Math.sqrt(Math.max(0,2*1.8*(left-2.5))));
   r.gas=v<target-.3;r.brake=v>target+.6||left<2.5;
+  const slides=window.kerbContacts;
   clock+=1/60;tick(1/60);stats.frames++;
-  if(r.blocked){if(!stats.blocked)stats.firstBlock=blockedAt(s,goal);stats.blocked++}
+  // driveTrip clears r.blocked after a successful kerb slide, so count slides as contact too.
+  const slid=window.kerbContacts>slides;if(slid)stats.kerb++;
+  if(r.blocked||slid){if(!stats.firstBlock)stats.firstBlock={...blockedAt(s,goal),slid};if(r.blocked)stats.blocked++}
   stats.worstDev=Math.max(stats.worstDev,r.deviation||0);
  }
  return {state,...stats,x:+r.x.toFixed(1),z:+r.z.toFixed(1),surface:r.surface};
@@ -86,7 +93,10 @@ async function drive(browser,index,style){
   await page.getByRole('button',{name:/Start ride/}).first().click();
  }
  await page.waitForFunction(()=>state==='ride'&&trip?.loaded&&trip.mapStreets?.length,null,{timeout:60000});
- await page.evaluate(src=>{window.tick=driveTrip;driveTrip=()=>{};window.pilot=(0,eval)('('+src+')')},pilot.toString());
+ await page.evaluate(src=>{window.tick=driveTrip;driveTrip=()=>{};window.pilot=(0,eval)('('+src+')');
+  // Only fixed pilot steps advance the simulation clock; animation frames still render and deliver input.
+  const render=frame;frame=now=>{const c=clock;try{render(now)}finally{clock=c}};
+  const slide=slideKerb;window.kerbContacts=0;slideKerb=(...a)=>{window.kerbContacts++;return slide(...a)}},pilot.toString());
  const len=await page.evaluate(()=>trip.length);let res;
  // 600 frames = 10 simulated seconds per round trip; budget at least 2.5 m/s plus a minute.
  for(let i=0,rounds=Math.ceil((len/2.5+60)/10);i<rounds;i++){res=await page.evaluate(n=>pilot(n),600);if(res.state!=='ride')break}
@@ -105,8 +115,8 @@ async function drive(browser,index,style){
   if(styles.includes('plan'))jobs.push(['Sundarayya Park','plan']);
   for(const [i,style] of jobs){
    const r=await drive(browser,i,style);
-   console.log(JSON.stringify({route:r.label,style,len:r.len,state:r.state,secs:r.secs,worstDev:+r.worstDev.toFixed(1),worstGap:+r.worstGap.toFixed(2),blocked:r.blocked,end:[r.x,r.z,r.surface],firstBlock:r.firstBlock}));
-   if(r.state!=='arrived'||r.blocked||r.errors.length)failures.push(`${r.label} (${style}): ${r.state}, ${r.blocked} blocked frames${r.errors.length?', '+r.errors.join('; '):''}`);
+   console.log(JSON.stringify({route:r.label,style,len:r.len,state:r.state,secs:r.secs,worstDev:+r.worstDev.toFixed(1),worstGap:+r.worstGap.toFixed(2),blocked:r.blocked,kerb:r.kerb,end:[r.x,r.z,r.surface],firstBlock:r.firstBlock}));
+   if(r.state!=='arrived'||r.blocked||r.kerb||r.errors.length)failures.push(`${r.label} (${style}): ${r.state}, ${r.blocked} blocked frames, ${r.kerb} kerb slides${r.errors.length?', '+r.errors.join('; '):''}`);
   }
   assert.deepEqual(failures,[],'every route is driven to its destination without touching a kerb');
   console.log(`${jobs.length} drives (${styles.join(', ')}) arrived`);

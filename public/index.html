@@ -4314,6 +4314,7 @@ function drawExploreMap(r,x,z){
   }
  }
  const railKeys=[];
+ const pillarNote='Estimated pillars · IDs unverified';
  function drawRail(segments,color,dash,name){
   let visible=false;
   c.beginPath();
@@ -4323,11 +4324,13 @@ function drawExploreMap(r,x,z){
    c.moveTo(u,v);c.lineTo(w,h);visible=true
   }
   if(visible){c.strokeStyle=color;c.lineWidth=5;c.setLineDash(dash);c.stroke();c.setLineDash([]);railKeys.push({color,dash,name})}
+  return visible
  }
  drawRail(r.rails.filter(s=>s.kind==='rail').map(s=>[s.a,[s.a[0]+s.dx,s.a[1]+s.dz]]),'#e8c291',[9,7],'Indian Railways');
+ let metroVisible=false;
  for(const {track,color} of district.userData.metro||[]){
   const green=color===0x00845a;
-  drawRail(track.slice(1).map((p,i)=>[track[i],p]),green?'#69e5bb':'#ff9096',[],green?'Green Line Metro':'Red Line Metro')
+  if(drawRail(track.slice(1).map((p,i)=>[track[i],p]),green?'#69e5bb':'#ff9096',[],green?'Green Line Metro':'Red Line Metro'))metroVisible=true
  }
  if(guided){c.beginPath();for(const p of r.path)c.lineTo(...project(...p));c.lineWidth=9;c.strokeStyle='#46cef8';c.stroke()}
  for(const t of streetFleet)if(t.g.visible)dot(...project(t.g.position.x,t.g.position.z),5,'#f3f6fa');
@@ -4335,13 +4338,15 @@ function drawExploreMap(r,x,z){
  if(railKeys.length){
   const size=large?21:small?29:24,h=size+10;
   c.font=`bold ${size}px system-ui,${scriptFonts}`;
-  const width=Math.ceil(max(...railKeys.map(({name})=>c.measureText(name).width)))+65;
-  box(10,10,width,railKeys.length*h+10,'#07151cf5');occupied.push([10,10,10+width,20+railKeys.length*h]);
+  const width=Math.ceil(max(...railKeys.map(({name})=>c.measureText(name).width+65),metroVisible?c.measureText(pillarNote).width+24:0));
+  const height=(railKeys.length+Number(metroVisible))*h+10;
+  box(10,10,width,height,'#07151cf5');occupied.push([10,10,10+width,10+height]);
   for(const [i,{color,dash,name}] of railKeys.entries()){
    const y=15+i*h+h/2;
    c.setLineDash(dash);line([22,y],[55,y],color,5);c.setLineDash([]);
    c.fillStyle='#effffc';c.textAlign='left';c.fillText(name,65,y+size*.35)
   }
+  if(metroVisible){c.fillStyle='#ffdc9d';c.fillText(pillarNote,22,15+railKeys.length*h+h/2+size*.35)}
  }
  function label(p,street){
   const shown=street&&streetName(p.name),name=shown?.local?shown.text:compact(p.name),[u,v]=project(p.x,p.z);
@@ -4399,7 +4404,7 @@ function drawExploreMap(r,x,z){
  if(info.detail&&info.place&&large){c.font=`bold ${large?21:32}px system-ui,${scriptFonts}`;c.fillStyle='#9ce8ab';c.fillText(compact(info.place),18,588,picked?405:625)}
  if(picked&&!r.memory){c.font='bold 21px system-ui';c.fillStyle='#e2faff';c.fillText(straightDistance(r,picked),436,588,271)}
  c.font='bold 38px system-ui';c.fillStyle='#cbff5f';c.fillText(large?'−':'+',664,558);
- dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${railKeys.length?'Rail: '+railKeys.map(key=>key.name).join(', ')+'. ':''}${labels.join(', ')}`)
+ dashboardMap.setAttribute('aria-label',`${large?'Shrink':'Enlarge'} map. ${picked?'Selected':bearing} ${caption}. ${railKeys.length?'Rail: '+railKeys.map(key=>key.name).join(', ')+'. ':''}${metroVisible?pillarNote+'. ':''}${labels.join(', ')}`)
 }
 function nearestSegment(segments,x,z,h){let found=null;for(const s of segments){const q=closestOn(s,x,z),gap=q.d-s.w/2,score=q.d+2*(1-abs((s.dx*sin(h)-s.dz*cos(h))/s.len));if(!found||gap<=0&&found.gap>0||(gap<=0)===(found.gap<=0)&&score<found.score)found={s,gap,score,q}}return found}
 function driveTrip(dt){const r=trip,bike=streetCar.userData.bike;

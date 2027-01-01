@@ -1,13 +1,14 @@
-// Run with Chrome and playwright-core. Optional: --capture BASE_SHA
+// Run with Chrome and playwright-core. Optional: --capture BASE_SHA or --capture-pillars BASE_SHA
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { chromium } = require('playwright-core');
 
-const capture = process.argv[2] === '--capture';
+const pillars = process.argv[2] === '--capture-pillars';
+const capture = pillars || process.argv[2] === '--capture';
 const before = capture && execFileSync('git', ['show', `${process.argv[3]}:public/index.html`], { maxBuffer: 4_000_000 });
-const out = 'docs/review/rail-map';
+const out = pillars ? 'docs/review/metro-pillars' : 'docs/review/rail-map';
 const sites = [
   ['kachiguda', [78.498936, 17.38936], 'Indian Railways', [232, 194, 145]],
   ['sultan-bazar', [78.484024, 17.384447], 'Green Line Metro', [105, 229, 187]],
@@ -29,7 +30,7 @@ async function check(browser, mobile, base = false) {
     await page.getByRole('button', { name: /Start ride/ }).click();
     await page.waitForFunction(() => trip?.loaded && trip.mapStreets.length, null, { timeout: 60_000 });
     const map = page.locator('#exploreMap');
-    if (mobile && !base) {
+    if (mobile && (!base || pillars)) {
       // Phone rides hide the corner map; players open it from the Ride menu (#156).
       assert.equal(await map.isVisible(), false);
       await page.getByRole('button', { name: 'Ride menu' }).tap();
@@ -39,7 +40,7 @@ async function check(browser, mobile, base = false) {
       const rect = await map.boundingBox();
       assert(rect.y <= 12 && viewport.width - rect.x - rect.width <= 13, JSON.stringify(rect));
     }
-    for (const [slug, pos, name, rgb] of mobile ? sites.slice(0, 1) : sites) {
+    for (const [slug, pos, name, rgb] of mobile && !pillars ? sites.slice(0, 1) : sites) {
       const pixels = await page.evaluate(({ pos, rgb }) => {
         const [x,z] = worldPoint(pos);
         Object.assign(trip, { x, z, position: pos, heading: 0, v: 0, refresh: 0, loaded: false, lastBuild: -100 });
@@ -54,14 +55,17 @@ async function check(browser, mobile, base = false) {
         return count;
       }, { pos, rgb });
       const label = await map.getAttribute('aria-label');
-      if (base) {
+      if (base && !pillars) {
         assert.equal(pixels, 0, `${slug}: baseline track pixels`);
       } else {
         assert(pixels > 100, `${slug}: only ${pixels} track pixels`);
         assert.match(label, new RegExp(`Rail: ${name}\\.`));
         assert.doesNotMatch(label, /Master Bakers|Ranadeep/i);
       }
-      if (capture) {
+      const note = /Estimated pillars · IDs unverified/;
+      if (!base && name.endsWith('Metro')) assert.match(label, note);
+      else assert.doesNotMatch(label, note);
+      if (capture && (!pillars || slug === 'sultan-bazar')) {
         const suffix = `${mobile ? 'phone-' : ''}${base ? 'before' : 'after'}`;
         await (mobile ? page : map).screenshot({ path: `${out}/${slug}-${suffix}.jpg`, quality: 88 });
       }

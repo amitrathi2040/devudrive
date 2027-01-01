@@ -98,6 +98,18 @@ async function check(browser){
   assert(fit.right<=fit.map&&fit.more&&fit.wrong,`600×800 panel clears the map with ⋯ and Wrong here? reachable: ${JSON.stringify(fit)}`);
   assert.deepEqual(narrow.errors,[]);await narrow.page.close();
   console.log('#354 600×800 desktop panel wraps inside its responsive width and clears the map')}
+ // #354 review: mapped rides use the navigating panel, whose later cap must still allow the one-row 380 px layout.
+ {const mapped=await browser.newPage(desktop),errors=[];mapped.on('pageerror',e=>errors.push(e.message));
+  await mapped.goto(`http://127.0.0.1:${server.address().port}/`);
+  await mapped.getByText('Route practice',{exact:true}).click();await mapped.selectOption('#rideTo','0');
+  await mapped.getByLabel('Explore',{exact:true}).check();await mapped.getByRole('button',{name:/Start ride/}).click();
+  await mapped.waitForFunction(()=>trip?.loaded&&!trip.roam&&state==='ride',null,{timeout:60000});await mapped.waitForTimeout(900);
+  const row=await mapped.evaluate(()=>({navigating:$('local').classList.contains('navigating'),buttons:[...$('guidance').querySelector('header').children].filter(e=>e.tagName==='BUTTON'&&e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.id,r.top+r.height/2]})}));
+  assert(row.navigating,'Explore preset uses the navigating panel');
+  assert.deepEqual(row.buttons.map(b=>b[0]),compact);
+  for(const [id,mid] of row.buttons)assert(Math.abs(mid-row.buttons[0][1])<6,`${id} wraps in the mapped Explore panel: ${JSON.stringify(row.buttons)}`);
+  assert.deepEqual(errors,[]);await mapped.close();
+  console.log('#354 mapped Explore ride keeps Walk, Map, Home, Wrong here? and ⋯ on one row')}
 
  // A tip appears on schedule, rotates, and Hide tips turns them off for good.
  const tip=await page.evaluate(()=>{trip.tipAt=clock-1;trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').textContent}});

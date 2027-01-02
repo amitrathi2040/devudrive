@@ -231,6 +231,11 @@ async function check(browser,name,options){
  await page.evaluate(()=>profile());const tips=page.locator('#menu.panel button[onclick*="save.tips"]');
  for(let i=0;i<2;i++){await tips.focus();await page.keyboard.press('Enter');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('onclick')||''),/save\.tips/,'profile tips toggle keeps keyboard focus')}
  await page.evaluate(()=>help());assert.equal(await page.evaluate(()=>menu.scrollTop),0,'a different panel opens at the top');
+ // #357: a profile opened from a paused drive leads back to Controls, then Paused, and the drive resumes.
+ await page.evaluate(()=>{start(-1);pause();help();profile()});
+ for(const expected of ['Controls','Paused']){await page.locator('#menu.panel button',{hasText:'← Back'}).first().click({noWaitAfter:true});
+  assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent]),['pause',expected==='Controls'?'Driver handbook':'Paused'],`profile Back from a paused drive returns to ${expected}`)}
+ await page.evaluate(()=>resume());assert.equal(await page.evaluate(()=>state),'drive','the paused drive resumes');
  await page.evaluate(()=>home());
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);

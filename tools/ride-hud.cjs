@@ -120,6 +120,8 @@ async function check(browser){
   const step=()=>f.evaluate(()=>{trip.refresh=0;driveTrip(0);return {shown:!$('rideTip').hidden,text:$('rideTip').firstChild.textContent,drove:save.drove}});
   await f.evaluate(()=>{trip.v=0;trip.basicsAt=clock-1});
   assert.deepEqual(await step(),{shown:true,text:basicsText,drove:false},'a first ride teaches the driving keys');
+  assert.deepEqual(await f.evaluate(()=>{onFoot();return {walking:trip.walking,hidden:$('rideTip').hidden}}),{walking:true,hidden:true},'walking hides the driving tip');
+  await f.evaluate(()=>onFoot());
   await f.evaluate(()=>{trip.v=1});
   assert.deepEqual(await step(),{shown:false,text:basicsText,drove:true},'moving clears the driving tip');
   assert.equal(await f.evaluate(()=>JSON.parse(localStorage.getItem(storage)).drove),true);
@@ -128,6 +130,10 @@ async function check(browser){
   await f.evaluate(()=>{trip.v=0;trip.basicsAt=clock-1;trip.tipAt=clock+60});
   assert.equal((await step()).shown,false,'a later ride does not repeat the driving tip');
   assert.deepEqual(fresh.errors,[]);await f.close();
+  const quiet=await open(browser,desktop),q=quiet.page;
+  await q.evaluate(()=>{save.tips=false;trip.v=1;trip.refresh=0;driveTrip(0);save.tips=true;trip.v=0;trip.basicsAt=clock-1;trip.tipAt=clock+60;trip.refresh=0;driveTrip(0)});
+  assert.deepEqual(await q.evaluate(()=>({drove:save.drove,hidden:$('rideTip').hidden})),{drove:true,hidden:true},'driving with tips off still counts as the first drive');
+  await q.close();
   const touch=await open(browser,phone);
   assert.equal(await touch.page.evaluate(()=>{trip.v=0;trip.basicsAt=clock-1;trip.refresh=0;driveTrip(0);return $('rideTip').hidden}),true,'phones keep their pedals and no driving tip');
   await touch.page.close();

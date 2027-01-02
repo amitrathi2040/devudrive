@@ -4697,7 +4697,7 @@ function onFoot(){const r=trip;if(state!=='ride'||!r||crash?.transport||dashboar
  }else{
   const side=streetCar.userData.w/2+.64;let found=false;
   for(const s of [-1,1]){const x=r.x+cos(r.heading)*side*s,z=r.z+sin(r.heading)*side*s;if(!walkable(r,x,z))continue;
-   r.park={x:r.x,z:r.z,h:r.heading};r.x=x;r.z=z;r.walking=true;r.stride=0;found=true;break}
+   r.park={x:r.x,z:r.z,h:r.heading};r.x=x;r.z=z;r.walking=true;r.stride=0;found=true;rideTip.hidden=true;break}
   if(!found){$('vehicleStatus').textContent='No room beside the vehicle.';return}
  }
  $('vehicleStatus').textContent='';$('phoneSurfaceNotice').replaceChildren();controlMode();driveTrip(0)
@@ -5190,10 +5190,11 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
   'Tap the mini-map to see more streets'
  ].filter(Boolean)}
 function rideTips(r){
+ // Record a first drive before the tip guards, so tips off or Memory still count (#362).
+ if(!save.drove&&!r.walking&&abs(r.v)>=.5){save.drove=true;persist();if(!rideTip.hidden){rideTip.hidden=true;r.tipAt=clock+14}}
  if(phoneRideActive()||!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
  if(!coarse()&&!save.drove&&!r.walking){
-  if(abs(r.v)<.5){r.basicsAt??=clock+2;if(clock>=r.basicsAt){rideTip.firstChild.textContent='Tip · Hold ↑ or W to drive · ← → to steer · ↓ or Space to brake';rideTip.hidden=false}return}
-  save.drove=true;persist();rideTip.hidden=true;r.tipAt=clock+14;return
+  r.basicsAt??=clock+2;if(clock>=r.basicsAt){rideTip.firstChild.textContent='Tip · Hold ↑ or W to drive · ← → to steer · ↓ or Space to brake';rideTip.hidden=false}return
  }
  r.tipAt??=clock+14;
  if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;

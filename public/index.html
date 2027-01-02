@@ -565,6 +565,8 @@ function persist(){try{localStorage.setItem(storage,JSON.stringify(save))}catch{
 const streetLanguages={en:'English',te:'Telugu',hi:'Hindi'},scriptFonts='"Noto Sans Telugu","Telugu Sangam MN","Nirmala UI","Noto Sans Devanagari","Kohinoor Devanagari","Devanagari Sangam MN",Mangal';
 if(!Object.hasOwn(streetLanguages,save.streetLang))save.streetLang='en';
 const localStreetNames=new Map(),streetNameCoverage={names:0,te:0,hi:0,teEstimate:0,hiEstimate:0};
+// The coverage count needs the street map: 'idle' until it is requested, then 'loading', 'ready' or 'failed' (#382).
+let streetMapState='idle';
 const streetKey=name=>(name||'').replace(/\s+/g,' ').trim();
 function indexStreetNames(roads,extra={}){
  const found=new Map();
@@ -588,10 +590,16 @@ function localTurn(t,lang){return t.road&&t.label.includes(t.road)?t.label.repla
 function showStreetLanguage(){
  const note=$('streetLangNote');for(const pick of document.querySelectorAll('select.street-lang'))pick.value=save.streetLang;
  const lang=save.streetLang,{names}=streetNameCoverage,mapped=streetNameCoverage[lang],guess=streetNameCoverage[lang+'Estimate'];
- note.textContent=lang==='en'||!names?'':`${streetLanguages[lang]}: ${mapped} of ${names} named Kachiguda streets mapped (OpenStreetMap)${guess?`, ${guess} more transliterated, marked ≈ (not official)`:''}. Others stay in English.`;
+ const name=streetLanguages[lang];
+ note.textContent=lang==='en'?'':names?`${name}: ${mapped} of ${names} named Kachiguda streets mapped (OpenStreetMap)${guess?`, ${guess} more transliterated, marked ≈ (not official)`:''}. Others stay in English.`
+  :streetMapState==='loading'?`${name}: counting the Kachiguda streets that have ${name} names…`
+  :streetMapState==='failed'?`${name}: the street map couldn't load, so the count isn't known. Streets show in ${name} where mapped, others stay in English.`
+  :streetMapState==='ready'?`${name}: no named Kachiguda streets are mapped yet. Others stay in English.`
+  :`${name}: streets show in ${name} where mapped, others stay in English. The count appears once the street map loads.`;
 }
 function changeStreetLanguage(lang){
  save.streetLang=Object.hasOwn(streetLanguages,lang)?lang:'en';persist();showStreetLanguage();
+ if(save.streetLang!=='en'&&!localMap)loadNeighborhood();
  dirtyCity=true;if(state==='ride'&&trip?.loaded){trip.refresh=0;streetHud(trip)}
 }
 showStreetLanguage();
@@ -1686,6 +1694,7 @@ const publicLandmarks=[
 async function loadNeighborhood(){
  if(localMap)return localMap;
  if(!localRequest)streetNamesRequest=fetch('./street-names.json').then(res=>res.ok?res.json():null).catch(()=>null);
+ if(!localRequest){streetMapState='loading';showStreetLanguage()}
  if(!localRequest)localRequest=fetch('./kachiguda.json').then(res=>{if(!res.ok)throw Error('Map data unavailable');return res.json()}).then(data=>{
   data.places.push(...publicLandmarks);
   const cells=new Map();
@@ -1700,11 +1709,11 @@ async function loadNeighborhood(){
     const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push({key,item})
    }
   }
-  localMap={...data,cells,facades:new Map()};dirtyCity=true;indexStreetNames(data.roads);
+  localMap={...data,cells,facades:new Map()};dirtyCity=true;streetMapState='ready';indexStreetNames(data.roads);
   streetNamesRequest.then(extra=>{if(extra?.names){indexStreetNames(data.roads,extra.names);dirtyCity=true}});
   if(reviewedWallIds.length)loadFacades(localMap,reviewedWallIds).catch(()=>console.warn('Reviewed walls unavailable'));
   return localMap
- }).catch(()=>{localRequest=null;return null});return localRequest
+ }).catch(()=>{localRequest=null;streetMapState='failed';showStreetLanguage();return null});return localRequest
 }
 function inNeighborhood(pos){if(!localMap)return false;const [w,s,e,n]=localMap.bounds;return pos[0]>=w&&pos[0]<=e&&pos[1]>=s&&pos[1]<=n}
 function nearbyData(r){

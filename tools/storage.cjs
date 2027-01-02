@@ -43,7 +43,10 @@ async function test(browser,name,device,mode,old){
  }
  // Home: the notice shows at once, announced politely, and the error bar stays for real script errors.
  assert.equal(await note(page),true,'the notice shows on Home');
- assert.equal(await page.locator('#storageNote [role=status]').textContent(),'Progress can’t be saved in this browser (storage is full, blocked or private). You can still play.');
+ const text='Progress can’t be saved in this browser (storage is full, blocked or private). You can still play.';
+ assert.equal(await page.textContent('#storageNote [aria-hidden=true]'),text);
+ // The polite region is filled only after it is exposed, so screen readers announce it.
+ await page.waitForFunction(t=>$('storageLive').textContent===t&&$('storageLive').getAttribute('role')==='status',text);
  assert.equal(await errorBar(page),false,'no permanent error bar');
  if(capture)await page.screenshot({path:`docs/review/storage/${name}-home.jpg`,quality:86});
  assert.deepEqual(await homeCovered(page),[],'the notice covers no Home control');
@@ -52,12 +55,19 @@ async function test(browser,name,device,mode,old){
  await page.getByRole('button',{name:/Start ride/}).click();await page.waitForFunction(()=>state==='ride'&&trip?.loaded,null,{timeout:30000});
  await page.evaluate(()=>{persist();distanceDriven(25)});await page.waitForTimeout(300);
  assert.equal(await note(page),false,'the notice is not shown over a ride');
+ await page.waitForTimeout(700);assert.equal(await page.textContent('#storageLive'),'','the hidden notice is not live during a ride');
  assert.equal(await errorBar(page),false,'saving during a ride does not raise the error bar');
  const pedals=await pedalsClear(page);if(device.isMobile)assert.ok(pedals.length===2&&pedals.every(Boolean),'both pedals are fully reachable');
  if(capture)await page.screenshot({path:`docs/review/storage/${name}-after.jpg`,quality:86});
  // Back on Home the notice returns until dismissed, and stays dismissed for the session.
  await page.evaluate(()=>leaveCity());await page.waitForFunction(()=>state==='home');
  assert.equal(await note(page),true);
+ // Returning Home goes empty then filled, a fresh announcement.
+ await page.waitForFunction(t=>$('storageLive').textContent===t,text);
+ // With the update bar also showing, Home still scrolls every control clear of both.
+ await page.evaluate(()=>{$('pwaUpdate').hidden=false});await page.waitForTimeout(100);
+ assert.deepEqual(await homeCovered(page),[],'no Home control is covered with both notices');
+ await page.evaluate(()=>{$('pwaUpdate').hidden=true;$('menu').scrollTop=0});
  await page.getByRole('button',{name:'OK',exact:true}).click();
  await page.evaluate(()=>persist());assert.equal(await note(page),false,'dismissed for the session');
  assert.deepEqual(errors,[]);console.log(name,mode,'passed');await context.close()

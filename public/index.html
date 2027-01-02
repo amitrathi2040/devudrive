@@ -205,6 +205,15 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #pwaUpdate{position:fixed;z-index:9;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 12px;background:#0a192a;border:1px solid #d1ff48;border-radius:12px}
 #pwaUpdate[hidden],body:not(:has(#menu:not([hidden])):has(#local[hidden])) #pwaUpdate{display:none}
 #pwaUpdate button{margin-left:8px;padding:8px 12px}
+/* #378: no storage is a one-time notice on menu screens, never over ride controls, and above the update bar if both show. */
+#storageNote{position:fixed;z-index:9;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:8px 12px;background:#0a192a;border:1px solid #f2b84b;border-radius:12px;color:#f7fafc;font:14px/1.35 system-ui}
+#storageNote[hidden],body:has(#menu[hidden]) #storageNote,body:has(#local:not([hidden])) #storageNote{display:none}
+body:has(#pwaUpdate:not([hidden])) #storageNote{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px)}
+#storageNote button{flex:none;padding:8px 12px}
+@media (orientation:landscape) and (min-width:600px){#storageNote{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;max-width:min(420px,44vw)}}
+body:has(#storageNote:not([hidden])) #menu{--note-room:calc(max(12px,env(safe-area-inset-bottom)) + 96px);padding-bottom:var(--note-room)!important;scroll-padding-bottom:var(--note-room)}
+body:has(#storageNote:not([hidden])):has(#pwaUpdate:not([hidden])) #menu{--note-room:calc(max(12px,env(safe-area-inset-bottom)) + 152px)}
+#storageLive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #menu.scene-menu{padding:clamp(16px,3vh,32px) 4vw;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-content:stretch;gap:18px;background:linear-gradient(90deg,#071b2af5, #071b2acc 35%,#102f4230 75%),linear-gradient(0deg,#071b2aeb,transparent 60%)}
 .scene-menu header{gap:12px}.scene-menu header h1{font-size:clamp(25px,3vw,42px);margin:0;letter-spacing:-.065em}
 .scene-menu header button,.scene-menu footer button{min-height:44px;padding:9px 12px;background:#102a3abf}
@@ -263,7 +272,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
  .scene-menu .primary{transition:transform .18s,box-shadow .18s}.scene-menu .primary:hover{transform:translateY(-2px);box-shadow:0 7px #7f9f2c}
 }
 </style></head><body>
-<aside id="pwaUpdate" hidden><span role="status">Update available</span><button id="pwaReload" type="button">Reload</button></aside>
+<aside id="storageNote" hidden><span aria-hidden="true"></span><span id="storageLive" role="status"></span><button id="storageOk" type="button">OK</button></aside><aside id="pwaUpdate" hidden><span role="status">Update available</span><button id="pwaReload" type="button">Reload</button></aside>
 <dialog id="gesturePanel" aria-labelledby="gestureHeading">
  <header><small id="gestureHeading">Gesture driving · experimental</small><button onclick="$('gesturePanel').close()">Close</button></header>
  <p><b>Drag:</b> hold the green area to move. Slide left or right while holding it to turn. Slide down to red to brake. You can also drag upward from the road.</p>
@@ -534,10 +543,20 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
 'use strict';
 const $=id=>document.getElementById(id), T=window.THREE, V=T.Vector3, PI=Math.PI, {sin,cos,abs,hypot,round,min,max,floor}=Math, clamp=(v,a,b)=>max(a,min(v,b)), mod=(a,b)=>(a%b+b)%b;
 const menu=$('menu'),hud=$('hud'),storage='coast-drive-v1',save={name:'Rookie',best:{},model:0,paint:0,voice:true,sound:true,quality:true,touch:matchMedia('(pointer:coarse)').matches,mirror:true,night:false,roadRage:true};
-try{Object.assign(save,JSON.parse(localStorage.getItem(storage)))}catch{fail('Storage unavailable. Progress is session-only.')}
+// #378: without storage the game still plays; say so once, on a menu screen, instead of a permanent bar over the pedals.
+let storageNoted=false;
+const storageText='Progress can’t be saved in this browser (storage is full, blocked or private). You can still play.';
+function storageNotice(){if(storageNoted)return;storageNoted=true;$('storageNote').querySelector('span').textContent=storageText;$('storageNote').hidden=false}
+// Announce only once the notice is on screen: expose the empty live region for a tick, then fill it; clear it while hidden (rides) so Home announces again.
+setInterval(()=>{const n=$('storageNote'),live=$('storageLive'),shown=!n.hidden&&n.getClientRects().length>0;
+ if(!shown){live.textContent='';delete n.dataset.exposed;return}
+ if(!n.dataset.exposed){n.dataset.exposed='1';return}
+ if(live.textContent!==storageText)live.textContent=storageText},300);
+$('storageOk').onclick=()=>{$('storageNote').hidden=true};
+try{Object.assign(save,JSON.parse(localStorage.getItem(storage)));localStorage.setItem(storage+'-probe','1');localStorage.removeItem(storage+'-probe')}catch{storageNotice()}
 if(!['captions','voice'].includes(save.dialogue))save.dialogue='off';
 save.night=save.night===true;
-function persist(){try{localStorage.setItem(storage,JSON.stringify(save))}catch{fail('Could not save progress. Allow local storage.')}}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(save))}catch{storageNotice()}}
 // #161/#220: optional street-name language. Mapped OSM names come first; public/street-names.json adds sourced names and
 // transliterations built from attested parts, which are always marked ≈ and never painted on signs. Anything else stays in English.
 const streetLanguages={en:'English',te:'Telugu',hi:'Hindi'},scriptFonts='"Noto Sans Telugu","Telugu Sangam MN","Nirmala UI","Noto Sans Devanagari","Kohinoor Devanagari","Devanagari Sangam MN",Mangal';

@@ -1704,7 +1704,7 @@ async function enterMap(index,school=false,roam=false){
   city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
   city.on('error',()=>{mapErrorAt=performance.now();
-   if(!cityReady&&!$('rideLoading').hidden)return loadFail('Map unavailable. Try reloading.');
+   if(!cityReady&&!$('rideLoading').hidden)return mapFailCheck();
    $('cityAlert').hidden=false;$('cityAlert').textContent='Some map data could not load. Check your connection and reload if streets are missing.'
   });
   // Local rides use the bundled streets. Do not wait for remote basemap tiles to paint.
@@ -1775,13 +1775,17 @@ function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>1
 // The loading screen stays up until a ride's streets exist, with elapsed time and Cancel (#376).
 let loadSince=0,mapErrorAt=-Infinity;
 function loadFail(text){$('rideLoading').classList.add('failed');$('loadText').textContent=text;$('loadLeave').textContent='Menu'}
-setInterval(()=>{const box=$('rideLoading');if(box.hidden||box.classList.contains('failed')||$('local').hidden)return;
+const extractLoading=()=>!!localRequest&&!localMap;
+// Before a ride starts, a map error fails only once the street extract has settled; a healthy download keeps waiting.
+function mapFailCheck(){const box=$('rideLoading');if(cityReady||state==='ride'||box.hidden||box.classList.contains('failed')||$('local').hidden)return;
+ if(mapErrorAt>loadSince&&!extractLoading())loadFail('Map unavailable. Try reloading.')}
+setInterval(()=>{mapFailCheck();const box=$('rideLoading');if(box.hidden||box.classList.contains('failed')||$('local').hidden)return;
  const s=round((performance.now()-loadSince)/1000),text=s<2?'':(state==='ride'?s+' s so far':'Loading the map · '+s+' s')+(s>=10?' · Slow connection. You can cancel.':'');
  if($('loadWait').textContent!==text)$('loadWait').textContent=text},500);
 function streetWait(r){
  const box=$('rideLoading'),wait=(performance.now()-r.loadFrom)/1000,offline=navigator.onLine===false;
  // A still-downloading extract is progress, and offline rides may use cached streets, so wait before failing.
- const failed=wait>120||wait>20&&(offline||mapErrorAt>r.loadFrom)&&!(localRequest&&!localMap);
+ const failed=wait>120||wait>20&&(offline||mapErrorAt>r.loadFrom)&&!extractLoading();
  $('direction').textContent=failed?'Map unavailable. Return to Map to retry.':'Loading nearby streets…';
  if(box.hidden){if(wait<1)return;box.hidden=false;box.classList.remove('failed');loadSince=r.loadFrom;$('loadWait').textContent=''}
  if(failed){if(!box.classList.contains('failed'))loadFail(offline?'You are offline. Reconnect, then start the ride again.':'Map unavailable. Check your connection and try again.');return}

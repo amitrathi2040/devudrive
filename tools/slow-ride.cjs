@@ -5,11 +5,11 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const capture=process.argv[2]==='--capture';
 const base=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
-const pinThumbs=page=>page.evaluate(()=>photoPins.map(m=>m.getElement().src).filter(src=>src.includes('upload.wikimedia.org')));
+const pinThumbs=page=>page.evaluate(()=>photoPins.map(m=>m.getElement().src).filter(src=>new URL(src,location.href).hostname==='upload.wikimedia.org'));
 async function test(browser,phone,old){
  const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1280,height:720},hasTouch:phone,isMobile:phone});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- let mode='hold',release;const serve=require('./game-fixture.cjs').gameRoute({'/':old&&base});
+ let mode='hold',release,styleGo;const styleHeld=new Promise(resolve=>styleGo=resolve);const serve=require('./game-fixture.cjs').gameRoute({'/':old&&base});
  await page.route('https://ride.invalid/**',async route=>{
   if(new URL(route.request().url()).pathname==='/kachiguda.json'){
    if(mode==='hold')await new Promise(resolve=>release=resolve);
@@ -18,7 +18,8 @@ async function test(browser,phone,old){
   return serve(route)
  });
  // A basemap with no street source: only the bundled extract can load the streets.
- await page.route('https://tiles.openfreemap.org/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'building',type:'background'}]}}));
+ // The style is held at first, so the Explore wait below happens before the map is ready.
+ await page.route('https://tiles.openfreemap.org/**',async r=>{await styleHeld;return r.fulfill({json:{version:8,sources:{},layers:[{id:'building',type:'background'}]}})});
  await page.route('https://upload.wikimedia.org/**',r=>r.fulfill({status:204}));
  await page.goto('https://ride.invalid/',{waitUntil:'domcontentloaded'});
  const start=page.getByRole('button',{name:/Start ride/}),box=page.locator('#rideLoading'),shown=()=>box.evaluate(el=>!el.hidden&&!el.closest('[hidden]'));
@@ -31,7 +32,19 @@ async function test(browser,phone,old){
  await page.evaluate(()=>loadSince-=30000);await page.waitForTimeout(900);
  assert.match(await page.textContent('#loadWait'),/^Loading the map · 3\d s · Slow connection\. You can cancel\.$/);
  if(capture&&!old)await page.screenshot({path:`docs/review/slow-ride/${name}-explore.jpg`,quality:86});
+ // A map error while the extract still downloads is not a failure; once the extract fails, it is.
+ await page.waitForFunction(()=>typeof city!=='undefined'&&city&&!cityReady);
+ await page.evaluate(()=>city.fire('error',{error:new Error('tile 503')}));await page.waitForTimeout(900);
+ assert.equal(await box.evaluate(el=>el.classList.contains('failed')),false,'a map error during a healthy download keeps waiting');
+ assert.match(await page.textContent('#loadText'),/^(?!Map unavailable)/);
+ assert.equal(await page.textContent('#loadLeave'),'Cancel');
+ mode='fail';release();await page.waitForFunction(()=>!localRequest);
+ await page.waitForFunction(()=>$('rideLoading').classList.contains('failed'),null,{timeout:3000});
+ assert.equal(await page.textContent('#loadText'),'Map unavailable. Try reloading.');
+ assert.equal(await page.textContent('#loadLeave'),'Menu');
+ mode='hold';
  }
+ styleGo();
  await page.locator('#rideLoading button').click();await page.waitForFunction(()=>state==='home'&&$('local').hidden);
  // A Learn ride reaches the street scene; keep the screen up instead of a frozen placeholder city.
  await learn();await page.waitForFunction(()=>state==='ride',null,{timeout:20000});await page.waitForTimeout(2500);
@@ -53,7 +66,8 @@ async function test(browser,phone,old){
  mode='fail';release();
  await page.waitForFunction(()=>!localRequest);
  await learn();await page.waitForFunction(()=>state==='ride'&&!trip.loaded,null,{timeout:20000});
- await context.setOffline(true);await page.evaluate(()=>trip.loadFrom-=25000);
+ // Shifting the clock back would pull the Explore map error above into this ride, so clear it first.
+ await context.setOffline(true);await page.evaluate(()=>{mapErrorAt=-Infinity;trip.loadFrom-=25000});
  await page.waitForFunction(()=>$('rideLoading').classList.contains('failed'));
  assert.equal(await page.textContent('#loadText'),'You are offline. Reconnect, then start the ride again.');
  assert.equal(await page.textContent('#loadLeave'),'Menu');

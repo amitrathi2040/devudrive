@@ -39,6 +39,8 @@ async function check(browser){
  assert(labels.length<=4,`small map labels: ${labels}`);
  console.log(`#95/#345 desktop panel ${round(panel.h)} px with Walk, Map, Home, Wrong here? and ⋯ · small map ${labels.length} labels`);
 
+ // #374: the desktop ⋯ button is announced by name, not as a bare symbol.
+ assert.equal(await page.getByRole('button',{name:'More controls',exact:true}).count(),1,'desktop ⋯ has the accessible name More controls');
  await page.click('#moreControls');
  const expanded=await visible(page);
  for(const id of ['dismount','swap','honk','guideView','menuRestart'])assert(expanded.includes(id),`expanded controls missing ${id}: ${expanded}`);

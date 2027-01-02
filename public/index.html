@@ -511,7 +511,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
  <div id="phoneSpeed" class="phone-only" hidden><b>0</b><small>km/h</small></div>
  <div id="phoneSurfaceNotice" role="status"></div>
  <article id="guidance" hidden><div class="phone-only" id="phoneRideActions"><button id="phoneMap">Street map</button></div><header><small id="road"></small><select id="guideView" aria-label="Camera view"><option>Full vehicle</option><option>Driver seat</option><option>Bonnet</option><option>Overhead</option><option>Front view</option></select>
-  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="rideHome" onclick="leaveCity()">Home</button><button id="moreControls" aria-expanded="false" title="More controls: home, night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
+  <button id="dismount" hidden aria-keyshortcuts="F" onclick="onFoot()"></button><button id="rideMap" onclick="editTrip()">Map</button><button id="rideHome" onclick="leaveCity()">Home</button><button id="moreControls" aria-expanded="false" aria-label="More controls" title="More controls: home, night mode, horn, vehicle, camera and gestures">⋯</button><button id="rideNight" aria-pressed="false" onclick="setNight(!save.night)">Night mode: Off</button></header><div id="direction"></div><div id="tripInfo"></div><div id="landmark"></div><button id="compareStreet" title="Send current map coordinates to Google Maps to look for nearby Street View imagery" style="padding:4px 8px;font-size:12px;margin-top:6px">Compare street · Google Maps ↗</button>
   <p class="phone-only" id="phoneTripStats"></p>
   <details class="phone-only" id="phoneRideSettings"><summary>Settings &amp; tips</summary><label><input type="checkbox" data-setting="sound">Engine &amp; road audio</label><label><input type="checkbox" data-setting="voice">Voice navigation</label>
    <label><input type="checkbox" data-setting="skipCrashes">Skip crash scenes</label>
@@ -5156,7 +5156,7 @@ function syncPhoneRide(){
  if(enabled===wasPhone)return;
  setRideMenu(false);$('local').classList.toggle('phone-ride',enabled);
  if(enabled){$('holdBrake').before(honk);$('repair').before(wrongButton);$('phoneRideActions').append($('cruise'),$('rideRestart'));$('moreControls').setAttribute('aria-label','Ride menu')}
- else{$('repair').before(honk);$('moreControls').before(wrongButton);$('holdGas').before($('cruise'));$('holdGas').after($('rideRestart'));$('moreControls').removeAttribute('aria-label')}
+ else{$('repair').before(honk);$('moreControls').before(wrongButton);$('holdGas').before($('cruise'));$('holdGas').after($('rideRestart'));$('moreControls').setAttribute('aria-label','More controls')}
 }
 ridePhoneQuery.addEventListener('change',()=>{syncPhoneRide();if(state==='ride')controlMode()});
 function setRideMenu(open){

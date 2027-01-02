@@ -39,7 +39,7 @@ async function test(browser,phone){
  const {context,page}=await open(browser,device,now,'/index.html');await game(page);
  assert.equal(await page.evaluate(()=>location.pathname),'/index.html','/index.html is left alone');
  // Missing files are never answered with the game.
- for(const file of ['/missing.json','/missing.js','/icons/missing.png','/a/missing.json','/a/b/kachiguda.json'])
+ for(const file of ['/missing.json','/missing.js','/icons/missing.png','/a/missing.json','/a/b/kachiguda.json','/missing.gif','/a/missing.avif'])
   assert.equal(await page.evaluate(f=>fetch(f).then(r=>r.status),file),404,file+' stays 404');
  await context.close();console.log(name,'unknown paths passed')
 }

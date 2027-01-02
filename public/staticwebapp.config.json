@@ -9,6 +9,6 @@
   },
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/*.{json,js,css,txt,webmanifest,png,jpg,jpeg,webp,svg,ico,glb,gltf,bin,mp3,ogg,wav,map}", "/icons/*", "/recognition/*"]
+    "exclude": ["/*.{json,js,css,txt,webmanifest,png,jpg,jpeg,gif,avif,webp,svg,ico,woff,woff2,ttf,mp4,webm,pdf,glb,gltf,bin,mp3,ogg,wav,map}", "/icons/*", "/recognition/*"]
   }
 }

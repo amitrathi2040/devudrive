@@ -202,7 +202,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
 #local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
 #local.phone-ride #rideControls button{width:clamp(66px,19vmin,84px);min-height:60px;padding:5px;font-weight:750;font-size:13px;border-radius:14px}
-#local.phone-ride #phoneShift{position:absolute;display:flex;gap:8px;right:0;bottom:calc(100% + 8px)}#local.phone-ride #phoneShift[data-place^=side]{right:calc(100% + 8px);bottom:calc(0px - var(--shift-drop,0px))}#local.phone-ride #phoneShift[data-place$=column]{flex-direction:column}#local.phone-ride #phoneShift[data-place=left]{position:fixed;right:auto;left:var(--ride-left);bottom:var(--ride-bottom)}#local.phone-ride #phoneShift:empty{display:none}#local.phone-ride #rideControls #phoneShift button.shift{width:clamp(66px,19vmin,84px);min-height:48px;touch-action:none}
+#local.phone-ride #phoneShift{position:absolute;display:flex;gap:8px;right:0;bottom:calc(100% + 8px)}#local.phone-ride #phoneShift[data-place^=side]{right:calc(100% + 8px);bottom:calc(0px - var(--shift-drop,0px))}#local.phone-ride #phoneShift[data-place$=column]{flex-direction:column}#local.phone-ride #phoneShift:is([data-place=left],[data-place=left-column]){position:fixed;right:auto;left:var(--ride-left);bottom:var(--ride-bottom)}#local.phone-ride #phoneShift[data-place=left-column]{flex-direction:column;bottom:auto;top:calc(var(--ride-top) + 56px)}#local.phone-ride #phoneShift:empty{display:none}#local.phone-ride #rideControls #phoneShift button.shift{width:clamp(66px,19vmin,84px);min-height:48px;touch-action:none}
 #local.phone-ride #honk{position:fixed;left:var(--ride-left);bottom:calc(var(--ride-bottom) + clamp(78px,22vmin,96px) + 10px);width:64px;min-height:52px;background:#09161dea;color:white;border:1px solid #fff6}
 #local.phone-ride #honk[aria-pressed=true]{background:#f6cc59;color:#0c1522}
 #local.phone-ride:has(#guidance.more) :is(#roadWheel,#rideControls),#local.phone-ride:has(#exploreMap.large) #phoneSpeed,body.pickup #local.phone-ride #phoneSpeed{visibility:hidden!important}
@@ -4756,8 +4756,11 @@ function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hid
  releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=cycling()?'Bell':'Horn';
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
  $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneShift').append(b);b.textContent=d<0?'Gear −':'Gear +';
-  // A second finger's tap may not become a click while Drive is held, so phones shift on pointerdown; keyboard clicks (detail 0) still shift.
-  b.onpointerdown=e=>{e.preventDefault();shiftGear(trip,d)};b.onclick=e=>{if(!e.detail)shiftGear(trip,d)}}else $('holdBrake').before(b)}if(phoneRideActive())placeShift()
+  // A second finger's tap may not become a click while Drive is held, so phones track the pointer and shift when the main button or touch
+  // is released over the button; sliding off cancels. Keyboard clicks (detail 0) still shift.
+  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.pointer=e.pointerId};
+  b.onpointerup=e=>{if(b.pointer!==e.pointerId)return;b.pointer=null;const r=b.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)shiftGear(trip,d)};
+  b.onpointercancel=()=>{b.pointer=null};b.onclick=e=>{if(!e.detail)shiftGear(trip,d)}}else $('holdBrake').before(b)}if(phoneRideActive())placeShift()
 }
 function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
@@ -5237,16 +5240,19 @@ rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.h
 const ridePhoneQuery=matchMedia('(pointer:coarse) and (max-width: 767px), (pointer:coarse) and (max-height: 500px)');
 function phoneRideActive(){return $('local').classList.contains('phone-ride')}
 // Phone gear buttons take the first spot beside the pedals that is on screen and clear of the other ride controls (#388).
+// Each spot is applied and measured, so the score uses the same edges CSS lays out.
 let shiftPlacedAt=0;
 function placeShift(){const box=$('phoneShift');shiftPlacedAt=performance.now();if(!box.children.length)return;
- const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible',pedals=['holdBrake','holdGas'].map($).filter(shown).map(e=>e.getBoundingClientRect());if(!pedals.length)return;
- const P={left:min(...pedals.map(r=>r.left)),right:max(...pedals.map(r=>r.right)),top:min(...pedals.map(r=>r.top)),bottom:max(...pedals.map(r=>r.bottom))},w=box.children[0].offsetWidth,h=box.children[0].offsetHeight,g=8;
- const drop=max(0,innerHeight-g-P.bottom),x0=$('phoneSpeed').getBoundingClientRect().left,spots=[['row',0,[P.right-2*w-g,P.top-g-h,P.right,P.top-g]],['side',0,[P.left-g-2*w-g,P.bottom-h,P.left-g,P.bottom]],['side-column',0,[P.left-g-w,P.bottom-2*h-g,P.left-g,P.bottom]],['side-column',drop,[P.left-g-w,P.bottom+drop-2*h-g,P.left-g,P.bottom+drop]],['column',0,[P.right-w,P.top-g-2*h-g,P.right,P.top-g]],['left',0,[x0,P.bottom-h,x0+2*w+g,P.bottom]]];
- const blocks=['roadWheel','drivePad','honk','exploreMap','mapSize','phoneSpeed','moreControls','gestureBar','gestureMeter','mobility','choices','sourceNote'].map($).filter(shown).map(e=>e.getBoundingClientRect());
+ const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible';if(!['holdBrake','holdGas'].some(id=>shown($(id))))return;
+ const blocks=['holdBrake','holdGas','roadWheel','drivePad','honk','rideNav','phoneSpeed','moreControls','gestureBar','gestureMeter','mobility','choices','sourceNote'].map($).filter(shown).map(e=>e.getBoundingClientRect());
  // Covered area, with anything off screen counted as fully covered; the first clear spot wins, else the least covered.
- const covered=([l,t,r,b])=>l<0||t<0||r>innerWidth||b>innerHeight?Infinity:blocks.reduce((a,o)=>a+max(0,min(r,o.right)-max(l,o.left))*max(0,min(b,o.bottom)-max(t,o.top)),0);
- let place='row',lower=0,least=Infinity;for(const [k,d,r] of spots){const c=covered(r);if(c<least){least=c;place=k;lower=d}if(!c)break}
- if(box.dataset.place!==place)box.dataset.place=place;box.style.setProperty('--shift-drop',lower+'px');box.toggleAttribute('data-crowded',least>0)}
+ const covered=()=>{let c=0;for(const b of box.children){const r=b.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)return Infinity;
+  for(const o of blocks)c+=max(0,min(r.right,o.right)-max(r.left,o.left))*max(0,min(r.bottom,o.bottom)-max(r.top,o.top))}return c};
+ const set=(k,drop)=>{box.dataset.place=k;box.style.setProperty('--shift-drop',drop+'px')};let best=['row',0],least=Infinity;
+ for(const [k,low] of [['row'],['side'],['side-column'],['side-column',1],['column'],['left'],['left-column']]){set(k,0);
+  const drop=low?innerHeight-8-box.getBoundingClientRect().bottom:0;if(low&&drop<=0)continue;set(k,drop);
+  const c=covered();if(c<least){least=c;best=[k,drop]}if(!c)break}
+ set(...best);box.toggleAttribute('data-crowded',least>0)}
 function syncPhoneRide(){
  const enabled=ridePhoneQuery.matches&&coarse(),wasPhone=phoneRideActive();
  if(enabled===wasPhone)return;

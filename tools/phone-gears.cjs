@@ -24,19 +24,14 @@ async function test(browser,device,old){
  assert.equal(await gears.count(),2,'Gear − and Gear + are in the ride controls');
  const overlap=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
  // Gears are tappable, on screen, 44 px or more and clear of every other visible ride control.
- const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote'];
+ const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote','#rideNav'];
  const checkGears=async label=>{await page.waitForTimeout(500);const boxes={};
   for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
   for(const sel of others)boxes[sel]=await box(sel).then(b=>b&&page.evaluate(s=>getComputedStyle(document.querySelector(s)).visibility,sel).then(v=>v==='visible'?b:null));
-  // With no clear spot (350×340 in Drag), the placer takes the least-covered one: driving controls and Gear + must still work.
-  const crowded=await page.locator('#phoneShift').evaluate(e=>e.hasAttribute('data-crowded'));
-  if(crowded){assert.ok(page.viewportSize().width<=350,`${label}: crowded at ${JSON.stringify(page.viewportSize())}`);assert.ok(boxes.up.top,`${label}: Gear + is tappable`);
-   for(const k of ['down','up'])for(const sel of ['#holdGas','#holdBrake','#roadWheel','#drivePad'])assert.ok(!overlap(boxes[k],boxes[sel]),`${label}: ${k} overlaps ${sel}`);
-   assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top);return}
+  assert.ok(!await page.locator('#phoneShift').evaluate(e=>e.hasAttribute('data-crowded')),`${label}: the placer found a clear spot`);
   for(const k of ['down','up']){assert.ok(boxes[k].top,`${label}: ${k} is tappable`);assert.ok(boxes[k].h>=44,`${label}: ${k} is ${boxes[k].h}px tall`);
    assert.ok(boxes[k].x>=0&&boxes[k].y>=0&&boxes[k].x+boxes[k].w<=page.viewportSize().width&&boxes[k].y+boxes[k].h<=page.viewportSize().height,`${label}: ${k} is on screen`);
-   // Driving controls never overlap; on the smallest screens a corner may touch another control if both stay tappable.
-   for(const sel of others)if(overlap(boxes[k],boxes[sel]))assert.ok(!['#holdGas','#holdBrake','#roadWheel','#drivePad'].includes(sel)&&boxes[sel].top,`${label}: ${k} overlaps ${sel}`)}
+   for(const sel of others)assert.ok(!overlap(boxes[k],boxes[sel]),`${label}: ${k} overlaps ${sel}`)}
   assert.deepEqual([boxes.down.text,boxes.up.text],['Gear −','Gear +']);
   assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top,`${label}: pedals stay tappable`)};
  await checkGears('buttons');
@@ -56,6 +51,18 @@ async function test(browser,device,old){
  assert.ok(await page.evaluate(()=>trip.gas),'Drive is still held while shifting');
  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.waitForFunction(()=>!trip.gas);
  await gears.nth(0).tap();assert.equal(await page.evaluate(()=>trip.gear),1);
+ // Sliding off Gear + before lifting cancels, and a right click doesn't shift.
+ const slide=await centre(gears.nth(1),3);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[slide]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...slide,y:slide.y-120}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await page.mouse.click(slide.x,slide.y,{button:'right'});await page.waitForTimeout(200);
+ assert.equal(await page.evaluate(()=>trip.gear),1,'a cancelled or right-button press leaves first gear');
+ // In a Memory ride the stop cue shows the navigation card near the end; the gears stay clear of it.
+ const home=await page.evaluate(()=>{const was=[trip.x,trip.z],[tx,tz]=trip.path.at(-1),[px,pz]=trip.path.at(-2),k=4/Math.hypot(px-tx,pz-tz);
+  halt(trip);trip.memory=true;trip.travel=0;trip.x=tx+(px-tx)*k;trip.z=tz+(pz-tz)*k;return was});
+ await page.waitForFunction(()=>$('local').classList.contains('stop-zone'));await checkGears('Memory stop');
+ await page.evaluate(([x,z])=>{trip.x=x;trip.z=z},home);await page.waitForFunction(()=>!$('local').classList.contains('stop-zone'));await page.evaluate(()=>{trip.memory=false});
  // Drag steering keeps the gears clear of the drive pad, and shifting doesn't end Drag.
  await page.locator('#moreControls').tap();await page.locator('#quickDrag').tap();
  assert.equal(await page.evaluate(()=>gesture?.mode),'drag');await checkGears('Drag');

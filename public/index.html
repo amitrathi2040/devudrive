@@ -493,7 +493,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
    <p id="accessNote"></p>
    <div id="plannerReview"></div>
    <div id="practiceActions"><div id="tripGear"></div><label>Simulated traffic<select id="pickerTraffic"><option value="1">Normal</option><option value="2">Busy</option><option value="0">Quiet · no traffic</option></select></label>
-   <div class="row"><button class="primary" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">You steer in every mode. Memory hides the suggested route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
+   <div class="row"><button class="primary" id="ride3d" onclick="ride(false,true)">Drive in 3D</button><button onclick="ride(false)">Guided</button><button onclick="ride(true)">Memory run</button></div><p id="driverNote">You steer in every mode. Memory hides the suggested route. C changes camera. Q / E look around. Road widths, buildings and traffic are simulated.</p>
    </div><button id="returnPlan" onclick="planReturn()">Plan return drive</button>
   </div>
   <template id="reviewTemplate">
@@ -1572,7 +1572,7 @@ function changeRouteMode(){
 }
 function reviewPlan(r,notes='Car directions only. Sidewalks, crossings and access unknown.'){
  const mode=$('routeMode'),preview=mode.value!==practiceMode();
- $('practiceActions').hidden=preview;
+ $('practiceActions').hidden=preview;$('ride3d').textContent=cycling()?'Ride in 3D':'Drive in 3D';
  $('accessNote').textContent=mode.selectedOptions[0].text+' · '+(preview?'Map review only. ':'')+notes+' Review both ways with an adult. Scores measure recall, not readiness to travel alone.';
  const review=routeReview(r);
  review.querySelector('details').open=mode.value!=='car';

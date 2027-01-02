@@ -180,6 +180,26 @@ async function test(page, touch = false) {
     await page.selectOption('#routeMode','skate');
     await page.click('#example');
     await page.getByText(/No skating route found/).waitFor();
+    // #358: failures say why in plain words instead of "eligible vertices".
+    const why=await page.evaluate(()=>{
+      const road=(line,tags={})=>[1,line,'Test',4,1,'residential',0,'','',tags],data=extra=>({origin:[0,0],east:100,gates:[],paths:[],...extra});
+      const kind=(d,ends)=>(localRoute(d,'foot',ends),localRoute.why);
+      return {
+        pin:kind(data({roads:[road([[0,0],[1000,0]])]}),[[0,0],[5,0]]),
+        apart:kind(data({roads:[road([[0,0],[1000,0]]),road([[0,3000],[1000,3000]])]}),[[0,0],[1,-.0027]]),
+        same:kind(data({roads:[road([[0,0],[1000,0]])]}),[[0,0],[0,0]]),
+        ok:kind(data({roads:[road([[0,0],[1000,0]])]}),[[0,0],[1,0]]),
+        none:kind(data({roads:[]}),[[0,0],[1,0]]),
+        edge:kind(data({roads:[road([[0,0],[3000,0]])]}),[[0,0],[3.504,0]]),
+        offline:localFailure('walking','foot',null),
+        text:$('routeStatus').textContent
+      }
+    });
+    assert.deepEqual([why.pin.kind,why.pin.pin,why.apart.kind,why.same,why.none,why.ok],['pin',1,'apart',{kind:'same',streets:1},{kind:'none',streets:0},null]);
+    assert.match(why.offline,/^No walking route found\. Couldn’t load the local street map, so no route was checked\..* Access, sidewalks and crossings unverified\.$/);
+    assert.deepEqual([why.edge.kind,why.edge.pin,why.edge.gap],['pin',1,51],'a rejected 50.4 m gap reads 51 m, never 50');
+    assert.doesNotMatch(why.text,/eligible vertices/);
+    assert.match(why.text,/^No skating route found\. (The (start|destination) pin is \d+ m from the nearest usable point on a street mapped as smooth asphalt or concrete; pins must be within 50 m of one|The permitted mapped links don’t connect these pins).* Only \d+ local streets are mapped as asphalt or concrete/);
     assert.equal(await page.isVisible('#tripPreview'),false);
     assert.equal(requests.length,0);
     assert.deepEqual(errors,[]);

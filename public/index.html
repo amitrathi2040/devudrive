@@ -4309,7 +4309,7 @@ function showCarPlans(data){
 // Ways on different layers or levels join only where one of them ends: a shared
 // coordinate mid-way is a bridge, tunnel or floor passing over or under.
 function localRoute(data,mode,ends){
- const {roads,paths,gates,origin,east}=data,blocked=new Set(gates.map(String)),nodes=new Map(),lines=[],tiers=new Map();
+ localRoute.why=null;const {roads,paths,gates,origin,east}=data,blocked=new Set(gates.map(String)),nodes=new Map(),lines=[],tiers=new Map();
  const ok=v=>!v||['yes','designated','permissive'].includes(v);
  const allowed=tags=>[tags.access,...{foot:['foot'],bicycle:['bicycle','vehicle'],skate:['inline_skates','foot']}[mode].map(k=>tags[k])].every(ok);
  const tier=t=>(t.layer??(t.bridge&&t.bridge!=='no'?'1':t.tunnel&&t.tunnel!=='no'?'-1':'0'))+'/'+(t.level??'');
@@ -4350,9 +4350,11 @@ function localRoute(data,mode,ends){
    const d=hypot((lon-origin[0])*east-n.p[0]/10,(origin[1]-lat)*111195-n.p[1]/10);
    if(d<gap){nearest=n;gap=d}
   }
-  snap.push(round(gap));return gap<=50?nearest:null
+  // Round a rejected gap up so it never reads as within the 50 m limit (#358).
+  snap.push(gap<=50?round(gap):Math.ceil(gap));return gap<=50?nearest:null
  });
- if(!start||!end||start===end)return null;
+ // Record why no route exists so the planner can explain it in plain words (#358).
+ if(!start||!end||start===end){const streets=lines.length,pin=start?1:0;localRoute.why=!nodes.size?{kind:'none',streets}:start&&start===end?{kind:'same',streets}:{kind:'pin',pin,gap:snap[pin],streets};return null}
  const queue=[start];start.cost=0;
  while(queue.length){
   queue.sort((a,b)=>b.cost-a.cost);const n=queue.pop();if(n===end)break;
@@ -4362,7 +4364,7 @@ function localRoute(data,mode,ends){
    Object.assign(next,{cost,prev:n,edge})
   }
  }
- if(!end.prev)return null;
+ if(!end.prev){localRoute.why={kind:'apart',streets:lines.length};return null}
  const chain=[];for(let n=end;n;n=n.prev)chain.push(n);chain.reverse();
  const points=chain.map(({p:[x,z]})=>[origin[0]+x/(10*east),origin[1]-z/1111950]),distances=chain.map(n=>n.cost);
  const turns=[],missing=[],unknown=[];
@@ -4383,6 +4385,18 @@ function localRoute(data,mode,ends){
   (mode==='skate'?'Check smoothness and slopes. ':'')+`Pin gaps: ${snap.join(' / ')} m; gaps are unrouted.`;
  return {mode,points,distances,length:end.cost,turns,notes}
 }
+// Plain reasons for a missing walking, bicycle or skating route (#358). Routing rules are unchanged.
+function localFailure(kind,mode,data){
+ // Without map data there is no routing diagnosis to report.
+ if(!data)return `No ${kind} route found. Couldn’t load the local street map, so no route was checked. Check your connection and try again. Access, sidewalks and crossings unverified.`;
+ const why=localRoute.why,street=mode==='skate'?'street mapped as smooth asphalt or concrete':mode==='foot'?'quiet local street or footway':'quiet local street',
+  rare=mode==='skate'?` Only ${why?.streets??0} local streets are mapped as asphalt or concrete, so skating routes are rare.`:'';
+ const reason=why?.kind==='none'?`No mapped streets here allow ${kind} routes.`:
+  why?.kind==='same'?'Both pins snap to the same mapped street point. Move the destination further along the street.':
+  why?.kind==='pin'?`The ${why.pin?'destination':'start'} pin is ${why.gap} m from the nearest usable point on a ${street}; pins must be within 50 m of one. Move it closer.`:
+  `The permitted mapped links don’t connect these pins. ${kind[0].toUpperCase()+kind.slice(1)} routes avoid main roads and follow ${mode==='foot'?'access':'one-way and access'} limits. Try pins closer together, or switch Route mode to Car.`;
+ return `No ${kind} route found. ${reason}${rare} Access, sidewalks and crossings unverified.`
+}
 async function planTrip(preset){
  if(!cityReady)return;if(!pins[0]||!pins[1]){selectPin(pins[0]?1:0);if(fields[activePin].value.trim())return searchPlace();return pickMap(activePin)}clearRoute();const req=routeRequest=new AbortController(),timer=setTimeout(()=>req.abort('timeout'),18000),mode=$('routeMode').value;
  statusText(mode==='car'?'Finding a driving route…':'Checking local links…');
@@ -4391,7 +4405,7 @@ async function planTrip(preset){
    const data=await loadNeighborhood();if(req.signal.aborted)return;
    const ends=pins.map(([p])=>p);
    const result=data&&ends.every(inNeighborhood)&&localRoute(data,mode,ends);
-   if(!result){const kind=$('routeMode').selectedOptions[0].text.toLowerCase();statusText(data&&!ends.every(inNeighborhood)?`${kind[0].toUpperCase()+kind.slice(1)} routes are only mapped around Kachiguda. Move both pins inside the local map, or switch Route mode to Car.`:`No ${kind} route found. Try distinct local street pins within 50 m of eligible vertices. Access, sidewalks and crossings unverified.`);return}
+   if(!result){const kind=$('routeMode').selectedOptions[0].text.toLowerCase();statusText(data&&!ends.every(inNeighborhood)?`${kind[0].toUpperCase()+kind.slice(1)} routes are only mapped around Kachiguda. Move both pins inside the local map, or switch Route mode to Car.`:localFailure(kind,mode,data));return}
    trip={...result,...preset};reviewPlan(trip,trip.notes);
    city.getSource('practice').setData({type:'LineString',coordinates:trip.points});
    $('tripGear').innerHTML=gearPanel();$('tripPreview').hidden=false;statusText(`${round(trip.length)} m · simulation only`);

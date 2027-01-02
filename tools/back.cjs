@@ -23,6 +23,9 @@ async function test(browser,phone,old){
  // A Home panel: Back closes it.
  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('heading',{name:'Settings'}).waitFor();
  await back();assert.deepEqual(await screen(),{state:'home',panel:'',home:true});
+ // Back right after opening a screen, with no pause, still stays in the game.
+ await page.getByRole('button',{name:'Controls',exact:true}).click();await page.goBack({timeout:2000}).catch(()=>{});await page.waitForTimeout(500);
+ assert.equal(new URL(page.url()).host,'ride.invalid','immediate Back stayed in the game');assert.equal((await screen()).home,true);
  // The garage: Back returns Home.
  await page.evaluate(()=>garage());await page.waitForFunction(()=>state==='garage');await back();assert.equal((await screen()).home,true);
  // The map atlas: Back closes it.
@@ -48,8 +51,23 @@ async function test(browser,phone,old){
  await page.getByRole('button',{name:/Start ride/}).click();await page.waitForFunction(()=>state==='ride'&&trip?.loaded,null,{timeout:30000});
  await back();assert.notEqual(await page.evaluate(()=>state),'ride','Back pauses Explore');
  await back();assert.equal((await screen()).home,true);
+ if(!phone){
+  // Desktop repairs: Back dismisses the one-tap repair confirmation, and leaves the three-step workshop for the ride.
+  await page.evaluate(()=>{rideIndex=0;rideStyle='learn';beginRide()});await page.waitForFunction(()=>state==='ride'&&trip?.loaded,null,{timeout:30000});
+  await page.evaluate(()=>{save.repairGame=false;save.damage[save.model]=30;serviceVehicle()});await page.waitForFunction(()=>!repairNotice.hidden);
+  await back();assert.deepEqual(await page.evaluate(()=>({notice:repairNotice.hidden,state})),{notice:true,state:'ride'},'Back ends the repair moment and keeps the ride');
+  await page.evaluate(()=>{save.repairGame=true;save.damage[save.model]=30;serviceVehicle()});await page.waitForFunction(()=>state==='repair');
+  await back();assert.deepEqual(await page.evaluate(()=>({shop:$('workshop').hidden,state})),{shop:true,state:'ride'},'Back leaves the workshop for the ride');
+  await page.evaluate(()=>{save.repairGame=false});await back();await back();assert.equal((await screen()).home,true);
+  // A paused academy drive: a panel opened from Paused returns to Paused, then Back goes Home.
+  await page.evaluate(()=>{start(0);pause()});await page.waitForFunction(()=>state==='pause');await page.evaluate(()=>settings());await page.getByRole('heading',{name:'Settings'}).waitFor();
+  await back();assert.deepEqual(await page.evaluate(()=>({state,panel:$('panelTitle')?.textContent})),{state:'pause',panel:'Paused'},'Settings from Paused returns to Paused');
+  await back();assert.equal((await screen()).home,true);
+ }
+ // Returning Home with an in-app control leaves no extra entry: one Back then leaves.
+ await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('heading',{name:'Settings'}).waitFor();await page.getByRole('button',{name:'← Back'}).click();await page.waitForFunction(()=>state==='home');
  // At Home, Back leaves the game as before, with no extra entries to press through.
- await page.waitForTimeout(400);await page.goBack({timeout:3000}).catch(()=>{});await page.waitForTimeout(500);
+ await page.waitForTimeout(100);await page.goBack({timeout:3000}).catch(()=>{});await page.waitForTimeout(500);
  assert.equal(new URL(page.url()).host,'before.invalid','Back at Home leaves the game');
  assert.deepEqual(errors,[]);console.log(name,'system Back passed');await context.close()
 }

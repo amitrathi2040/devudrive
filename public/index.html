@@ -4697,7 +4697,7 @@ function onFoot(){const r=trip;if(state!=='ride'||!r||crash?.transport||dashboar
  }else{
   const side=streetCar.userData.w/2+.64;let found=false;
   for(const s of [-1,1]){const x=r.x+cos(r.heading)*side*s,z=r.z+sin(r.heading)*side*s;if(!walkable(r,x,z))continue;
-   r.park={x:r.x,z:r.z,h:r.heading};r.x=x;r.z=z;r.walking=true;r.stride=0;found=true;break}
+   r.park={x:r.x,z:r.z,h:r.heading};r.x=x;r.z=z;r.walking=true;r.stride=0;found=true;rideTip.hidden=true;break}
   if(!found){$('vehicleStatus').textContent='No room beside the vehicle.';return}
  }
  $('vehicleStatus').textContent='';$('phoneSurfaceNotice').replaceChildren();controlMode();driveTrip(0)
@@ -5143,6 +5143,8 @@ function surfaceNotice(r){
 }
 // Occasional hints for controls behind ⋯ (#95). Turn off from the tip, Profile or Settings.
 save.tips??=true;
+// Keyboard players who have never driven see the basic keys first (#362); returning players skip it.
+save.drove??=save.tipIndex!=null||Object.keys(save.best).length>0;
 const rideTip=document.createElement('div');rideTip.id='rideTip';rideTip.hidden=true;rideTip.setAttribute('role','status');
 rideTip.innerHTML='<span></span><button type="button">Hide tips</button>';$('local').append(rideTip);
 rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.hidden=true};
@@ -5188,7 +5190,12 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
   'Tap the mini-map to see more streets'
  ].filter(Boolean)}
 function rideTips(r){
+ // Record a first drive before the tip guards, so tips off or Memory still count (#362).
+ if(!save.drove&&!r.walking&&abs(r.v)>=.5){save.drove=true;persist();if(!rideTip.hidden){rideTip.hidden=true;r.tipAt=clock+14}}
  if(phoneRideActive()||!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
+ if(!coarse()&&!save.drove&&!r.walking){
+  r.basicsAt??=clock+2;if(clock>=r.basicsAt){rideTip.firstChild.textContent='Tip · Hold ↑ or W to drive · ← → to steer · ↓ or Space to brake';rideTip.hidden=false}return
+ }
  r.tipAt??=clock+14;
  if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;
  if(clock<r.tipAt)return;

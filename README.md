@@ -29,6 +29,8 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Enlarge the street map / resume | Enter on map / Esc | Maximize icon / Back to ride |
 | Skip the current crash scene | K | Skip |
 
+On a computer, your first ride shows the driving keys (↑ or W, ← →, ↓ or Space) until you start moving. Driving tips can be turned off in Profile or Settings.
+
 **Always skip** skips this scene and future crash scenes in this browser. Turn **Skip crash scenes** off in Settings (on a phone, **⋯ → Settings & tips**) to see them again. On computers, skipping keeps damage; press R to repair. Academy reverse is B. If blocked, **⋯ → Back to road** (U) returns to a nearby clear spot.
 
 In Learn, the arrow and countdown on the mini-map show the next manoeuvre. The distance below the map is the remaining route. Tap a road on the expanded map to inspect it. Memory hides directions.

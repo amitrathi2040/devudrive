@@ -270,7 +270,17 @@ async function test(page, touch = false) {
     const quiz = page.locator('#landmarkQuiz');
     assert.equal(await quiz.isVisible(), true);
     await quiz.locator('summary').click();
-    await quiz.getByRole('button', {name:'Kacheguda railway station',exact:true}).click();
+    // Wrong answers must be well away from the whole route; the stations beside the start are not (#366).
+    const away = await page.evaluate(() => {
+      const r=trip,[lon,lat]=r.points[0],east=111195*Math.cos(lat*Math.PI/180),P=r.path;
+      return [...$('landmarkAnswers').children].map(b=>b.textContent).filter(n=>n!=='Station approach').map(n=>{
+        const p=practiceLandmarks().find(p=>p.name===n),x=(p.pos[0]-lon)*east,z=(lat-p.pos[1])*111195;let d=Infinity;
+        for(let i=1;i<P.length;i++){const a=P[i-1],dx=P[i][0]-a[0],dz=P[i][1]-a[1],len=Math.hypot(dx,dz);if(len)d=Math.min(d,closestOn({a,dx,dz,len},x,z).d)}
+        return [n,Math.round(d)]});
+    });
+    assert.equal(away.length, 2);
+    for (const [name, d] of away) assert.ok(d >= 250, `${name} is only ${d} m from the route`);
+    await quiz.getByRole('button', {name:away[0][0],exact:true}).click();
     assert.match(await page.innerText('#landmarkResult'),/Not quite/);
     await quiz.getByRole('button', {name:'Station approach',exact:true}).click();
     assert.match(await page.innerText('#landmarkResult'),/Correct.*Station approach/);

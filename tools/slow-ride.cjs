@@ -29,8 +29,13 @@ async function test(browser,phone,old){
  if(!old){
  assert.match(await page.textContent('#loadWait'),/^Loading the map · \d+ s$/);
  assert.equal(await page.textContent('#loadLeave'),'Cancel');
+ // Screen readers hear the stage and the slow note once, not the seconds counter.
+ assert.equal(await page.getAttribute('#loadNote','role'),'status');
+ assert.equal(await page.textContent('#loadNote'),'Loading the map');
+ assert.equal(await page.locator('#loadWait').evaluate(el=>!!el.closest('[role=status],[aria-live]')),false);
  await page.evaluate(()=>loadSince-=30000);await page.waitForTimeout(900);
  assert.match(await page.textContent('#loadWait'),/^Loading the map · 3\d s · Slow connection\. You can cancel\.$/);
+ assert.equal(await page.textContent('#loadNote'),'Slow connection. You can cancel.');
  if(capture&&!old)await page.screenshot({path:`docs/review/slow-ride/${name}-explore.jpg`,quality:86});
  // A map error while the extract still downloads is not a failure; once the extract fails, it is.
  await page.waitForFunction(()=>typeof city!=='undefined'&&city&&!cityReady);
@@ -46,6 +51,15 @@ async function test(browser,phone,old){
  }
  styleGo();
  await page.locator('#rideLoading button').click();await page.waitForFunction(()=>state==='home'&&$('local').hidden);
+ if(!old){
+ // With the map ready, Explore still has a deadline while the extract stalls before the ride starts.
+ await start.click();await page.waitForFunction(()=>cityReady&&!$('rideLoading').hidden&&!localMap&&!!localRequest);
+ await page.evaluate(()=>loadSince-=121000);
+ await page.waitForFunction(()=>$('rideLoading').classList.contains('failed'),null,{timeout:3000});
+ assert.equal(await page.textContent('#loadText'),'Map unavailable. Check your connection and try again.');
+ assert.equal(await page.textContent('#loadLeave'),'Menu');
+ await page.locator('#loadLeave').click();await page.waitForFunction(()=>state==='home'&&$('local').hidden);
+ }
  // A Learn ride reaches the street scene; keep the screen up instead of a frozen placeholder city.
  await learn();await page.waitForFunction(()=>state==='ride',null,{timeout:20000});await page.waitForTimeout(2500);
  if(capture)await page.screenshot({path:`docs/review/slow-ride/${name}-${old?'before':'after'}.jpg`,quality:86});
@@ -60,7 +74,11 @@ async function test(browser,phone,old){
  assert.match(await page.textContent('#loadWait'),/Slow connection\. You can cancel\./);
  assert.equal(await page.textContent('#direction'),'Loading nearby streets…');
  assert.ok((await pinThumbs(page)).length===4&&(await pinThumbs(page)).every(src=>src.includes('/120px-')),'map pins use small thumbnails');
- await page.locator('#loadLeave').click();
+ // Esc during the download opens the planner without the loading screen covering it.
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>state==='plan');
+ assert.equal(await shown(),false,'the planner is not covered by the loading screen');
+ assert.equal(await page.evaluate(()=>!$('planner').hidden),true);
+ await page.evaluate(()=>leaveCity());
  await page.waitForFunction(()=>state==='home'&&$('local').hidden);
  // The extract fails and the device is offline: say so, offer Menu, and recover when back online.
  mode='fail';release();
@@ -69,15 +87,24 @@ async function test(browser,phone,old){
  // Shifting the clock back would pull the Explore map error above into this ride, so clear it first.
  await context.setOffline(true);await page.evaluate(()=>{mapErrorAt=-Infinity;trip.loadFrom-=25000});
  await page.waitForFunction(()=>$('rideLoading').classList.contains('failed'));
- assert.equal(await page.textContent('#loadText'),'You are offline. Reconnect, then start the ride again.');
+ assert.equal(await page.textContent('#loadText'),'You are offline. Loading resumes when you reconnect.');
  assert.equal(await page.textContent('#loadLeave'),'Menu');
- await context.setOffline(false);
- await page.waitForFunction(()=>!$('rideLoading').classList.contains('failed')&&$('loadLeave').textContent==='Cancel');
- await page.locator('#loadLeave').click();await page.waitForFunction(()=>state==='home');
- mode='serve';await learn();
- await page.waitForFunction(()=>state==='ride'&&trip?.loaded,null,{timeout:30000});
+ // Reconnecting retries the download, and the same ride loads without Cancel.
+ mode='serve';await context.setOffline(false);
+ await page.waitForFunction(()=>state==='ride'&&trip?.loaded&&!trip.roam,null,{timeout:30000});
  assert.equal(await shown(),false,'the loading screen closes once the streets exist');
  assert.equal(await page.locator('#cluster').evaluate(el=>getComputedStyle(el).visibility),'visible');
+ // An Explore that failed offline also resumes on reconnect. Forget the loaded extract first.
+ // Routed responses bypass offline emulation, so the fixture fails the extract while offline.
+ await page.evaluate(()=>leaveCity());await page.waitForFunction(()=>state==='home'&&$('local').hidden);
+ await page.evaluate(()=>{localMap=undefined;localRequest=null});
+ await context.setOffline(true);mode='fail';await start.click();
+ await page.waitForFunction(()=>$('rideLoading').classList.contains('failed')||state==='ride',null,{timeout:20000});
+ assert.equal(await page.evaluate(()=>state),'plan','offline Explore waits on the failed screen');
+ assert.equal(await page.textContent('#loadText'),'You are offline. Loading resumes when you reconnect.');
+ mode='serve';await context.setOffline(false);
+ await page.waitForFunction(()=>state==='ride'&&trip?.roam&&trip.loaded,null,{timeout:30000});
+ assert.equal(await shown(),false,'Explore loads after reconnecting');
  assert.deepEqual(errors,[]);console.log(name,'slow first ride passed');await context.close()
 }
 (async()=>{const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});

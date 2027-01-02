@@ -1435,12 +1435,24 @@ function step(dt){const p=player,{bike,scooter,brake,blink}=car.userData;time+=d
 }
 const total=()=>Object.values(save.best).reduce((s,v)=>s+v,0),cleared=()=>Object.keys(save.best).length,rank=()=>['Learner','City driver','Advanced','Professional','Master'][floor(cleared()/40)],stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const btn=(text,action,cls='')=>`<button class="${cls}" onclick="${action}">${text}</button>`,brand='<div class="brand"><i class="mark"></i> DEVU DRIVE</div>';
+let menuOpener=null,focusSet=false;
 function panel(title,html,back='home()'){
  // Re-rendering the same panel (a toggle) keeps the scroll position and the focused control.
- const same=!menu.hidden&&menu.classList.contains('panel')&&menu.querySelector(':scope>h2')?.textContent===title,scroll=menu.scrollTop,active=document.activeElement,action=same&&menu.contains(active)?active.getAttribute('onclick'):null;
- menu.className='panel';menu.hidden=false;menu.innerHTML=`<header>${brand}${btn('← Back',back)}</header><h2>${title}</h2>${html}`;menu.scrollTop=same?scroll:0;
+ const same=!menu.hidden&&menu.classList.contains('panel')&&menu.querySelector(':scope>h2')?.textContent===title,scroll=menu.scrollTop,active=document.activeElement,action=same&&menu.contains(active)?active.getAttribute('onclick'):null,trigger=!same&&menuTrigger(),fromMenu=!!trigger&&noteMenuOpener(trigger);
+ menu.className='panel';menu.hidden=false;menu.innerHTML=`<header>${brand}${btn('← Back',back)}</header><h2 id="panelTitle">${title}</h2>${html}`;menu.scrollTop=same?scroll:0;
+ const backButton=menu.querySelector('header button');backButton.setAttribute('aria-describedby','panelTitle');
  if(action)[...menu.querySelectorAll('[onclick]')].find(e=>e.getAttribute('onclick')===action)?.focus({preventScroll:true});
+ else if(fromMenu&&!focusSet)menuFocus(backButton,false);
+ focusSet=false;
 }
+// #372: a screen opened from a menu control takes focus on its Back button, and Back to Home returns focus to that control.
+// Only after a menu activation, so panels that open mid-drive never take focus from held driving keys.
+// The menu control that opened this screen: the clicked or pressed control (Safari doesn't focus buttons on click), else the focused one.
+// Screens that open on their own (mid-drive pause, arrival) have neither, so they never move focus.
+function menuTrigger(){const e=window.event,t=(e?.type==='click'||e?.type==='keydown')&&e.target instanceof Element?e.target.closest('button,summary,[onclick]'):null;return t&&menu.contains(t)?t:menu.contains(document.activeElement)?document.activeElement:null}
+function noteMenuOpener(el){if(state==='home'&&menu.classList.contains('scene-menu'))menuOpener=el.getAttribute('onclick');return true}
+// A held Enter must not activate the newly focused control too, so one press makes one transition.
+function menuFocus(el,scroll){el.onkeydown=ignoreHeldKey;el.focus({preventScroll:!scroll})}
 function pedalling(g,p,dt,power){p.cadence=power?min(105,abs(p.v)*13):0;p.crank=(p.crank||0)+p.cadence*PI/30*dt;pedalPose(g,p.crank)}
 function preview(){removeCar(car);car=selectedVehicle();player={x:1505,z:1203,h:0};stream(player);orient(car,player,0);car.visible=true;mission=null;beam.intensity=0;traffic.forEach(t=>t.g.visible=false);signals.forEach(s=>s.g.visible=false);[bay,pin,...arrows].forEach(m=>m.visible=false);dash.visible=false;scene.background=save.night?nightSky:backdrop;scene.environment=save.night?null:backdrop;scene.fog.color.set(save.night?0x182840:0xffe4c7);scene.fog.density=.004;sun.color.set(save.night?0xb4cdff:0xffe4be);sun.intensity=save.night?.55:2.4;sky.intensity=save.night?1.1:1.7;sun.position.set(player.x+30,72,player.z+48);sun.target.position.copy(car.position);$('rain').getContext('2d').clearRect(0,0,innerWidth,innerHeight)}
 // Route practice has its own geographic coordinate system, separate from the academy grid.
@@ -5327,6 +5339,8 @@ function beginRide(){
 }
 function resumeRide(){const l=lastRide();if(!l)return;rideIndex=l.index;rideStyle=l.style;beginRide()}
 function home(){
+ // Return focus by the screen being left: only a Home panel or the garage hands it back to its opener, never a ride.
+ const opener=state==='home'||state==='garage'?menuOpener:null;menuOpener=null;
  // Backing out of Controls, Settings or the garage keeps the chosen practice destination and leaves speech alone; leaving a ride clears both (#268).
  const browsing=state==='home'||state==='garage';if(!browsing)rideIndex=-1;
  if(crash)endCrash();
@@ -5359,10 +5373,12 @@ function home(){
   if(target.name==='style')rideStyle=target.value;
   updateRideChoice();
  };
+ const openerButton=opener&&[...menu.querySelectorAll('[onclick]')].find(e=>e.getAttribute('onclick')===opener);if(openerButton)menuFocus(openerButton,true);
 }
 function levels(c){state='levels';panel('Driving Academy',`<div class="row">${chapters.map((v,i)=>btn('0'+(i+1)+'　'+v,`levels(${i})`,c===i?'on':'')).join('')}</div><p>${chapters[c]} Driving Academy · Levels ${c*40+1}–${c*40+40}</p><div class="grid">${missions.slice(40*c,40*c+40).map(m=>btn(`<small>${String(m.i+1).padStart(3,'0')}　<span class="stars">${stars(save.best[m.i]||0)}</span></small>${m.name}<p>${tasks[m.task][0]}</p>`,`brief(${m.i})`)).join('')}</div>`)}
 // Back returns to the handbook that opened the profile, with its section open (#357, #368). Only the last mission's finish panel goes Home.
-function handbookProfile(){help();const b=menu.querySelector('[onclick="profile()"]');b.closest('details').open=true;b.focus()}
+// The caller places focus itself, so the handbook skips its default Back focus (one focus move, one announcement).
+function handbookProfile(){focusSet=true;help();const b=menu.querySelector('[onclick="profile()"]');b.closest('details').open=true;menuFocus(b,true)}
 function profile(){panel('Driver profile',`<section class="card"><small>${rank()} licence</small><input id="name" maxlength="22" aria-label="Driver name" onchange="save.name=this.value.trim()||'Rookie';persist()"><h2>${cleared()} / 160</h2><p>${total()} stars　 ·　 ${total()*50} coins　 ·　 ${total()*100} XP</p><progress max="160" value="${cleared()}" style="width:100%"></progress><small>Driving tips</small>${btn('Show tips about controls<span class="right">'+(save.tips?'On':'Off')+'</span>','save.tips=!save.tips;persist();profile()')}<small>Achievements</small>${[[cleared()>0,'First delivery'],[Object.values(save.best).includes(3),'Perfect run'],[cleared()>=40,'Forty roads'],[cleared()===160,'Coast champion'],[total()===480,'All gold']].map(([got,title])=>`<div>${got?'★':'☆'}　${title}</div>`).join('')}</section>`,state==='finish'?'home()':'handbookProfile()');$('name').value=save.name}
 function changeSetting(key,value){
  save[key]=value;
@@ -5406,6 +5422,7 @@ function chooseGarageRide(id){
  studioStatus();
 }
 function garage(){
+ const trigger=menuTrigger(),fromMenu=!!trigger&&noteMenuOpener(trigger);
  state='garage';garageAngle=.8;preview();menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;
  menu.innerHTML=`<header>${brand}${btn('← Home','home()')}</header><div class="scene-layout">
  <section class="studio" aria-labelledby="studioTitle"><small>Your happy place</small><h2 id="studioTitle">The colour lab</h2><p>A little colour. A lot of you. Make a ride you love.</p>
@@ -5416,6 +5433,7 @@ function garage(){
  <div class="ride-caption"><small>One of a kind. Yours.</small><h3 id="studioModel"></h3><p id="studioPaint"></p></div></section></div><footer><p>Every colour is free. Your choices save automatically.</p></footer>`;
  garageRides(rideFamilies.findIndex(family=>family.ids.includes(save.model)));studioStatus();
  menu.querySelector('.paint-box').onchange=({target})=>{save.paint=Number(target.value);persist();preview();studioStatus()};
+ const homeButton=menu.querySelector('header button');homeButton.setAttribute('aria-describedby','studioTitle');if(fromMenu)menuFocus(homeButton,false);
 }
 function help(){panel('Driver handbook',`${window.devudrivePwa?.installTip()??''}<section class="card"><small>Keyboard driving</small><p>↑ accelerate · ↓ brake · ← → steer. Stop, release and press ↓ again to reverse. Stop and press ↑ to drive forward. Space brakes. C changes camera. Esc opens the street map. Use Home to return to the start screen; on a phone, guided rides keep Home in the ⋯ menu.${handheld?'':' R repairs your vehicle in place.'}</p><p>Stick shift: hold Shift and tap ↑ / ↓ to change gear. Clutch is assisted. Scooters are automatic. ODO counts all driving, TRIP resets each drive.</p><p>You steer in every mode. Hold ↑ with ← or → to turn. On touch, hold Drive and drag the wheel. Hold Horn or Bell beside the wheel on a phone. Q / E look around. Route practice offers Learn with directions, Memory without them, or Explore. Stop at the destination to finish. Use Restart to start the route again.</p><p>Visit the Garage to choose a ride and paint it. The Sunshine / Moonlight switch previews the time of day before driving; Night mode in the ride’s ⋯ menu changes it without restarting. Headlights turn on automatically at night.</p><details><summary>Past academy progress</summary><p>The fictional academy is no longer on home. Your previous stars and achievements are still saved. Legacy controls: B reverse at rest, F drive, Q / E indicators, H horn and L daytime lights.</p>${btn('View saved profile','profile()')}</details></section>`,state==='pause'?'pause()':'home()');window.devudrivePwa?.refreshTip()}
 function brief(i){let m=missions[i];panel('Mission '+(i+1),`<section class="card"><small>${chapters[m.chapter]} / ${tasks[m.task][0]}</small><h2>${m.name}</h2><p>${models[save.model]} · ${round(lengthOf(route(m.start,m.goal)))} m · ${save.night||m.night?'Night':'Day'} ${m.wet?'· Rain':''} ${m.fog?'· Fog':''}</p><p>${tasks[m.task][1]} Follow the lime arrows, keep left and stop in the green bay.${manualMode()?' Shift + ↑ / ↓ changes gear.':''}</p><small>Up to 150 coins · 300 XP</small>${btn('Start drive　➜',`start(${i})`,'primary')}</section>`,`levels(${m.chapter})`)}

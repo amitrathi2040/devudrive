@@ -107,7 +107,28 @@ async function test(browser,phone,old){
  assert.equal(await shown(),false,'Explore loads after reconnecting');
  assert.deepEqual(errors,[]);console.log(name,'slow first ride passed');await context.close()
 }
+// The connection drops after Home loads but before the map engine arrives. Reconnecting resumes the same Explore without Cancel.
+async function dropBeforeMap(browser,phone){
+ const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1280,height:720},hasTouch:phone,isMobile:phone});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ let offline=false;const serve=require('./game-fixture.cjs').gameRoute({});
+ // Routed responses bypass offline emulation, so the fixture fails the extract and the map engine while offline.
+ await page.route('https://ride.invalid/**',route=>offline&&new URL(route.request().url()).pathname==='/kachiguda.json'?route.abort('internetdisconnected'):serve(route));
+ await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@*/**',route=>offline?route.abort('internetdisconnected'):route.continue());
+ await page.route('https://tiles.openfreemap.org/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'building',type:'background'}]}}));
+ await page.route('https://upload.wikimedia.org/**',r=>r.fulfill({status:204}));
+ offline=true;await page.goto('https://ride.invalid/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:/Start ride/}).waitFor();await page.waitForFunction(()=>!window.maplibregl&&!localMap&&!localRequest);
+ await context.setOffline(true);await page.getByRole('button',{name:/Start ride/}).click();
+ await page.waitForFunction(()=>$('rideLoading').classList.contains('failed'),null,{timeout:30000});
+ assert.equal(await page.evaluate(()=>typeof city==='undefined'||!city),true,'the failure happened before the map existed');
+ assert.equal(await page.textContent('#loadLeave'),'Menu');
+ offline=false;await context.setOffline(false);
+ await page.waitForFunction(()=>state==='ride'&&trip?.roam&&trip.loaded,null,{timeout:60000});
+ assert.equal(await page.locator('#rideLoading').evaluate(el=>el.hidden||!!el.closest('[hidden]')),true);
+ assert.deepEqual(errors,[]);console.log(phone?'phone':'desktop','Explore resumed after a drop before the map engine');await context.close()
+}
 (async()=>{const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
- try{for(const phone of [false,true]){if(capture)await test(browser,phone,true).catch(e=>console.log(phone?'phone':'desktop','baseline failed as expected:',e.message.split('\n')[0]));await test(browser,phone,false)}}
+ try{for(const phone of [false,true]){if(capture)await test(browser,phone,true).catch(e=>console.log(phone?'phone':'desktop','baseline failed as expected:',e.message.split('\n')[0]));await test(browser,phone,false);await dropBeforeMap(browser,phone)}}
  finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

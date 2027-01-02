@@ -1701,7 +1701,7 @@ async function enterMap(index,school=false,roam=false){
   $('rides').hidden=true;$('planner').hidden=direct;$('rideLoading').hidden=!direct;$('rideLoading').classList.remove('failed');$('loadText').textContent='Beep beep!';$('loadLeave').textContent='Cancel';$('loadWait').textContent=$('loadNote').textContent='';loadSince=performance.now();
   if(city){city.resize();if(cityReady)openRegion();return}
  try{await loadMapLibrary();if(state!=='plan'||city)return;
-  city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
+  city=new maplibregl.Map({container:'cityMap',style:cityStyle,center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
   city.on('error',()=>{mapErrorAt=performance.now();
    if(!cityReady&&!$('rideLoading').hidden)return mapFailCheck();
@@ -1774,7 +1774,7 @@ function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>1
 }
 // The loading screen stays up until a ride's streets exist, with elapsed time and Cancel (#376).
 let loadSince=0,mapErrorAt=-Infinity;
-const offlineWait='You are offline. Loading resumes when you reconnect.';let roamDirect=false,roamRun=0;
+const cityStyle='https://tiles.openfreemap.org/styles/liberty',offlineWait='You are offline. Loading resumes when you reconnect.';let roamDirect=false,roamRun=0;
 function loadFail(text){$('rideLoading').classList.add('failed');$('loadText').textContent=text;$('loadNote').textContent='';$('loadLeave').textContent='Menu'}
 const extractLoading=()=>!!localRequest&&!localMap;
 // Before a ride starts, a map error fails only once the street extract has settled; a healthy download keeps waiting.
@@ -1789,7 +1789,13 @@ setInterval(()=>{mapFailCheck();const box=$('rideLoading');if(box.hidden||box.cl
  if($('loadNote').textContent!==note)$('loadNote').textContent=note;
  if($('loadWait').textContent!==text)$('loadWait').textContent=text},500);
 // Reconnecting resumes a waiting first ride without Cancel: retry the extract, or restart a direct Explore that failed.
-addEventListener('online',()=>{const box=$('rideLoading');if($('local').hidden||box.hidden||localMap||extractLoading())return;
+addEventListener('online',()=>{const box=$('rideLoading');if($('local').hidden||box.hidden)return;
+ // A wait that failed before the map was ready retries the map first, keeping the pending ride or Explore.
+ if(state==='plan'&&!cityReady&&box.classList.contains('failed')){
+  if(!city)return enterMap($('region').selectedIndex,quickSchool,roamRequested);
+  box.classList.remove('failed');$('loadText').textContent='Beep beep!';$('loadLeave').textContent='Cancel';$('loadWait').textContent='';loadSince=performance.now();
+  if($('region').selectedIndex===0&&!localMap&&!extractLoading())loadNeighborhood();return city.setStyle(cityStyle)}
+ if(localMap||extractLoading())return;
  if(state==='ride'&&trip&&!trip.loaded){trip.loadFrom=loadSince=performance.now();loadNeighborhood();return}
  if(state==='plan'&&roamDirect&&box.classList.contains('failed')){box.classList.remove('failed');$('loadText').textContent='Beep beep!';$('loadLeave').textContent='Cancel';$('loadWait').textContent='';loadSince=performance.now();startRoam(true)}
 });

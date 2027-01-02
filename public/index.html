@@ -1,4 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Devu Drive • Hyderabad</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script>
+// #383: Azure serves the game for unknown paths such as /plan. Show it at / so relative files load and the PWA scope matches.
+if(/^https?:$/.test(location.protocol)&&!/^\/(index\.html)?$/.test(location.pathname))history.replaceState(null,'','/'+location.search+location.hash);
+</script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Devu Drive • Hyderabad</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/drive.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/drive-180.png">

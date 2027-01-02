@@ -21,7 +21,7 @@ let failPack = false;
 let delayWorker = false;
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost');
-  const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1).replace(/(^|\/)$/, '$1index.html');
   try {
     if (failPack && name === 'street-names.json') {
       response.writeHead(503).end();
@@ -152,8 +152,21 @@ async function main() {
     assert.equal(await page.locator('#pwaUpdate').isVisible(), false);
     await shot(page, 'offline-ride.png');
     console.log(`PASS offline reload and ride movement (${offlineTime} ms to ready)`);
+    // Offline, an unknown page path still opens the cached game at / (#383).
+    await page.goto(`${url}plan`);
+    await page.waitForFunction(() => typeof state !== 'undefined' && state === 'home');
+    assert.equal(new URL(page.url()).pathname, '/');
+    console.log('PASS offline unknown path opens the game');
+    await startRide(page);
 
     await context.setOffline(false);
+    // Online, the worker leaves real folders with their own pages alone.
+    const kit = await context.newPage();
+    await kit.goto(`${url}recognition/`);
+    assert.equal(await kit.evaluate(() => typeof state), 'undefined', '/recognition/ shows the benchmark, not the game');
+    await kit.close();
+    console.log('PASS online /recognition/ keeps its own page');
+
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     release = 'broken';
     failPack = true;

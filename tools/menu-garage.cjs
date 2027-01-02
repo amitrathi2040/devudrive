@@ -257,6 +257,20 @@ async function check(browser,name,options){
   await page.keyboard.press('Enter');
   assert.deepEqual(await page.evaluate(()=>[state,document.activeElement.getAttribute('onclick')]),['home',opener],`${label} Back returns focus to its Home control`);
  }
+ if(!options.hasTouch){
+  // The focused Back button names the screen that opened.
+  for(const [opener,title] of [['settings()','Settings'],['garage()','The colour lab']]){await page.evaluate(()=>home());await page.locator(`#menu [onclick="${opener}"]`).focus();await page.keyboard.press('Enter');
+   assert.equal(await page.evaluate(()=>{const d=document.activeElement.getAttribute('aria-describedby');return d&&document.getElementById(d)?.textContent}),title,`the focused Back button is described by "${title}"`)}
+  // A held Enter makes one transition, not open-then-back.
+  await page.evaluate(()=>home());await page.locator('#menu [onclick="settings()"]').focus();await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
+  assert.equal(await page.evaluate(()=>menu.querySelector(':scope>h2')?.textContent),'Settings','a held Enter on Settings stays on Settings');
+  await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
+  assert.deepEqual(await page.evaluate(()=>[state,menu.classList.contains('panel'),document.activeElement.getAttribute('onclick')]),['home',false,'settings()'],'a held Enter on Back returns Home once');
+  // On a short screen, focus returned to the Garage card is scrolled into view.
+  await page.setViewportSize({width:1280,height:380});await page.evaluate(()=>home());const card=page.locator('#menu [onclick="garage()"]');await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+  assert.ok(await page.evaluate(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),m=menu.getBoundingClientRect();return e.getAttribute('onclick')==='garage()'&&r.top>=m.top-1&&r.bottom<=Math.min(m.bottom,innerHeight)+1}),'returned focus on Garage is scrolled fully into view');
+  await page.setViewportSize({width:1280,height:800});
+ }
  await page.evaluate(()=>{home();start(-1)});await page.keyboard.press('Escape');
  assert.deepEqual(await page.evaluate(()=>[state,document.activeElement===document.body]),['pause',true],'a panel opened mid-drive leaves focus alone');
  await page.evaluate(()=>home());

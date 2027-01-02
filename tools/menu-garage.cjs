@@ -239,6 +239,14 @@ async function check(browser,name,options){
   assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent]),['pause',expected==='Controls'?'Driver handbook':'Paused'],`profile Back from a paused drive returns to ${expected}`)}
  await page.evaluate(()=>resume());assert.equal(await page.evaluate(()=>state),'drive','the paused drive resumes');
  await page.evaluate(()=>home());
+ // #368: from Home's handbook, profile Back returns to the handbook with Past academy progress open and View saved profile focused.
+ await page.locator('#menu').getByRole('button',{name:'Controls',exact:true}).click();
+ await page.locator('#menu summary',{hasText:'Past academy progress'}).click();
+ await page.getByRole('button',{name:'View saved profile'}).click();
+ await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
+ assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent,document.activeElement.closest('details')?.open,document.activeElement.textContent]),['home','Driver handbook',true,'View saved profile'],'profile Back from Home returns to the handbook');
+ await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
+ assert.equal(await page.evaluate(()=>menu.classList.contains('panel')),false,'handbook Back then reaches Home');
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
 }

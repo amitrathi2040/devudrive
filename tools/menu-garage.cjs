@@ -173,6 +173,7 @@ async function check(browser,name,options){
  assert.deepEqual(await page.evaluate(()=>({state,back:!$('backToRide').hidden,v:trip.v,gas:trip.gas})),{state:'plan',back:true,v:0,gas:false},'the planner offers Back to ride with the vehicle stopped');
  if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.id),'backToRide','keyboard focus lands on Back to ride');
  const box2=await page.locator('#backToRide').boundingBox();if(options.hasTouch)assert.ok(box2.height>=44,`Back to ride is ${box2.height}px tall`);
+ if(options.hasTouch)assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#planner :is(button,select,summary,input:not([type=radio]):not([type=checkbox]))')].filter(x=>x.getClientRects().length).map(x=>[x.id||x.textContent.trim().slice(0,20),Math.round(x.getBoundingClientRect().height)]).filter(([,h])=>h<44)),[],'every planner control is a 44 px touch target (#356)');
  if(!options.hasTouch){
   await page.click('#changeCity');assert.equal(await page.evaluate(()=>!$('atlas').hidden),true);
   await page.keyboard.press('KeyM');assert.deepEqual(await page.evaluate(()=>[state,!$('atlas').hidden]),['plan',true],'M in the map chooser does not resume the ride');
@@ -231,6 +232,11 @@ async function check(browser,name,options){
  await page.evaluate(()=>profile());const tips=page.locator('#menu.panel button[onclick*="save.tips"]');
  for(let i=0;i<2;i++){await tips.focus();await page.keyboard.press('Enter');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('onclick')||''),/save\.tips/,'profile tips toggle keeps keyboard focus')}
  await page.evaluate(()=>help());assert.equal(await page.evaluate(()=>menu.scrollTop),0,'a different panel opens at the top');
+ // #357: a profile opened from a paused drive leads back to Controls, then Paused, and the drive resumes.
+ await page.evaluate(()=>{start(-1);pause();help();profile()});
+ for(const expected of ['Controls','Paused']){await page.locator('#menu.panel button',{hasText:'← Back'}).first().click({noWaitAfter:true});
+  assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent]),['pause',expected==='Controls'?'Driver handbook':'Paused'],`profile Back from a paused drive returns to ${expected}`)}
+ await page.evaluate(()=>resume());assert.equal(await page.evaluate(()=>state),'drive','the paused drive resumes');
  await page.evaluate(()=>home());
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);

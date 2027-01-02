@@ -28,6 +28,9 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 | Repair in place on a computer | R (G also works) | No vehicle damage on phones |
 | Enlarge the street map / resume | Enter on map / Esc | Maximize icon / Back to ride |
 | Skip the current crash scene | K | Skip |
+| Step back (closes a panel, the atlas, the big map or the ride menu; a ride opens the street map, then Home) | Browser Back | Browser or Android Back |
+
+Back at Home leaves the game as usual.
 
 On a computer, your first ride shows the driving keys (↑ or W, ← →, ↓ or Space) until you start moving. Driving tips can be turned off in Profile or Settings.
 

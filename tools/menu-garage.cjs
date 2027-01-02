@@ -223,6 +223,7 @@ async function check(browser,name,options){
  assert.equal(await page.getByRole('button',{name:/^Resume /}).count(),0,'no Resume without an unfinished ride');
  await page.evaluate(()=>{settings();menu.scrollTop=menu.scrollHeight});
  const toggles=await page.locator('#menu.panel button[onclick^="changeSetting"],#menu.panel button[onclick^="setNight"]').evaluateAll(els=>els.map(e=>e.getAttribute('onclick')));
+ assert.ok(!toggles.some(a=>a.includes("'mirror'")),'Home Settings has no rear-view mirror toggle, because rides have no mirror (#370)');
  assert.ok(toggles.length>=10,JSON.stringify(toggles));
  for(const action of [...toggles,...toggles]){
   const control=page.locator(`#menu.panel [onclick="${action}"]`);await control.scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>menu.scrollTop);
@@ -233,6 +234,8 @@ async function check(browser,name,options){
  await page.evaluate(()=>profile());const tips=page.locator('#menu.panel button[onclick*="save.tips"]');
  for(let i=0;i<2;i++){await tips.focus();await page.keyboard.press('Enter');assert.match(await page.evaluate(()=>document.activeElement.getAttribute('onclick')||''),/save\.tips/,'profile tips toggle keeps keyboard focus')}
  await page.evaluate(()=>help());assert.equal(await page.evaluate(()=>menu.scrollTop),0,'a different panel opens at the top');
+ await page.evaluate(()=>{start(-1);pause();settings()});
+ assert.equal(await page.locator('#menu.panel button[onclick*="\'mirror\'"]').count(),1,'a paused academy drive still offers the mirror (#370)');
  // #357: a profile opened from a paused drive leads back to Controls, then Paused, and the drive resumes.
  await page.evaluate(()=>{start(-1);pause();help();profile()});
  for(const expected of ['Controls','Paused']){await page.locator('#menu.panel button',{hasText:'← Back'}).first().click({noWaitAfter:true});

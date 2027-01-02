@@ -290,6 +290,8 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
    #rideLoading{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse at 50% 46%,#194359,#071422 72%);text-align:center}
    #rideLoading svg{width:min(420px,88vw,100vh);height:auto;max-height:46vh}
    #loadText{max-width:min(90vw,440px);color:#f7ffef;font:800 clamp(20px,4vw,29px)/1.2 system-ui;letter-spacing:-.03em}
+   #loadWait{min-height:1.3em;max-width:min(90vw,440px);color:#bfe3d6;font:600 15px/1.35 system-ui;letter-spacing:0;text-transform:none}#rideLoading.failed #loadWait{visibility:hidden}
+   body:has(#local:not([hidden])>#rideLoading:not([hidden])) #cluster{visibility:hidden}
    #rideLoading button{min-width:86px;min-height:44px;background:#0b1b29;color:#d1ff48}
    @keyframes autoBounce{to{transform:translateY(-2px)}}
    @keyframes streetPass{to{transform:translateX(-420px)}}
@@ -325,7 +327,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
      </g>
     </g>
    </svg>
-   <p id="loadText" role="status">Beep beep!</p><button onclick="leaveCity()">Menu</button>
+   <p id="loadText" role="status">Beep beep!</p><small id="loadWait"></small><button id="loadLeave" onclick="leaveCity()">Cancel</button>
   </section>
   <article id="workshop" hidden role="dialog" aria-modal="true" aria-labelledby="repairName"><header><small>Devu Garage · Pit stop</small><button id="leaveShop" onclick="exitShop()">Leave</button></header><h3 id="repairName"></h3><div id="repairTasks"></div><div id="bench"></div><p id="repairStatus" aria-live="polite"></p><progress id="repairProgress" max="3" value="0" aria-label="Repair progress"></progress><button class="primary" id="repairDone" onclick="finishRepair()" hidden disabled>Back to street</button></article>
  <article id="roamPanel" hidden><small>Explore · Kachiguda</small><h3 id="hereLabel"></h3><p id="inspectPlace" aria-live="polite">Tap a street to learn its name. The blue pin is where you paused.</p><div class="row"><button class="primary" onclick="resumeRoam()">Resume</button><button onclick="centerRoam()">Find me</button><button onclick="endRoam(true)">Rides</button><button onclick="endRoam(false)">Menu</button></div>
@@ -1696,13 +1698,13 @@ async function enterMap(index,school=false,roam=false){
  closeAtlas();quickSchool=school;$('region').selectedIndex=index;$('cityName').textContent=atlasCities[index][0];
   state='plan';menu.hidden=true;$('local').hidden=false;
  const direct=!!pendingRide||roam;
-  $('rides').hidden=true;$('planner').hidden=direct;$('rideLoading').hidden=!direct;$('rideLoading').classList.remove('failed');$('loadText').textContent='Beep beep!';
+  $('rides').hidden=true;$('planner').hidden=direct;$('rideLoading').hidden=!direct;$('rideLoading').classList.remove('failed');$('loadText').textContent='Beep beep!';$('loadLeave').textContent='Cancel';$('loadWait').textContent='';loadSince=performance.now();
   if(city){city.resize();if(cityReady)openRegion();return}
  try{await loadMapLibrary();if(state!=='plan'||city)return;
   city=new maplibregl.Map({container:'cityMap',style:'https://tiles.openfreemap.org/styles/liberty',center:regions[index],zoom:index===5?4:13,attributionControl:false});
   city.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Routing © OSRM · Search © Photon'}));
-  city.on('error',()=>{
-   if(!cityReady&&!$('rideLoading').hidden){$('rideLoading').classList.add('failed');$('loadText').textContent='Map unavailable. Try reloading.';return}
+  city.on('error',()=>{mapErrorAt=performance.now();
+   if(!cityReady&&!$('rideLoading').hidden)return loadFail('Map unavailable. Try reloading.');
    $('cityAlert').hidden=false;$('cityAlert').textContent='Some map data could not load. Check your connection and reload if streets are missing.'
   });
   // Local rides use the bundled streets. Do not wait for remote basemap tiles to paint.
@@ -1721,7 +1723,7 @@ async function enterMap(index,school=false,roam=false){
    if(city.getLayer('local-labels')&&!$('conditions').open){const hit=city.queryRenderedFeatures(e.point,{layers:['local-labels']})[0];if(hit){setPin(hit.geometry.coordinates,hit.properties.name);return}}
    const report=areaSummary(coords);if(report||$('conditions').open){$('conditions').open=true;$('joltNote').textContent=report||'No recent area report here.'}
   }})
- }catch(e){library=null;statusText(e.message);$('rideLoading').classList.add('failed');$('loadText').textContent=e.message}
+ }catch(e){library=null;statusText(e.message);loadFail(e.message)}
 }
 function openRegion(){
  const quick=quickSchool,local=$('region').selectedIndex===0;$('moreRides').hidden=!local;
@@ -1769,6 +1771,22 @@ function showRoughArea(pos){const [x,y]=pos;if(x<78.471||x>78.506||y<17.382||y>1
  if(Date.now()-roughFetched>900000)fetchRoughAreas();
  const msg=roughAreas===null?'Road reports unavailable':areaSummary(pos);
  if(rough.dataset.msg===msg)return;rough.dataset.msg=msg;rough.replaceChildren();if(msg){const a=document.createElement('a');a.href='https://deargormint.com/map';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Dear Gormint ↗';rough.append(msg+' · ',a)}
+}
+// The loading screen stays up until a ride's streets exist, with elapsed time and Cancel (#376).
+let loadSince=0,mapErrorAt=-Infinity;
+function loadFail(text){$('rideLoading').classList.add('failed');$('loadText').textContent=text;$('loadLeave').textContent='Menu'}
+setInterval(()=>{const box=$('rideLoading');if(box.hidden||box.classList.contains('failed')||$('local').hidden)return;
+ const s=round((performance.now()-loadSince)/1000),text=s<2?'':(state==='ride'?s+' s so far':'Loading the map · '+s+' s')+(s>=10?' · Slow connection. You can cancel.':'');
+ if($('loadWait').textContent!==text)$('loadWait').textContent=text},500);
+function streetWait(r){
+ const box=$('rideLoading'),wait=(performance.now()-r.loadFrom)/1000,offline=navigator.onLine===false;
+ // A still-downloading extract is progress, and offline rides may use cached streets, so wait before failing.
+ const failed=wait>120||wait>20&&(offline||mapErrorAt>r.loadFrom)&&!(localRequest&&!localMap);
+ $('direction').textContent=failed?'Map unavailable. Return to Map to retry.':'Loading nearby streets…';
+ if(box.hidden){if(wait<1)return;box.hidden=false;box.classList.remove('failed');loadSince=r.loadFrom;$('loadWait').textContent=''}
+ if(failed){if(!box.classList.contains('failed'))loadFail(offline?'You are offline. Reconnect, then start the ride again.':'Map unavailable. Check your connection and try again.');return}
+ if(box.classList.contains('failed')){box.classList.remove('failed');$('loadLeave').textContent='Cancel'}
+ if($('loadText').textContent!=='Loading nearby streets…'){$('loadText').textContent='Loading nearby streets…';$('loadLeave').textContent='Cancel'}
 }
 function leaveCity(){placing=false;routeRequest?.abort();searchRequest?.abort();stopSpeech();$('local').hidden=true;home()}
 const holeKey='devu-potholes-v1',expiry=30*86400000;let holes=[],holePins=[],markingHole=false;
@@ -1829,7 +1847,7 @@ $('photoFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;c
  const bitmap=await createImageBitmap(file),c=document.createElement('canvas'),k=min(1,800/max(bitmap.width,bitmap.height));c.width=round(bitmap.width*k);c.height=round(bitmap.height*k);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();storePhotos([...personal,{pos,url:c.toDataURL('image/jpeg',.82),width:9,name:'My landmark '+(personal.length+1)}])
  }catch{statusText('Cannot read this photo. Try JPEG or PNG.')}};
 let photoPins=[];
-function showPhotoPins(){photoPins.forEach(m=>m.remove());photoPins=[...stations,...personal].map(site=>{const img=document.createElement('img');img.src=site.url;img.alt=site.name;img.title=site.name;img.style.cssText='border:2px solid white;border-radius:6px;width:42px;height:28px;object-fit:cover;pointer-events:none';img.onerror=()=>{img.dataset.failed='';img.hidden=true};return new maplibregl.Marker({element:img,anchor:'bottom'}).setLngLat(site.pos).addTo(city)});$('photoInfo').textContent=personal.length+' personal photos saved';$('removePhoto').disabled=!personal.length}
+function showPhotoPins(){photoPins.forEach(m=>m.remove());photoPins=[...stations,...personal].map(site=>{const img=document.createElement('img');img.src=site.url.replace(/^(https:\/\/upload\.wikimedia\.org\/.*\/)960px-/,'$1120px-');img.alt=site.name;img.title=site.name;img.style.cssText='border:2px solid white;border-radius:6px;width:42px;height:28px;object-fit:cover;pointer-events:none';img.onerror=()=>{img.dataset.failed='';img.hidden=true};return new maplibregl.Marker({element:img,anchor:'bottom'}).setLngLat(site.pos).addTo(city)});$('photoInfo').textContent=personal.length+' personal photos saved';$('removePhoto').disabled=!personal.length}
 function showLandmark(pos){let site=null,range=95;for(const s of [...personal,...stations]){const d=maplibregl.LngLat.convert(pos).distanceTo(maplibregl.LngLat.convert(s.pos));if(d<range){range=d;site=s}}
   if(activePhoto===site)return;activePhoto=site;$('photoCue').hidden=true;if(!site)return;
  const img=$('photoView');img.onload=()=>{$('photoCue').hidden=state!=='ride'||site!==activePhoto};img.onerror=()=>$('photoCue').hidden=true;img.alt=site.name;img.src=site.url;
@@ -4079,11 +4097,10 @@ function streetFrame(){const r=trip,[x,z]=worldPoint(r.position),bike=streetCar.
  if((dirtyCity||!r.loaded)&&clock-r.lastBuild>.55){
   const roads=city.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'});
   const nearby=roads.some(f=>{const g=f.geometry;if(g.type!=='LineString'&&g.type!=='MultiLineString')return false;const pt=g.type==='LineString'?g.coordinates[0]:g.coordinates[0][0];const [a,b]=worldPoint(pt);return hypot(a-x,b-z)<270});
-  if(inNeighborhood(r.position)||nearby&&(city.isSourceLoaded('openmaptiles')||clock-r.started>4)){buildStreets(x,z);r.loaded=true}
+  if(inNeighborhood(r.position)||nearby&&(city.isSourceLoaded('openmaptiles')||clock-r.started>4)){buildStreets(x,z);r.loaded=true;$('rideLoading').hidden=true}
   else r.lastBuild=clock;
  }
- if(!r.loaded){$('turnCue').hidden=false;$('turnPath').removeAttribute('d')}
- if(!r.loaded){$('direction').textContent=clock-r.started<12?'Loading nearby streets…':'Map unavailable. Return to Map to retry.';return}
+ if(!r.loaded){$('turnCue').hidden=false;$('turnPath').removeAttribute('d');streetWait(r);return}
  const occupied=!r.walking;streetCar.userData.rider&&(streetCar.userData.rider.visible=occupied);
  // Fork steering reparents the hands away from the rider group.
  for(const arm of streetCar.userData.fork?.arms||[])arm.hand.visible=occupied;
@@ -4451,7 +4468,7 @@ function routeScreen(mode){state=mode;syncBackToRide();if(mode==='arrived'&&save
 }
 async function startRoam(direct=false){
  const status=direct?$('loadText'):$('rideReady');if(!direct)status.textContent='Beep beep!';const data=await loadNeighborhood();if(state!=='plan'||(!direct&&$('rides').hidden))return;
- if(!data){$('rideLoading').classList.add('failed');status.textContent='Map unavailable. Go back and retry.';return}
+ if(!data){if(direct)loadFail('Map unavailable. Go back and retry.');else status.textContent='Map unavailable. Go back and retry.';return}
  $('rides').hidden=true;clearRoute();markers.forEach(m=>m.remove());markers=[];pins=[];
    const abids=direct&&rideIndex===-2,origin=abids?[78.476217926,17.390675390]:[78.498936,17.38936];
   trip={roam:true,from:abids?'Abids Road':'Kacheguda Railway Station',spawnHeading:abids?3.057899197:undefined,points:[origin],distances:[0],length:0,turns:[]};ride(false,true)
@@ -4726,14 +4743,14 @@ function walkFrame(r,dt){const steer=r.drag||Number(r.right)-Number(r.left);r.he
 }
 function ride(memory,explore=false){
  if(!trip||!trip.roam&&(trip.mode||'car')!==practiceMode())return;
- $('rideLoading').hidden=true;$('rides').hidden=true;$('landmarkQuiz').hidden=true;
+ $('rides').hidden=true;$('landmarkQuiz').hidden=true;
  if(gesture)stopGesture('',true);
  trip.history=[];trip.contactUntil=0;recover.hidden=true;
  // Every practice start, including Learn again and Test my memory, becomes the ride Home can resume (#329).
  if(localRides.some(([,from,to])=>from===trip.from&&to===trip.to)){save.lastRide={from:trip.from,to:trip.to,style:explore?'explore':memory?'memory':'learn'};persist()}
  Object.assign(trip,{memory,explore,d:0,v:0,i:1,score:0,missed:[],approach:null,gas:false,brake:false,auto:false,waiting:false,spoken:-1,heading:null,refresh:0,look:0,crank:0,cadence:0,tilePos:null});routeScreen('ride');lookSide(0);
  $('holdGas').textContent=cycling()?'Pedal ↑':'Drive ↑';$('cruise').hidden=cycling();$('roadWheel').textContent=cycling()?'↔':'◆';
- Object.assign(trip,{position:trip.points[0],steer:0,offset:-1.5,left:false,right:false,drag:0,east:111195*cos(trip.points[0][1]*PI/180),travel:0,gear:1,camera:save.camera||0,slowTurns:0,leftMetres:0,loaded:false,started:clock,offroad:false,surface:'road'});streetModels();noise();$('guideView').selectedIndex=trip.camera;
+ Object.assign(trip,{position:trip.points[0],steer:0,offset:-1.5,left:false,right:false,drag:0,east:111195*cos(trip.points[0][1]*PI/180),travel:0,gear:1,camera:save.camera||0,slowTurns:0,leftMetres:0,loaded:false,started:clock,loadFrom:performance.now(),offroad:false,surface:'road'});streetModels();noise();$('guideView').selectedIndex=trip.camera;
   trip.walking=false;trip.park=null;controlMode();applyDamage(streetCar);$('vehicleStatus').textContent='';$('feedback').textContent='';$('landmark').textContent='';$('choices').hidden=true;driveTrip(0)
 }
 function locationAt(d){const {points,distances}=trip;let a=0,b=points.length-1;while(b-a>1){let i=(a+b)>>1;if(distances[i]<=d)a=i;else b=i}const f=clamp((d-distances[a])/(distances[b]-distances[a]||1),0,1);return points[a].map((v,k)=>v+(points[b][k]-v)*f)}
@@ -5499,9 +5516,9 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);
-// Warm the default ride while choosing a vehicle. Reuse the in-flight request on Start.
+// Warm the default ride and the map engine while choosing a vehicle. Reuse the in-flight requests on Start.
 if(!navigator.connection?.saveData&&location.protocol!=='file:')requestAnimationFrame(()=>{
- if(state==='home')loadNeighborhood();
+ if(state==='home'){loadNeighborhood();loadMapLibrary().catch(()=>library=null)}
 });
 </script>
 <script>

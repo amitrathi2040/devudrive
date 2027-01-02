@@ -270,6 +270,14 @@ async function check(browser,name,options){
   await page.setViewportSize({width:1280,height:380});await page.evaluate(()=>home());const card=page.locator('#menu [onclick="garage()"]');await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
   assert.ok(await page.evaluate(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),m=menu.getBoundingClientRect();return e.getAttribute('onclick')==='garage()'&&r.top>=m.top-1&&r.bottom<=Math.min(m.bottom,innerHeight)+1}),'returned focus on Garage is scrolled fully into view');
   await page.setViewportSize({width:1280,height:800});
+  // Safari doesn't focus buttons on click: an unfocused click still moves focus in, and an unfocused Back still hands it back.
+  await page.evaluate(()=>{home();document.activeElement.blur();menu.querySelector('[onclick="settings()"]').click()});
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'← Back','an unfocused click on Settings focuses Back');
+  await page.evaluate(()=>{document.activeElement.blur();menu.querySelector('header button').click()});
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('onclick')),'settings()','an unfocused Back returns focus to Settings');
+  // Leaving a drive never restores a Home opener.
+  await page.evaluate(()=>{menu.querySelector('[onclick="garage()"]').click();start(-1);home()});
+  assert.notEqual(await page.evaluate(()=>document.activeElement.getAttribute('onclick')),'garage()','leaving a drive does not refocus the Garage card');
  }
  await page.evaluate(()=>{home();start(-1)});await page.keyboard.press('Escape');
  assert.deepEqual(await page.evaluate(()=>[state,document.activeElement===document.body]),['pause',true],'a panel opened mid-drive leaves focus alone');

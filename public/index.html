@@ -1437,7 +1437,7 @@ const total=()=>Object.values(save.best).reduce((s,v)=>s+v,0),cleared=()=>Object
 const btn=(text,action,cls='')=>`<button class="${cls}" onclick="${action}">${text}</button>`,brand='<div class="brand"><i class="mark"></i> DEVU DRIVE</div>';
 function panel(title,html,back='home()'){
  // Re-rendering the same panel (a toggle) keeps the scroll position and the focused control.
- const same=!menu.hidden&&menu.classList.contains('panel')&&menu.querySelector(':scope>h2')?.textContent===title,scroll=menu.scrollTop,active=document.activeElement,action=same&&menu.contains(active)?active.getAttribute('onclick'):null,fromMenu=!same&&menu.contains(active)&&noteMenuOpener(active);
+ const same=!menu.hidden&&menu.classList.contains('panel')&&menu.querySelector(':scope>h2')?.textContent===title,scroll=menu.scrollTop,active=document.activeElement,action=same&&menu.contains(active)?active.getAttribute('onclick'):null,trigger=!same&&menuTrigger(),fromMenu=!!trigger&&noteMenuOpener(trigger);
  menu.className='panel';menu.hidden=false;menu.innerHTML=`<header>${brand}${btn('← Back',back)}</header><h2 id="panelTitle">${title}</h2>${html}`;menu.scrollTop=same?scroll:0;
  const backButton=menu.querySelector('header button');backButton.setAttribute('aria-describedby','panelTitle');
  if(action)[...menu.querySelectorAll('[onclick]')].find(e=>e.getAttribute('onclick')===action)?.focus({preventScroll:true});
@@ -1446,6 +1446,9 @@ function panel(title,html,back='home()'){
 // #372: a screen opened from a menu control takes focus on its Back button, and Back to Home returns focus to that control.
 // Only after a menu activation, so panels that open mid-drive never take focus from held driving keys.
 let menuOpener=null;
+// The menu control that opened this screen: the clicked or pressed control (Safari doesn't focus buttons on click), else the focused one.
+// Screens that open on their own (mid-drive pause, arrival) have neither, so they never move focus.
+function menuTrigger(){const e=window.event,t=(e?.type==='click'||e?.type==='keydown')&&e.target instanceof Element?e.target.closest('button,summary,[onclick]'):null;return t&&menu.contains(t)?t:menu.contains(document.activeElement)?document.activeElement:null}
 function noteMenuOpener(el){if(state==='home'&&menu.classList.contains('scene-menu'))menuOpener=el.getAttribute('onclick');return true}
 // A held Enter must not activate the newly focused control too, so one press makes one transition.
 function menuFocus(el,scroll){el.onkeydown=ignoreHeldKey;el.focus({preventScroll:!scroll})}
@@ -5335,7 +5338,8 @@ function beginRide(){
 }
 function resumeRide(){const l=lastRide();if(!l)return;rideIndex=l.index;rideStyle=l.style;beginRide()}
 function home(){
- const opener=menu.contains(document.activeElement)?menuOpener:null;menuOpener=null;
+ // Return focus by the screen being left: only a Home panel or the garage hands it back to its opener, never a ride.
+ const opener=state==='home'||state==='garage'?menuOpener:null;menuOpener=null;
  // Backing out of Controls, Settings or the garage keeps the chosen practice destination and leaves speech alone; leaving a ride clears both (#268).
  const browsing=state==='home'||state==='garage';if(!browsing)rideIndex=-1;
  if(crash)endCrash();
@@ -5416,7 +5420,7 @@ function chooseGarageRide(id){
  studioStatus();
 }
 function garage(){
- const fromMenu=menu.contains(document.activeElement)&&noteMenuOpener(document.activeElement);
+ const trigger=menuTrigger(),fromMenu=!!trigger&&noteMenuOpener(trigger);
  state='garage';garageAngle=.8;preview();menu.hidden=false;menu.className='scene-menu'+(save.night?' moonlit':'');menu.scrollTop=0;
  menu.innerHTML=`<header>${brand}${btn('← Home','home()')}</header><div class="scene-layout">
  <section class="studio" aria-labelledby="studioTitle"><small>Your happy place</small><h2 id="studioTitle">The colour lab</h2><p>A little colour. A lot of you. Make a ride you love.</p>

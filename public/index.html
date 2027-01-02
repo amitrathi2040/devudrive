@@ -3061,14 +3061,14 @@ const localPoints=[
  [3164426483,6489,8717,'GPO Abids Junction'],[3164426484,6275,11763,'Taj Mahal Hotel Junction']
 ].map(([id,x,y,name])=>({id,name,pos:[78.47+x/1e6,17.38+y/1e6]}));
 const practiceLandmarks=()=>[...stations,...localPoints];
-function corridorGuide(r,landmarks=localPoints){
+function corridorGuide(r,landmarks=localPoints,radius=46){
  const [lon,lat]=r.points[0],east=111195*cos(lat*PI/180);
  const project=([x,y])=>[(x-lon)*east,(lat-y)*111195],path=r.path||r.points.map(project);
  const checkpoints=[];
- for(const p of landmarks){let best=46,at=0;const [x,z]=project(p.pos);
+ for(const p of landmarks){let best=radius,at=0;const [x,z]=project(p.pos);
   for(let i=1;i<path.length;i++){const a=path[i-1],dx=path[i][0]-a[0],dz=path[i][1]-a[1],len=hypot(dx,dz);if(!len)continue;
    const q=closestOn({a,dx,dz,len},x,z);if(q.d<best){best=q.d;at=r.distances[i-1]+hypot(q.x-a[0],q.z-a[1])/len*(r.distances[i]-r.distances[i-1])}}
-  if(best<46)checkpoints.push({...p,at})
+  if(best<radius)checkpoints.push({...p,at})
  }
  return checkpoints.sort((a,b)=>a.at-b.at)
 }
@@ -3078,7 +3078,8 @@ function reviewLandmarkRecall(r){
  if(!r.memory)return;
  const places=practiceLandmarks(),clues=corridorGuide(r,places);
  if(!clues.length)return;
- const expected=clues[0].name,nearby=new Set(clues.map(p=>p.name));
+ // Wrong answers must be clearly away from the whole route, not just outside the clue corridor (#366).
+ const expected=clues[0].name,nearby=new Set(corridorGuide(r,places,250).map(p=>p.name));
  const choices=places.map(p=>p.name).filter(name=>!nearby.has(name)).slice(0,2);
  if(choices.length<2)return;
  $('landmarkQuestion').textContent='Which public landmark was mapped near this route? This is separate from your turn score.';

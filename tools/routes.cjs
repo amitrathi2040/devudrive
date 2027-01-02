@@ -190,12 +190,14 @@ async function test(page, touch = false) {
         same:kind(data({roads:[road([[0,0],[1000,0]])]}),[[0,0],[0,0]]),
         ok:kind(data({roads:[road([[0,0],[1000,0]])]}),[[0,0],[1,0]]),
         none:kind(data({roads:[]}),[[0,0],[1,0]]),
+        edge:kind(data({roads:[road([[0,0],[3000,0]])]}),[[0,0],[3.504,0]]),
         offline:localFailure('walking','foot',null),
         text:$('routeStatus').textContent
       }
     });
     assert.deepEqual([why.pin.kind,why.pin.pin,why.apart.kind,why.same,why.none,why.ok],['pin',1,'apart',{kind:'same',streets:1},{kind:'none',streets:0},null]);
     assert.match(why.offline,/^Couldn’t load the local street map/);
+    assert.deepEqual([why.edge.kind,why.edge.pin,why.edge.gap],['pin',1,51],'a rejected 50.4 m gap reads 51 m, never 50');
     assert.doesNotMatch(why.text,/eligible vertices/);
     assert.match(why.text,/^No skating route found\. (The (start|destination) pin is \d+ m from the nearest usable point on a street mapped as smooth asphalt or concrete; pins must be within 50 m of one|The permitted mapped links don’t connect these pins).* Only \d+ local streets are mapped as asphalt or concrete/);
     assert.equal(await page.isVisible('#tripPreview'),false);

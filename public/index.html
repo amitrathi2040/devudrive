@@ -4348,7 +4348,8 @@ function localRoute(data,mode,ends){
    const d=hypot((lon-origin[0])*east-n.p[0]/10,(origin[1]-lat)*111195-n.p[1]/10);
    if(d<gap){nearest=n;gap=d}
   }
-  snap.push(round(gap));return gap<=50?nearest:null
+  // Round a rejected gap up so it never reads as within the 50 m limit (#358).
+  snap.push(gap<=50?round(gap):Math.ceil(gap));return gap<=50?nearest:null
  });
  // Record why no route exists so the planner can explain it in plain words (#358).
  if(!start||!end||start===end){const streets=lines.length,pin=start?1:0;localRoute.why=!nodes.size?{kind:'none',streets}:start&&start===end?{kind:'same',streets}:{kind:'pin',pin,gap:snap[pin],streets};return null}

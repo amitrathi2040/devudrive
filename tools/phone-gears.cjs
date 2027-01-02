@@ -22,20 +22,46 @@ async function test(browser,device,old){
   return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit)}},id);
  const gears=page.locator('#rideControls button.shift');
  assert.equal(await gears.count(),2,'Gear − and Gear + are in the ride controls');
- const boxes={};for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
- for(const sel of ['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls'])boxes[sel]=await box(sel);
- for(const k of ['down','up']){assert.ok(boxes[k].top,`${k} is tappable`);assert.ok(boxes[k].h>=44,`${k} is ${boxes[k].h}px tall`);
-  assert.ok(boxes[k].x>=0&&boxes[k].y>=0&&boxes[k].x+boxes[k].w<=page.viewportSize().width,`${k} is on screen`)}
- assert.deepEqual([boxes.down.text,boxes.up.text],['Gear −','Gear +']);
  const overlap=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
- for(const k of ['down','up'])for(const sel of ['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls'])assert.ok(!overlap(boxes[k],boxes[sel]),`${k} overlaps ${sel}`);
- assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top,'pedals stay tappable');
+ // Gears are tappable, on screen, 44 px or more and clear of every other visible ride control.
+ const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote'];
+ const checkGears=async label=>{await page.waitForTimeout(500);const boxes={};
+  for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
+  for(const sel of others)boxes[sel]=await box(sel).then(b=>b&&page.evaluate(s=>getComputedStyle(document.querySelector(s)).visibility,sel).then(v=>v==='visible'?b:null));
+  // With no clear spot (350×340 in Drag), the placer takes the least-covered one: driving controls and Gear + must still work.
+  const crowded=await page.locator('#phoneShift').evaluate(e=>e.hasAttribute('data-crowded'));
+  if(crowded){assert.ok(page.viewportSize().width<=350,`${label}: crowded at ${JSON.stringify(page.viewportSize())}`);assert.ok(boxes.up.top,`${label}: Gear + is tappable`);
+   for(const k of ['down','up'])for(const sel of ['#holdGas','#holdBrake','#roadWheel','#drivePad'])assert.ok(!overlap(boxes[k],boxes[sel]),`${label}: ${k} overlaps ${sel}`);
+   assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top);return}
+  for(const k of ['down','up']){assert.ok(boxes[k].top,`${label}: ${k} is tappable`);assert.ok(boxes[k].h>=44,`${label}: ${k} is ${boxes[k].h}px tall`);
+   assert.ok(boxes[k].x>=0&&boxes[k].y>=0&&boxes[k].x+boxes[k].w<=page.viewportSize().width&&boxes[k].y+boxes[k].h<=page.viewportSize().height,`${label}: ${k} is on screen`);
+   // Driving controls never overlap; on the smallest screens a corner may touch another control if both stay tappable.
+   for(const sel of others)if(overlap(boxes[k],boxes[sel]))assert.ok(!['#holdGas','#holdBrake','#roadWheel','#drivePad'].includes(sel)&&boxes[sel].top,`${label}: ${k} overlaps ${sel}`)}
+  assert.deepEqual([boxes.down.text,boxes.up.text],['Gear −','Gear +']);
+  assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top,`${label}: pedals stay tappable`)};
+ await checkGears('buttons');
  // The speed badge shows the gear, and tapping Gear + at low speed shifts up.
  const unit=page.locator('#phoneSpeed small');
  await page.waitForFunction(()=>document.querySelector('#phoneSpeed small').textContent==='km/h · M1');
  await gears.nth(1).tap();assert.equal(await page.evaluate(()=>trip.gear),2);
  await page.waitForFunction(()=>document.querySelector('#phoneSpeed small').textContent==='km/h · M2');
  await gears.nth(0).tap();assert.equal(await page.evaluate(()=>trip.gear),1);
+ // A second finger on Gear + shifts while the first still holds Drive.
+ const cdp=await context.newCDPSession(page),centre=async(l,id)=>{const b=await l.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,id}};
+ const drive=await centre(page.locator('#holdGas'),1),up=await centre(gears.nth(1),2);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[drive]});await page.waitForFunction(()=>trip.gas);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[drive,up]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[up]});
+ await page.waitForFunction(()=>trip.gear===2&&document.querySelector('#phoneSpeed small').textContent==='km/h · M2',null,{timeout:3000});
+ assert.ok(await page.evaluate(()=>trip.gas),'Drive is still held while shifting');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.waitForFunction(()=>!trip.gas);
+ await gears.nth(0).tap();assert.equal(await page.evaluate(()=>trip.gear),1);
+ // Drag steering keeps the gears clear of the drive pad, and shifting doesn't end Drag.
+ await page.locator('#moreControls').tap();await page.locator('#quickDrag').tap();
+ assert.equal(await page.evaluate(()=>gesture?.mode),'drag');await checkGears('Drag');
+ if(capture)await page.screenshot({path:`docs/review/phone-gears/${name}-drag.jpg`,quality:80});
+ await gears.nth(1).tap({force:true});assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'2,drag');
+ await page.evaluate(()=>stopGesture());await gears.nth(0).tap();
  // The ⋯ menu no longer carries gear buttons.
  assert.equal(await page.locator('#phoneRideActions .shift').count(),0);
  // Stopped in Explore, the Walk button and the gears share the screen without overlapping.
@@ -50,4 +76,4 @@ async function test(browser,device,old){
  assert.deepEqual(errors,[]);await context.close();console.log(name,'phone gears passed')
 }
 (async()=>{const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
- try{for(const d of ['Pixel 7','Pixel 7 landscape','iPhone SE',['small-portrait',320,568],['small-landscape',568,320]]){if(capture)await test(browser,d,true);await test(browser,d,false)}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
+ try{for(const d of ['Pixel 7','Pixel 7 landscape','iPhone SE',['small-portrait',320,568],['small-landscape',568,320],['narrow-landscape',350,340]]){if(capture)await test(browser,d,true);await test(browser,d,false)}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

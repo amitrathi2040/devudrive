@@ -24,7 +24,7 @@ async function test(browser,device,old){
  assert.equal(await gears.count(),2,'Gear − and Gear + are in the ride controls');
  const overlap=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
  // Gears are tappable, on screen, 44 px or more and clear of every other visible ride control.
- const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote','#rideNav','#dismount','#incident'];
+ const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote','#rideNav','#dismount','#incident','#phoneSurfaceNotice span'];
  const checkGears=async(label,settle=500)=>{await page.waitForTimeout(settle);const boxes={};
   for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
   for(const sel of others)boxes[sel]=await box(sel).then(b=>b&&page.evaluate(s=>getComputedStyle(document.querySelector(s)).visibility,sel).then(v=>v==='visible'?b:null));
@@ -58,6 +58,12 @@ async function test(browser,device,old){
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await page.mouse.click(slide.x,slide.y,{button:'right'});await page.waitForTimeout(200);
  assert.equal(await page.evaluate(()=>trip.gear),1,'a cancelled or right-button press leaves first gear');
+ // A menu opening over a held gear press cancels the shift on release.
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[slide]});await page.evaluate(()=>$('moreControls').click());
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(200);
+ assert.equal(await page.evaluate(()=>trip.gear),1,'releasing under the ⋯ menu leaves first gear');await page.evaluate(()=>$('moreControls').click());
+ // Screen readers hear the gear: the unit and gear are a polite status, separate from the speed.
+ assert.deepEqual(await page.evaluate(()=>{const u=$('phoneSpeed').lastElementChild;return [u.getAttribute('role'),u.getAttribute('aria-live'),u.contains($('phoneSpeed').firstElementChild)]}),['status','polite',false]);
  // Drag steering keeps the gears clear of the drive pad from its first frame, and shifting by touch or Space doesn't end Drag.
  const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const drag=async label=>{await page.locator('#moreControls').tap();await page.locator('#quickDrag').tap();await frames();
@@ -66,6 +72,13 @@ async function test(browser,device,old){
  if(capture)await page.screenshot({path:`docs/review/phone-gears/${name}-drag.jpg`,quality:80});
  await gears.nth(1).tap();assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'2,drag');
  await gears.nth(0).focus();await page.keyboard.press('Space');assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'1,drag','Space shifts in Drag');
+ // A surface notice ("Road edge ahead") during Drag stays clear of the gears.
+ await page.evaluate(()=>{const t=document.createElement('span');t.textContent='Road edge ahead';$('phoneSurfaceNotice').replaceChildren(t)});
+ await checkGears('Drag with surface notice');await page.evaluate(()=>$('phoneSurfaceNotice').replaceChildren());
+ // Expanding the map pauses the ride and hides the gears, even in Drag.
+ await page.evaluate(()=>$('mapSize').click());await page.waitForFunction(()=>$('exploreMap').classList.contains('large'));
+ assert.equal(await page.locator('#phoneShift').isVisible(),false,'gears hidden behind the expanded map');
+ await page.evaluate(()=>$('mapSize').click());await page.waitForFunction(()=>!$('exploreMap').classList.contains('large'));
  // A crash banner during Drag stays clear of the gears.
  await page.evaluate(()=>crashNews('Test bump · check your mirrors'));await checkGears('Drag with crash banner');
  await page.evaluate(()=>{crashNews('');stopGesture()});

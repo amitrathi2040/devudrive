@@ -4645,7 +4645,7 @@ honk.onpointerdown=e=>{e.preventDefault();honk.setPointerCapture(e.pointerId);so
 honk.onpointerup=honk.onpointercancel=honk.onlostpointercapture=e=>releaseHorn(e.pointerId);
 window.addEventListener('blur',()=>releaseHorn());document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.KeyH=false;releaseHorn()}});
 window.addEventListener('keyup',e=>{if(['KeyH','Space','Enter'].includes(e.code))releaseHorn(e.code)});
-const options=[0,5,7,10,1,2,3,4,6,8,9,11,12];for(const id of options)$('swap').add(new Option(models[id],id));
+const options=[0,5,7,10,1,2,3,4,6,8,9,11,12,13,14,15];for(const id of options)$('swap').add(new Option(models[id],id));
 const recover=document.createElement('button');recover.id='backToRoad';recover.hidden=true;recover.innerHTML='Back to road<span class="keyhint"> · U</span>';recover.title='Return to the last clear point on this street';$('repair').before(recover);
 function rememberClearPose(r){
  if(abs(r.v)<.3||r.walking||!r.loaded||!r.driveways.length)return;

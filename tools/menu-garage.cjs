@@ -250,6 +250,16 @@ async function check(browser,name,options){
  assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent,document.activeElement.closest('details')?.open,document.activeElement.textContent]),['home','Driver handbook',true,'View saved profile'],'profile Back from Home returns to the handbook');
  await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
  assert.equal(await page.evaluate(()=>menu.classList.contains('panel')),false,'handbook Back then reaches Home');
+ // #372: keyboard focus moves into Controls, Settings and the garage, and Back returns it to the Home control that opened them.
+ if(!options.hasTouch)for(const [label,opener,back] of [['Controls','help()','← Back'],['Settings','settings()','← Back'],['Garage','garage()','← Home']]){
+  await page.evaluate(()=>home());await page.locator(`#menu [onclick="${opener}"]`).focus();await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),back,`${label} opens with focus on ${back}`);
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await page.evaluate(()=>[state,document.activeElement.getAttribute('onclick')]),['home',opener],`${label} Back returns focus to its Home control`);
+ }
+ await page.evaluate(()=>{home();start(-1)});await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>[state,document.activeElement===document.body]),['pause',true],'a panel opened mid-drive leaves focus alone');
+ await page.evaluate(()=>home());
  assert.deepEqual(errors,[]);await page.close();
  console.log(`${name}: scene, 44px targets, Home/Esc/re-entry, garage families, paint persistence and route practice passed.`);
 }

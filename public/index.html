@@ -4388,7 +4388,7 @@ function localRoute(data,mode,ends){
 // Plain reasons for a missing walking, bicycle or skating route (#358). Routing rules are unchanged.
 function localFailure(kind,mode,data){
  // Without map data there is no routing diagnosis to report.
- if(!data)return `Couldn’t load the local street map, so no ${kind} route was checked. Check your connection and try again.`;
+ if(!data)return `No ${kind} route found. Couldn’t load the local street map, so no route was checked. Check your connection and try again. Access, sidewalks and crossings unverified.`;
  const why=localRoute.why,street=mode==='skate'?'street mapped as smooth asphalt or concrete':mode==='foot'?'quiet local street or footway':'quiet local street',
   rare=mode==='skate'?` Only ${why?.streets??0} local streets are mapped as asphalt or concrete, so skating routes are rare.`:'';
  const reason=why?.kind==='none'?`No mapped streets here allow ${kind} routes.`:

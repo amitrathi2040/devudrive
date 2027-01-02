@@ -196,7 +196,7 @@ async function test(page, touch = false) {
       }
     });
     assert.deepEqual([why.pin.kind,why.pin.pin,why.apart.kind,why.same,why.none,why.ok],['pin',1,'apart',{kind:'same',streets:1},{kind:'none',streets:0},null]);
-    assert.match(why.offline,/^Couldn’t load the local street map/);
+    assert.match(why.offline,/^No walking route found\. Couldn’t load the local street map, so no route was checked\..* Access, sidewalks and crossings unverified\.$/);
     assert.deepEqual([why.edge.kind,why.edge.pin,why.edge.gap],['pin',1,51],'a rejected 50.4 m gap reads 51 m, never 50');
     assert.doesNotMatch(why.text,/eligible vertices/);
     assert.match(why.text,/^No skating route found\. (The (start|destination) pin is \d+ m from the nearest usable point on a street mapped as smooth asphalt or concrete; pins must be within 50 m of one|The permitted mapped links don’t connect these pins).* Only \d+ local streets are mapped as asphalt or concrete/);

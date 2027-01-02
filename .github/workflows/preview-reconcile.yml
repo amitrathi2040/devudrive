@@ -1,0 +1,62 @@
+name: Reconcile PR previews
+# Removes Azure preview environments left behind by closed PRs, however long ago they closed,
+# including PRs that were conflicted when they closed (GitHub runs no pull_request workflows for those).
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/preview-reconcile.yml
+      - tools/preview-reconcile.cjs
+permissions:
+  contents: read
+concurrency:
+  group: preview-reconcile
+  cancel-in-progress: false
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      stale: ${{ steps.find.outputs.stale }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        name: List closed PRs whose preview is still live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/preview-reconcile.cjs find
+  remove:
+    needs: find
+    if: needs.find.outputs.stale != '' && needs.find.outputs.stale != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.stale) }}
+    # Same group as that PR's site.yml runs, so a reopened PR's preview upload cannot interleave with removal.
+    concurrency:
+      group: site-pr-${{ matrix.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Recheck the PR and remove its preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          PR_NUMBER: ${{ matrix.pr }}
+        run: node tools/preview-reconcile.cjs remove "$PR_NUMBER"

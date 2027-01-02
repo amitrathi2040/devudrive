@@ -8,7 +8,7 @@ async function replay(browser,phone){
   await page.goto('http://localhost/');
   await page.getByRole('button',{name:/Garage/}).click();
   await page.getByRole('button',{name:'Scooters',exact:true}).click();
-  await page.getByRole('button',{name:'Honda Activa',exact:true}).click();
+  await page.getByRole('button',{name:'Honda Activa 110 H-Smart',exact:true}).click();
   await page.getByRole('button',{name:'← Home',exact:true}).click();
   await page.evaluate(()=>{$('pickerTraffic').value='0';save.sound=false;save.voice=false});
   await page.getByRole('button',{name:/Start ride/}).first().click();

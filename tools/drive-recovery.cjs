@@ -67,7 +67,7 @@ async function run(browser,mobile,memory) {
   const select = locator => mobile?locator.tap():locator.click();
   await select(page.getByRole('button',{name:/Garage/}));
   await select(page.getByRole('button',{name:'Scooters',exact:true}));
-  await select(page.getByRole('button',{name:'Honda Activa',exact:true}));
+  await select(page.getByRole('button',{name:'Honda Activa 110 H-Smart',exact:true}));
   await select(page.getByRole('button',{name:'← Home',exact:true}));
   await select(page.getByText('Route practice',{exact:true}));
   await page.selectOption('#rideTo','6');

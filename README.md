@@ -1,5 +1,11 @@
 # Devu Drive
 
+**Vehicle fidelity (#275) is release-held for the owner's recognition check.** The
+Maruti Suzuki Swift (fourth generation) and TVS Jupiter Grande rides now use
+licensed CC BY artist models, falling back to the original procedural models if
+a file can't load. No faithful, reusable Honda Activa or Indian EV-car model has
+been found, so those rides stay procedural. See [VEHICLES.md](VEHICLES.md).
+
 [**Play Devu Drive**](https://calm-meadow-00b30ae00.3.azurestaticapps.net/) · [Release notes](https://github.com/amitrathi2040/devudrive/releases) · [Roadmap](https://github.com/amitrathi2040/devudrive/issues/2) · [Report a problem](https://github.com/amitrathi2040/devudrive/issues/new/choose) · [Builds and deployments](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml)
 
 ![Checks and hosting](https://github.com/amitrathi2040/devudrive/actions/workflows/site.yml/badge.svg?branch=main)
@@ -9,7 +15,7 @@ Explore Hyderabad streets at road level, learn a short journey with directions, 
 ## Start playing
 
 - **Start ride** starts an exploration near Kacheguda Railway Station. Turn onto a side street, park, get out or change vehicles. No destination required. **Home** returns to the start screen; during a guided ride on a phone it is in **⋯**.
-- **Garage** is a live colour lab. Browse Cars, Scooters, Motorbikes or Bicycle, choose a ride and try named paint swatches. Turn the preview with the curved arrows. Your model and paint save automatically; **Go explore** uses them on the mapped streets.
+- **Garage** is a live colour lab. Browse Hyderabad favourites, Cars, Scooters, Motorbikes or Bicycle, choose a ride and try named paint swatches. Turn the preview with the curved arrows. Your model and paint save automatically; **Go explore** uses them on the mapped streets.
 - **Route practice** expands a small journey planner on home. Pick a destination and Learn, Memory or Explore, then use **Start ride**. It is separate from open-ended exploration.
 - **Choose map → Hyderabad** offers eight preset drives. Choose Learn, Test my memory, or Explore. The longest goes to Jagdish Market in Abids. The short rides are the easiest starting point.
 - **Plan my own** accepts map taps or a place search. Use the star beside a location to save it. Saving Home with School or Grocery adds a shortcut on this browser. When the car planner offers an alternate, compare it in Parent review before you start practicing.

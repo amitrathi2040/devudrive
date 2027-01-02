@@ -246,7 +246,9 @@ async function check(browser,name,options){
  await page.locator('#menu').getByRole('button',{name:'Controls',exact:true}).click();
  await page.locator('#menu summary',{hasText:'Past academy progress'}).click();
  await page.getByRole('button',{name:'View saved profile'}).click();
+ await page.evaluate(()=>{window.focusLog=[];document.addEventListener('focusin',e=>focusLog.push(e.target.textContent.trim()))});
  await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
+ assert.deepEqual(await page.evaluate(()=>focusLog),['View saved profile'],'profile Back moves focus once, straight to View saved profile');
  assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent,document.activeElement.closest('details')?.open,document.activeElement.textContent]),['home','Driver handbook',true,'View saved profile'],'profile Back from Home returns to the handbook');
  await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
  assert.equal(await page.evaluate(()=>menu.classList.contains('panel')),false,'handbook Back then reaches Home');

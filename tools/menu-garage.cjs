@@ -250,6 +250,10 @@ async function check(browser,name,options){
  await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
  assert.deepEqual(await page.evaluate(()=>focusLog),['View saved profile'],'profile Back moves focus once, straight to View saved profile');
  assert.deepEqual(await page.evaluate(()=>[state,menu.querySelector(':scope>h2')?.textContent,document.activeElement.closest('details')?.open,document.activeElement.textContent]),['home','Driver handbook',true,'View saved profile'],'profile Back from Home returns to the handbook');
+ // A held Enter on profile Back stays on the handbook instead of reopening the profile.
+ await page.getByRole('button',{name:'View saved profile'}).focus();await page.keyboard.press('Enter');await page.locator('#menu.panel button',{hasText:'← Back'}).first().focus();
+ await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
+ assert.equal(await page.evaluate(()=>menu.querySelector(':scope>h2')?.textContent),'Driver handbook','a held Enter on profile Back stays on the handbook');
  await page.locator('#menu.panel button',{hasText:'← Back'}).first().click();
  assert.equal(await page.evaluate(()=>menu.classList.contains('panel')),false,'handbook Back then reaches Home');
  // #372: keyboard focus moves into Controls, Settings and the garage, and Back returns it to the Home control that opened them.

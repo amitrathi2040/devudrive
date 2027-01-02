@@ -152,6 +152,11 @@ async function main() {
     assert.equal(await page.locator('#pwaUpdate').isVisible(), false);
     await shot(page, 'offline-ride.png');
     console.log(`PASS offline reload and ride movement (${offlineTime} ms to ready)`);
+    // Offline, an unknown page path still opens the cached game at / (#383).
+    await page.goto(`${url}plan`);
+    await page.waitForFunction(() => typeof state !== 'undefined' && state === 'home');
+    assert.equal(new URL(page.url()).pathname, '/');
+    console.log('PASS offline unknown path opens the game');
 
     await context.setOffline(false);
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());

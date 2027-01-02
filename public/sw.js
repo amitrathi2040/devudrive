@@ -58,8 +58,9 @@ self.addEventListener('fetch', event => {
   const {request} = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Any page path without a file extension is the game (#383), as Azure's navigation fallback serves it online.
   if (request.mode === 'navigate' && url.origin === self.location.origin &&
-      (url.pathname === '/' || url.pathname === SHELL)) {
+      (url.pathname === SHELL || !/\.[^/]*$/.test(url.pathname))) {
     event.respondWith(cached(SHELL, request));
   } else if (CACHED_URLS.has(url.href)) {
     event.respondWith(cached(url.href, request));

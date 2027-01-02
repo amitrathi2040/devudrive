@@ -5566,6 +5566,34 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   if(audio){const on=state==='drive'&&save.sound;motorSound(player,on,.085,46);wind.gain.value=on?(mission.wet?.032:.002)+abs(player.v)*.0006:0}
  renderer.render(scene,camera);const mirror=state==='drive'&&save.mirror&&innerWidth>760&&innerHeight>530;$('rear').hidden=!mirror;if(mirror){let x=innerWidth*.395,y=innerHeight*.88-14,w=innerWidth*.21,h=innerHeight*.12;dash.visible=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,rear);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}requestAnimationFrame(frame)}
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D graphics interrupted. Reload to resume from saved progress.')});resize();home();requestAnimationFrame(frame);
+// #380: browser and Android Back step back inside the game. While any screen but Home is open one history entry
+// is kept; Back follows the in-app ladder and only Back at Home leaves. If a step changes nothing, it goes Home.
+const atHomeScreen=()=>state==='home'&&!menu.hidden&&menu.classList.contains('scene-menu')&&$('local').hidden&&$('atlas').hidden&&!document.querySelector('dialog[open]');
+const screenKey=()=>[state,repairNotice.hidden,$('workshop').hidden,menu.hidden,menu.className,$('panelTitle')?.textContent,$('local').hidden,$('atlas').hidden,$('planner').hidden,$('roamPanel').hidden,dashboardMap.classList.contains('large'),$('guidance').classList.contains('more'),!!document.querySelector('dialog[open]')].join('|');
+function systemBack(){
+ const before=screenKey(),dialog=document.querySelector('dialog[open]');
+ if(dialog)dialog.close();
+ else if(!repairNotice.hidden)endRepairMoment();
+ else if(state==='repair')exitShop();
+ else if(!$('atlas').hidden)closeAtlas();
+ else if(!$('local').hidden&&state!=='ride')leaveCity();
+ else if(state==='ride')document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));
+ // Back on the Paused panel itself would resume (a loop), so it goes Home; panels opened from it use their own Back.
+ else if(state==='pause'&&$('panelTitle')?.textContent==='Paused')home();
+ else if(!menu.hidden&&menu.querySelector('header button'))menu.querySelector('header button').click();
+ else if(state==='drive')pause();
+ if(screenKey()===before&&!atHomeScreen()){if(!$('local').hidden)leaveCity();else home()}
+}
+let skipPop=false;
+function syncBack(){
+ const guarded=history.state?.devuBack===1;
+ if(!atHomeScreen()&&!guarded)history.pushState({devuBack:1},'');
+ else if(atHomeScreen()&&guarded&&!skipPop){skipPop=true;history.back()}
+}
+addEventListener('popstate',e=>{if(skipPop){skipPop=false;return syncBack()}if(e.state?.devuBack!==1&&!atHomeScreen())systemBack();syncBack()});
+// Sync on every screen or overlay change, before the next input can arrive, instead of polling.
+new MutationObserver(syncBack).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']});
+syncBack();
 // Warm the default ride and the map engine while choosing a vehicle. Reuse the in-flight requests on Start.
 if(!navigator.connection?.saveData&&location.protocol!=='file:')requestAnimationFrame(()=>{
  if(state==='home'){loadNeighborhood();loadMapLibrary().catch(()=>library=null)}

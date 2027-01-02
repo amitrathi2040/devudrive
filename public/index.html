@@ -202,7 +202,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
 #local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
 #local.phone-ride #rideControls button{width:clamp(66px,19vmin,84px);min-height:60px;padding:5px;font-weight:750;font-size:13px;border-radius:14px}
-#local.phone-ride #phoneShift{position:absolute;display:flex;gap:8px;right:0;bottom:calc(100% + 8px)}#local.phone-ride #phoneShift[data-place^=side]{right:calc(100% + 8px);bottom:calc(0px - var(--shift-drop,0px))}#local.phone-ride #phoneShift[data-place$=column]{flex-direction:column}#local.phone-ride #phoneShift:is([data-place=left],[data-place=left-column]){position:fixed;right:auto;left:var(--ride-left);bottom:var(--ride-bottom)}#local.phone-ride #phoneShift[data-place=left-column]{flex-direction:column;bottom:auto;top:calc(var(--ride-top) + 56px)}#local.phone-ride #phoneShift:empty{display:none}#local.phone-ride #rideControls #phoneShift button.shift{width:clamp(66px,19vmin,84px);min-height:48px;touch-action:none}
+#local.phone-ride #phoneShift{position:absolute;display:flex;gap:8px;right:0;bottom:calc(100% + 8px)}#local.phone-ride #phoneShift[data-place^=side]{right:calc(100% + 8px);bottom:calc(0px - var(--shift-drop,0px))}#local.phone-ride #phoneShift[data-place$=column]{flex-direction:column}#local.phone-ride #phoneShift:is([data-place=left],[data-place=left-column]){position:fixed;right:auto;left:var(--ride-left);bottom:var(--ride-bottom)}#local.phone-ride #phoneShift[data-place=left-column]{flex-direction:column;bottom:auto;top:calc(var(--ride-top) + 56px)}#local.phone-ride #phoneShift[data-place=corner]{position:fixed;right:auto;left:var(--ride-left);bottom:calc(16px + env(safe-area-inset-bottom));flex-direction:column}#local.phone-ride #phoneShift[data-compact]{gap:6px}#local.phone-ride #rideControls #phoneShift[data-compact] button.shift{min-height:44px;height:44px}#local.phone-ride #phoneShift:empty{display:none}#local.phone-ride #rideControls #phoneShift button.shift{width:clamp(66px,19vmin,84px);min-height:48px;touch-action:none}
 #local.phone-ride #honk{position:fixed;left:var(--ride-left);bottom:calc(var(--ride-bottom) + clamp(78px,22vmin,96px) + 10px);width:64px;min-height:52px;background:#09161dea;color:white;border:1px solid #fff6}
 #local.phone-ride #honk[aria-pressed=true]{background:#f6cc59;color:#0c1522}
 #local.phone-ride:has(#guidance.more) :is(#roadWheel,#rideControls),#local.phone-ride:has(#exploreMap.large) #phoneSpeed,body.pickup #local.phone-ride #phoneSpeed{visibility:hidden!important}
@@ -630,7 +630,7 @@ function stopGesture(message='',brake=false){
   if(brake){g.vehicle.v=0;g.vehicle.auto=false}
  }
  $('quickDrag').setAttribute('aria-pressed','false');$('quickCamera').setAttribute('aria-pressed','false');
- $('gestureStop').hidden=$('drivePad').hidden=$('dragOrigin').hidden=$('gestureMeter').hidden=true;gestureStatus(message);placeShift()
+ $('gestureStop').hidden=$('drivePad').hidden=$('dragOrigin').hidden=$('gestureMeter').hidden=true;gestureStatus(message);queueShift()
 }
 function beginGesture(mode){
  if(crash?.transport)return;
@@ -639,7 +639,7 @@ function beginGesture(mode){
  $(mode==='camera'?'quickCamera':'quickDrag').setAttribute('aria-pressed','true');
  Object.assign(vehicle,{gas:false,brake:false,auto:false,left:false,right:false,drag:0,handbrake:false});
  if(vehicle.gear<1||vehicle.park){vehicle.v=0;pedal(vehicle,false)}
- $('gestureStop').hidden=$('gestureMeter').hidden=false;$('gestureHold').hidden=true;$('drivePad').hidden=mode!=='drag';placeShift();
+ $('gestureStop').hidden=$('gestureMeter').hidden=false;$('gestureHold').hidden=true;$('drivePad').hidden=mode!=='drag';queueShift();
  $('drivePad').querySelector('i').style.cssText='';$('gestureAction').textContent='';$('gestureNeedle').style.left='50%';
  return gesture={mode,vehicle,steer:0,gas:false,brake:mode==='camera'}
 }
@@ -672,6 +672,8 @@ function gestureFrame(){
 }
 window.addEventListener('keydown',e=>{
  if(gesturePanel.open&&(state==='drive'||state==='ride')){e.stopImmediatePropagation();return}
+ // Space or Enter on a phone gear button shifts without ending Drag.
+ if(gesture&&/^(Space|Enter)$/.test(e.code)&&e.target.closest?.('#phoneShift'))return;
  if(gesture&&/^(Arrow(Up|Down|Right|Left)|Space|Escape|Key[WASDRFPNZXMGUV])$/.test(e.code))stopGesture('',/^(Escape|Key[MGUV])$/.test(e.code))
 },true);
 window.addEventListener('pointerdown',e=>{
@@ -5241,18 +5243,24 @@ const ridePhoneQuery=matchMedia('(pointer:coarse) and (max-width: 767px), (point
 function phoneRideActive(){return $('local').classList.contains('phone-ride')}
 // Phone gear buttons take the first spot beside the pedals that is on screen and clear of the other ride controls (#388).
 // Each spot is applied and measured, so the score uses the same edges CSS lays out.
-let shiftPlacedAt=0;
+let shiftPlacedAt=0,shiftQueued=false;
+// Measure after the current event's other listeners (such as the ⋯ menu closing) but before the next paint.
+function queueShift(){if(shiftQueued)return;shiftQueued=true;requestAnimationFrame(()=>{shiftQueued=false;placeShift()})}
 function placeShift(){const box=$('phoneShift');shiftPlacedAt=performance.now();if(!box.children.length)return;
  const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible';if(!['holdBrake','holdGas'].some(id=>shown($(id))))return;
- const blocks=['holdBrake','holdGas','roadWheel','drivePad','honk','rideNav','phoneSpeed','moreControls','gestureBar','gestureMeter','mobility','choices','sourceNote'].map($).filter(shown).map(e=>e.getBoundingClientRect());
+ const blocks=['holdBrake','holdGas','roadWheel','drivePad','honk','rideNav','phoneSpeed','moreControls','gestureBar','gestureMeter','mobility','dismount','incident','choices','sourceNote'].map($).filter(shown).map(e=>e.getBoundingClientRect());
  // Covered area, with anything off screen counted as fully covered; the first clear spot wins, else the least covered.
  const covered=()=>{let c=0;for(const b of box.children){const r=b.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)return Infinity;
   for(const o of blocks)c+=max(0,min(r.right,o.right)-max(r.left,o.left))*max(0,min(r.bottom,o.bottom)-max(r.top,o.top))}return c};
- const set=(k,drop)=>{box.dataset.place=k;box.style.setProperty('--shift-drop',drop+'px')};let best=['row',0],least=Infinity;
- for(const [k,low] of [['row'],['side'],['side-column'],['side-column',1],['column'],['left'],['left-column']]){set(k,0);
-  const drop=low?innerHeight-8-box.getBoundingClientRect().bottom:0;if(low&&drop<=0)continue;set(k,drop);
-  const c=covered();if(c<least){least=c;best=[k,drop]}if(!c)break}
+ // Full-size spots first; on the smallest screens the same spots with 44 px buttons, then the bottom-left corner.
+ const set=(k,drop,compact)=>{box.dataset.place=k;box.toggleAttribute('data-compact',!!compact);box.style.setProperty('--shift-drop',drop+'px')};let best=['row',0],least=Infinity;
+ const spots=[['row'],['side'],['side-column'],['side-column',1],['column'],['left'],['left-column']];
+ for(const [k,low,compact] of [...spots,...spots.map(([k,low])=>[k,low,1]),['corner',0,1]]){set(k,0,compact);
+  const drop=low?innerHeight-8-box.getBoundingClientRect().bottom:0;if(low&&drop<=0)continue;set(k,drop,compact);
+  const c=covered();if(c<least){least=c;best=[k,drop,compact]}if(!c)break}
  set(...best);box.toggleAttribute('data-crowded',least>0)}
+{const watch=new MutationObserver(()=>{if(phoneRideActive())queueShift()});watch.observe($('local'),{attributes:true,attributeFilter:['class']});
+ for(const id of ['guidance','drivePad','incident','rideNav'])watch.observe($(id),{attributes:true,attributeFilter:['class','hidden']})}
 function syncPhoneRide(){
  const enabled=ridePhoneQuery.matches&&coarse(),wasPhone=phoneRideActive();
  if(enabled===wasPhone)return;

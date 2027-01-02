@@ -24,8 +24,8 @@ async function test(browser,device,old){
  assert.equal(await gears.count(),2,'Gear − and Gear + are in the ride controls');
  const overlap=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
  // Gears are tappable, on screen, 44 px or more and clear of every other visible ride control.
- const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote','#rideNav'];
- const checkGears=async label=>{await page.waitForTimeout(500);const boxes={};
+ const others=['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls','#exploreMap','#mapSize','#drivePad','#gestureBar','#gestureMeter','#sourceNote','#rideNav','#dismount','#incident'];
+ const checkGears=async(label,settle=500)=>{await page.waitForTimeout(settle);const boxes={};
   for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
   for(const sel of others)boxes[sel]=await box(sel).then(b=>b&&page.evaluate(s=>getComputedStyle(document.querySelector(s)).visibility,sel).then(v=>v==='visible'?b:null));
   assert.ok(!await page.locator('#phoneShift').evaluate(e=>e.hasAttribute('data-crowded')),`${label}: the placer found a clear spot`);
@@ -58,23 +58,28 @@ async function test(browser,device,old){
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await page.mouse.click(slide.x,slide.y,{button:'right'});await page.waitForTimeout(200);
  assert.equal(await page.evaluate(()=>trip.gear),1,'a cancelled or right-button press leaves first gear');
- // In a Memory ride the stop cue shows the navigation card near the end; the gears stay clear of it.
- const home=await page.evaluate(()=>{const was=[trip.x,trip.z],[tx,tz]=trip.path.at(-1),[px,pz]=trip.path.at(-2),k=4/Math.hypot(px-tx,pz-tz);
-  halt(trip);trip.memory=true;trip.travel=0;trip.x=tx+(px-tx)*k;trip.z=tz+(pz-tz)*k;return was});
- await page.waitForFunction(()=>$('local').classList.contains('stop-zone'));await checkGears('Memory stop');
- await page.evaluate(([x,z])=>{trip.x=x;trip.z=z},home);await page.waitForFunction(()=>!$('local').classList.contains('stop-zone'));await page.evaluate(()=>{trip.memory=false});
- // Drag steering keeps the gears clear of the drive pad, and shifting doesn't end Drag.
- await page.locator('#moreControls').tap();await page.locator('#quickDrag').tap();
- assert.equal(await page.evaluate(()=>gesture?.mode),'drag');await checkGears('Drag');
+ // Drag steering keeps the gears clear of the drive pad from its first frame, and shifting by touch or Space doesn't end Drag.
+ const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const drag=async label=>{await page.locator('#moreControls').tap();await page.locator('#quickDrag').tap();await frames();
+  assert.equal(await page.evaluate(()=>gesture?.mode),'drag');await checkGears(label+' (first frames)',0);await checkGears(label)};
+ await drag('Drag');
  if(capture)await page.screenshot({path:`docs/review/phone-gears/${name}-drag.jpg`,quality:80});
- await gears.nth(1).tap({force:true});assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'2,drag');
- await page.evaluate(()=>stopGesture());await gears.nth(0).tap();
+ await gears.nth(1).tap();assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'2,drag');
+ await gears.nth(0).focus();await page.keyboard.press('Space');assert.equal(await page.evaluate(()=>[trip.gear,gesture?.mode].join()),'1,drag','Space shifts in Drag');
+ // A crash banner during Drag stays clear of the gears.
+ await page.evaluate(()=>crashNews('Test bump · check your mirrors'));await checkGears('Drag with crash banner');
+ await page.evaluate(()=>{crashNews('');stopGesture()});
  // The ⋯ menu no longer carries gear buttons.
  assert.equal(await page.locator('#phoneRideActions .shift').count(),0);
  // Stopped in Explore, the Walk button and the gears share the screen without overlapping.
  await page.evaluate(()=>{state='home'});await start(true,'explore');await page.waitForFunction(()=>$('local').classList.contains('foot-access'));
  const walk=await box('#dismount'),shifts=await page.locator('#rideControls button.shift').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
  assert.ok(walk?.top,'Walk is tappable');for(const g of shifts)assert.ok(!overlap(g,walk),'gears overlap Walk');
+ await checkGears('Explore stopped');await drag('Drag with Walk');await page.evaluate(()=>stopGesture());
+ // A real Memory ride: near the end the stop card shows in its Memory layout, clear of the gears.
+ await page.evaluate(()=>{state='home'});await start(true,'memory');assert.ok(await page.evaluate(()=>trip.memory&&$('local').classList.contains('memory-ride')));
+ await page.evaluate(()=>{const [tx,tz]=trip.path.at(-1),[px,pz]=trip.path.at(-2),k=4/Math.hypot(px-tx,pz-tz);halt(trip);trip.travel=0;trip.x=tx+(px-tx)*k;trip.z=tz+(pz-tz)*k});
+ await page.waitForFunction(()=>$('local').classList.contains('stop-zone'));await checkGears('Memory stop');
  // Automatic shows neither buttons nor a gear in the badge.
  await page.evaluate(()=>{state='home'});await start(false);
  assert.equal(await page.locator('#rideControls button.shift').count(),0);

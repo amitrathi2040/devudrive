@@ -78,7 +78,11 @@ async function test(browser,device,old){
  // Expanding the map pauses the ride and hides the gears, even in Drag.
  await page.evaluate(()=>$('mapSize').click());await page.waitForFunction(()=>$('exploreMap').classList.contains('large'));
  assert.equal(await page.locator('#phoneShift').isVisible(),false,'gears hidden behind the expanded map');
- await page.evaluate(()=>$('mapSize').click());await page.waitForFunction(()=>!$('exploreMap').classList.contains('large'));
+ // Leaving Drag behind the map, then closing it, places the gears clear of the returning wheel from the first frames.
+ await page.evaluate(()=>stopGesture());await frames();
+ // The gears keep their last Drag spot (bottom left) while hidden; closing the map must re-place them.
+ await page.evaluate(()=>{$('phoneShift').dataset.place='left';$('mapSize').click()});await frames();
+ assert.equal(await page.evaluate(()=>$('exploreMap').classList.contains('large')),false);await checkGears('Map closed after Drag',0);await drag('Drag again');
  // A crash banner during Drag stays clear of the gears.
  await page.evaluate(()=>crashNews('Test bump · check your mirrors'));await checkGears('Drag with crash banner');
  await page.evaluate(()=>{crashNews('');stopGesture()});

@@ -5247,7 +5247,7 @@ let shiftPlacedAt=0,shiftQueued=false;
 // Measure after the current event's other listeners (such as the ⋯ menu closing) but before the next paint.
 function queueShift(){if(shiftQueued)return;shiftQueued=true;requestAnimationFrame(()=>{shiftQueued=false;placeShift()})}
 function placeShift(){const box=$('phoneShift');shiftPlacedAt=performance.now();if(!box.children.length)return;
- const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible';if(!['holdBrake','holdGas'].some(id=>shown($(id))))return;
+ const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible';if(!shown(box)||!['holdBrake','holdGas'].some(id=>shown($(id))))return;
  const blocks=['holdBrake','holdGas','roadWheel','drivePad','honk','rideNav','phoneSpeed','moreControls','gestureBar','gestureMeter','mobility','dismount','incident','choices','sourceNote'].map($).concat(document.querySelector('#phoneSurfaceNotice span')).filter(shown).map(e=>e.getBoundingClientRect());
  // Covered area, with anything off screen counted as fully covered; the first clear spot wins, else the least covered.
  const covered=()=>{let c=0;for(const b of box.children){const r=b.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)return Infinity;
@@ -5260,7 +5260,7 @@ function placeShift(){const box=$('phoneShift');shiftPlacedAt=performance.now();
   const c=covered();if(c<least){least=c;best=[k,drop,compact]}if(!c)break}
  set(...best);box.toggleAttribute('data-crowded',least>0)}
 {const watch=new MutationObserver(()=>{if(phoneRideActive())queueShift()});watch.observe($('local'),{attributes:true,attributeFilter:['class']});
- for(const id of ['guidance','drivePad','incident','rideNav'])watch.observe($(id),{attributes:true,attributeFilter:['class','hidden']});watch.observe($('phoneSurfaceNotice'),{childList:true})}
+ for(const id of ['guidance','drivePad','incident','rideNav','exploreMap'])watch.observe($(id),{attributes:true,attributeFilter:['class','hidden']});watch.observe($('phoneSurfaceNotice'),{childList:true})}
 function syncPhoneRide(){
  const enabled=ridePhoneQuery.matches&&coarse(),wasPhone=phoneRideActive();
  if(enabled===wasPhone)return;

@@ -1,0 +1,53 @@
+// node tools/phone-gears.cjs [--capture BASE_SHA] with Chrome and playwright-core.
+// Stick shift on phones shows the gear and keeps Gear −/+ beside the pedals, outside the ⋯ menu (#388).
+const {chromium,devices}=require('playwright-core');
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const capture=process.argv[2]==='--capture';
+const base=capture&&execFileSync('git',['show',`${process.argv[3]}:public/index.html`],{maxBuffer:4000000});
+async function test(browser,device,old){
+ const [name,options]=Array.isArray(device)?[device[0],{...devices['Pixel 7'],viewport:{width:device[1],height:device[2]}}]:[device.replace(/ /g,'-').toLowerCase(),devices[device]],context=await browser.newContext(options);
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://ride.invalid/**',require('./game-fixture.cjs').gameRoute({'/':old&&base}));
+ await page.route('https://tiles.openfreemap.org/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'building',type:'background'}]}}));
+ await page.route('https://upload.wikimedia.org/**',r=>r.fulfill({status:204}));
+ await page.goto('https://ride.invalid/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>typeof state!=='undefined'&&state==='home');
+ const start=async(manual,style='learn')=>{await page.evaluate(([m,s])=>{save.tips=false;save.sound=false;save.manual=m;save.model=0;persist();rideIndex=1;rideStyle=s;beginRide()},[manual,style]);
+  await page.waitForFunction(()=>state==='ride'&&trip?.loaded,null,{timeout:30000});await page.waitForTimeout(300)};
+ await start(true);
+ if(capture){await page.screenshot({path:`docs/review/phone-gears/${name}-${old?'before':'after'}.jpg`,quality:80});if(old){await context.close();return}}
+ // Each control is visible, at least 44 px tall and the top element at its centre.
+ const box=id=>page.evaluate(sel=>{const e=document.querySelector(sel);if(!e?.checkVisibility())return null;const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+  return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit)}},id);
+ const gears=page.locator('#rideControls button.shift');
+ assert.equal(await gears.count(),2,'Gear − and Gear + are in the ride controls');
+ const boxes={};for(const [k,i] of [['down',0],['up',1]])boxes[k]=await gears.nth(i).evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,top:e.contains(hit),text:e.textContent}});
+ for(const sel of ['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls'])boxes[sel]=await box(sel);
+ for(const k of ['down','up']){assert.ok(boxes[k].top,`${k} is tappable`);assert.ok(boxes[k].h>=44,`${k} is ${boxes[k].h}px tall`);
+  assert.ok(boxes[k].x>=0&&boxes[k].y>=0&&boxes[k].x+boxes[k].w<=page.viewportSize().width,`${k} is on screen`)}
+ assert.deepEqual([boxes.down.text,boxes.up.text],['Gear −','Gear +']);
+ const overlap=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+ for(const k of ['down','up'])for(const sel of ['#holdGas','#holdBrake','#roadWheel','#honk','#phoneSpeed','#moreControls'])assert.ok(!overlap(boxes[k],boxes[sel]),`${k} overlaps ${sel}`);
+ assert.ok(boxes['#holdGas'].top&&boxes['#holdBrake'].top,'pedals stay tappable');
+ // The speed badge shows the gear, and tapping Gear + at low speed shifts up.
+ const unit=page.locator('#phoneSpeed small');
+ await page.waitForFunction(()=>document.querySelector('#phoneSpeed small').textContent==='km/h · M1');
+ await gears.nth(1).tap();assert.equal(await page.evaluate(()=>trip.gear),2);
+ await page.waitForFunction(()=>document.querySelector('#phoneSpeed small').textContent==='km/h · M2');
+ await gears.nth(0).tap();assert.equal(await page.evaluate(()=>trip.gear),1);
+ // The ⋯ menu no longer carries gear buttons.
+ assert.equal(await page.locator('#phoneRideActions .shift').count(),0);
+ // Stopped in Explore, the Walk button and the gears share the screen without overlapping.
+ await page.evaluate(()=>{state='home'});await start(true,'explore');await page.waitForFunction(()=>$('local').classList.contains('foot-access'));
+ const walk=await box('#dismount'),shifts=await page.locator('#rideControls button.shift').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
+ assert.ok(walk?.top,'Walk is tappable');for(const g of shifts)assert.ok(!overlap(g,walk),'gears overlap Walk');
+ // Automatic shows neither buttons nor a gear in the badge.
+ await page.evaluate(()=>{state='home'});await start(false);
+ assert.equal(await page.locator('#rideControls button.shift').count(),0);
+ await page.waitForFunction(()=>document.querySelector('#phoneSpeed small').textContent==='km/h');
+ assert.equal(await unit.textContent(),'km/h');
+ assert.deepEqual(errors,[]);await context.close();console.log(name,'phone gears passed')
+}
+(async()=>{const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ try{for(const d of ['Pixel 7','Pixel 7 landscape','iPhone SE',['small-portrait',320,568],['small-landscape',568,320]]){if(capture)await test(browser,d,true);await test(browser,d,false)}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -202,6 +202,7 @@ body:has(#local.phone-ride.riding:not([hidden])) #cluster{display:none}
 #local.phone-ride #rideControls{width:auto;right:var(--ride-right);bottom:var(--ride-bottom);padding:0;border:0;background:none;box-shadow:none}
 #local.phone-ride #rideControls .row{flex-direction:row;gap:8px}
 #local.phone-ride #rideControls button{width:clamp(66px,19vmin,84px);min-height:60px;padding:5px;font-weight:750;font-size:13px;border-radius:14px}
+#local.phone-ride #phoneShift{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;gap:8px}@media(orientation:landscape){#local.phone-ride #phoneShift{right:calc(100% + 8px);bottom:0}}#local.phone-ride #phoneShift:empty{display:none}#local.phone-ride #rideControls #phoneShift button{width:clamp(66px,19vmin,84px);min-height:48px}
 #local.phone-ride #honk{position:fixed;left:var(--ride-left);bottom:calc(var(--ride-bottom) + clamp(78px,22vmin,96px) + 10px);width:64px;min-height:52px;background:#09161dea;color:white;border:1px solid #fff6}
 #local.phone-ride #honk[aria-pressed=true]{background:#f6cc59;color:#0c1522}
 #local.phone-ride:has(#guidance.more) :is(#roadWheel,#rideControls),#local.phone-ride:has(#exploreMap.large) #phoneSpeed,body.pickup #local.phone-ride #phoneSpeed{visibility:hidden!important}
@@ -532,7 +533,7 @@ button.path-card:hover{background:#254d5c;color:white;border-color:#81e6d0}
    <label><input type="checkbox" data-setting="roadRage">Road rage · impatient drivers</label>
    <label>Street names<select id="rideStreetLang" class="street-lang" onchange="changeStreetLanguage(this.value)"><option value="en">English</option><option value="te" lang="te">తెలుగు · Telugu</option><option value="hi" lang="hi">हिन्दी · Hindi</option></select></label><p>Hold Drive and drag the wheel to steer. Hold Brake to slow down; release and press again to reverse. Rotate to landscape for a wider road view.</p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap attribution</a></p></details>
  </article>
- <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div></article>
+ <article id="rideControls" hidden><div id="choices" class="row"><button data-answer="left">← Left</button><button data-answer="straight">↑ Straight</button><button data-answer="right">Right →</button></div><p id="feedback" aria-live="polite"></p><div class="row"><button id="holdBrake">Brake ↓</button><button id="cruise">Cruise</button><button id="holdGas" class="primary">Drive ↑</button><button id="rideRestart" onclick="ride(trip.memory,trip.explore)">Restart</button></div><div id="phoneShift" class="phone-only"></div></article>
  <article id="tripEnd" hidden><small id="arrivedAt">Destination reached</small><h2 id="score"></h2><p id="recap"></p><details id="landmarkQuiz" hidden><summary>Try landmark recall</summary><p id="landmarkQuestion"></p><div id="landmarkAnswers" class="row"></div><p id="landmarkResult" role="status"></p></details><div class="row"><button onclick="ride(false)">Learn again</button><button class="primary" onclick="ride(true)">Test my memory</button><button id="anotherRide" onclick="showRides()">Pick another ride</button><button onclick="editTrip()">Map</button><button onclick="leaveCity()">Home</button></div></article>
  <button id="roadWheel" aria-label="Steering wheel" hidden>◆</button><div id="photoCue" hidden><img id="photoView" alt="Nearby landmark"><span id="photoCredit"></span></div><div id="cityAlert" hidden></div>
 </section>
@@ -4754,7 +4755,7 @@ function controlMode(){const r=trip;$('swap').value=save.model;$('dismount').hid
  $('rideNight').textContent='Night mode: '+(save.night?'On':'Off');$('rideNight').setAttribute('aria-pressed',save.night);
  releaseHorn();honk.hidden=r.walking;honk.disabled=false;honk.textContent=cycling()?'Bell':'Horn';
  $('holdGas').textContent=r.walking?'Walk ↑':cycling()?'Pedal ↑':'Drive ↑';$('holdBrake').textContent=r.walking?'Back ↓':'Brake ↓';$('cruise').hidden=cycling()||r.walking;$('roadWheel').textContent=r.walking||cycling()?'↔':'◆';
- $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneRideActions').append(b);b.textContent=d<0?'Gear −':'Gear +'}else $('holdBrake').before(b)}
+ $('local').querySelectorAll('#rideControls .shift,#phoneRideActions .shift').forEach(b=>b.remove());if(manualMode()&&!r.walking)for(const d of [-1,1]){const b=document.createElement('button');b.className='shift';b.textContent=d<0?'−':'+';b.onclick=()=>shiftGear(trip,d);if(phoneRideActive()){$('phoneShift').append(b);b.textContent=d<0?'Gear −':'Gear +'}else $('holdBrake').before(b)}
 }
 function halt(r,{keepView=false}={}){releaseHorn();Object.assign(r,{v:0,gas:false,brake:false,handbrake:false,left:false,right:false,auto:false,drag:0,steer:0,gear:1,refresh:0});if(!keepView)lookSide(0)}
 function changeVehicle(id){const r=trip;$('swap').value=save.model;if(!r?.loaded||r.walking||state!=='ride')return;
@@ -5553,7 +5554,7 @@ function frame(now){governFrames(now-last);let dt=min(.1,(now-last)/1000);last=n
   if(phone){const stopped=abs(trip.v)<.15&&!trip.gas&&!trip.brake&&!trip.auto;
    $('local').classList.toggle('foot-access',trip.loaded&&trip.explore&&(trip.walking||stopped));
    $('phoneMap').disabled=!trip.loaded;
-   const speed=$('phoneSpeed').firstElementChild,value=String(round(abs(trip.v)*3.6));if(speed.textContent!==value)speed.textContent=value;
+   const speed=$('phoneSpeed').firstElementChild,value=String(round(abs(trip.v)*3.6));if(speed.textContent!==value)speed.textContent=value;const unit=$('phoneSpeed').lastElementChild,shown=manualMode()&&!trip.walking?'km/h · '+gearLabel(trip):'km/h';if(unit.textContent!==shown)unit.textContent=shown;
    if(menuOpen){const stats=$('phoneTripStats'),detail=`${trip.walking?'On foot':cycling()?'Bicycle':'Gear '+gearLabel(trip)} · Trip ${(trip.travel/1000).toFixed(2)} km · ODO ${(save.metres/1000).toFixed(2)} km`;
     if(stats.textContent!==detail)stats.textContent=detail}
   }

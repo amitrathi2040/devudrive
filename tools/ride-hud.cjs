@@ -194,7 +194,9 @@ async function check(browser){
    assert.deepEqual(await page.evaluate(()=>[trip.x,trip.z]),spot,'menu pauses driving');
    if(screenshots)await page.screenshot({path:`${screenshots}/after-menu-landscape.jpg`,quality:87});
    await page.evaluate(()=>{save.manual=true;controlMode()});
-   await page.getByRole('button',{name:'Gear +',exact:true}).tap();
+   // #388: gears sit beside the pedals, not in the ⋯ menu; the menu still reports the gear.
+   assert.equal(await page.locator('#phoneRideActions .shift').count(),0,'no gear buttons in the ride menu');
+   await more.tap();await page.getByRole('button',{name:'Gear +',exact:true}).tap();await more.tap();
    await page.waitForFunction(()=>$('phoneTripStats').textContent.startsWith('Gear M2'));
    await page.getByText('Settings & tips',{exact:true}).tap();
    const sound=page.getByText('Engine & road audio',{exact:true});

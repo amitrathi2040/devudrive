@@ -148,6 +148,7 @@ async function check(browser,name,options){
  await start(page);
  assert.equal(await page.evaluate(()=>save.model),5);
  assert.equal(await page.locator('#swap').inputValue(),'5','mapped exploration uses the customized ride');
+ assert.deepEqual(await page.evaluate(()=>rideFamilies.flatMap(f=>f.ids).filter(id=>![...$('swap').options].some(o=>+o.value===id))),[],'every garage vehicle can be chosen mid-ride (#364)');
  await page.locator('#rideHome').click({noWaitAfter:true});
  await page.getByText('Route practice',{exact:true}).click({noWaitAfter:true});
  await page.selectOption('#rideTo','0');

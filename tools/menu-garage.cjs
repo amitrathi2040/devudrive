@@ -173,6 +173,7 @@ async function check(browser,name,options){
  assert.deepEqual(await page.evaluate(()=>({state,back:!$('backToRide').hidden,v:trip.v,gas:trip.gas})),{state:'plan',back:true,v:0,gas:false},'the planner offers Back to ride with the vehicle stopped');
  if(!options.hasTouch)assert.equal(await page.evaluate(()=>document.activeElement.id),'backToRide','keyboard focus lands on Back to ride');
  const box2=await page.locator('#backToRide').boundingBox();if(options.hasTouch)assert.ok(box2.height>=44,`Back to ride is ${box2.height}px tall`);
+ if(options.hasTouch)assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#planner :is(button,select,summary,input:not([type=radio]):not([type=checkbox]))')].filter(x=>x.getClientRects().length).map(x=>[x.id||x.textContent.trim().slice(0,20),Math.round(x.getBoundingClientRect().height)]).filter(([,h])=>h<44)),[],'every planner control is a 44 px touch target (#356)');
  if(!options.hasTouch){
   await page.click('#changeCity');assert.equal(await page.evaluate(()=>!$('atlas').hidden),true);
   await page.keyboard.press('KeyM');assert.deepEqual(await page.evaluate(()=>[state,!$('atlas').hidden]),['plan',true],'M in the map chooser does not resume the ride');

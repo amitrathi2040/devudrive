@@ -5143,6 +5143,8 @@ function surfaceNotice(r){
 }
 // Occasional hints for controls behind ⋯ (#95). Turn off from the tip, Profile or Settings.
 save.tips??=true;
+// Keyboard players who have never driven see the basic keys first (#362); returning players skip it.
+save.drove??=save.tipIndex!=null||Object.keys(save.best).length>0;
 const rideTip=document.createElement('div');rideTip.id='rideTip';rideTip.hidden=true;rideTip.setAttribute('role','status');
 rideTip.innerHTML='<span></span><button type="button">Hide tips</button>';$('local').append(rideTip);
 rideTip.querySelector('button').onclick=()=>{save.tips=false;persist();rideTip.hidden=true};
@@ -5189,6 +5191,10 @@ function tipList(r){const touch=coarse(),free=r.explore&&!r.memory;
  ].filter(Boolean)}
 function rideTips(r){
  if(phoneRideActive()||!save.tips||r.memory||state!=='ride'||dashboardMap.classList.contains('large')||!incident.hidden){rideTip.hidden=true;return}
+ if(!coarse()&&!save.drove&&!r.walking){
+  if(abs(r.v)<.5){r.basicsAt??=clock+2;if(clock>=r.basicsAt){rideTip.firstChild.textContent='Tip · Hold ↑ or W to drive · ← → to steer · ↓ or Space to brake';rideTip.hidden=false}return}
+  save.drove=true;persist();rideTip.hidden=true;r.tipAt=clock+14;return
+ }
  r.tipAt??=clock+14;
  if(!rideTip.hidden&&clock>r.tipUntil)rideTip.hidden=true;
  if(clock<r.tipAt)return;

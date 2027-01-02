@@ -8,8 +8,8 @@ const {gameAsset}=require('./game-fixture.cjs');
 const capture=process.argv[2]==='--capture';
 const now={config:JSON.parse(readFileSync(`${__dirname}/../public/staticwebapp.config.json`,'utf8'))};
 const azure404='<!doctype html><title>Azure Static Web Apps - 404: Not found</title><h1>404: Not found</h1>';
-// Azure globs: {a,b} alternatives and * within one path segment.
-const glob=p=>new RegExp('^'+p.replace(/[.+?^$()|[\]\\]/g,'\\$&').replace(/\{([^}]*)\}/g,(_,a)=>'('+a.split(',').join('|')+')').replace(/\*/g,'[^/]*')+'$');
+// Azure globs: {a,b} alternatives, and * matches across / (the PR preview returns 404 for /a/b/kachiguda.json).
+const glob=p=>new RegExp('^'+p.replace(/[.+?^$()|[\]\\]/g,'\\$&').replace(/\{([^}]*)\}/g,(_,a)=>'('+a.split(',').join('|')+')').replace(/\*/g,'.*')+'$');
 function azure(site){return route=>{
  const request=route.request(),{pathname}=new URL(request.url());
  const found=gameAsset(request.url());if(found.status===200)return route.fulfill(found);
@@ -39,7 +39,7 @@ async function test(browser,phone){
  const {context,page}=await open(browser,device,now,'/index.html');await game(page);
  assert.equal(await page.evaluate(()=>location.pathname),'/index.html','/index.html is left alone');
  // Missing files are never answered with the game.
- for(const file of ['/missing.json','/missing.js','/icons/missing.png'])
+ for(const file of ['/missing.json','/missing.js','/icons/missing.png','/a/missing.json','/a/b/kachiguda.json'])
   assert.equal(await page.evaluate(f=>fetch(f).then(r=>r.status),file),404,file+' stays 404');
  await context.close();console.log(name,'unknown paths passed')
 }
